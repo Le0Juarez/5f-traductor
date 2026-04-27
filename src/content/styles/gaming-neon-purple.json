@@ -1,0 +1,31 @@
+{
+  "slug": "gaming-neon-purple",
+  "name": "Gaming Neon Purple",
+  "description": "Twitch-purple captions with neon glow — gaming-stream and esports content style with high energy and brand consistency.",
+  "tags": ["twitch", "gaming", "purple", "neon", "esports"],
+  "platforms": ["twitch", "youtube", "shorts"],
+  "creator": "Twitch-inspired",
+  "sample": "GG! THAT WAS INSANE",
+  "style": {
+    "preset": "gaming-neon-purple",
+    "name": "Gaming Neon Purple",
+    "font": "Inter",
+    "weight": 800,
+    "italic": false,
+    "size": 0.060,
+    "tracking": 0.01,
+    "leading": 1.15,
+    "color": "#A78BFA",
+    "stroke": "#1E1B4B",
+    "strokeWidth": 0.08,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "bottom",
+    "offsetY": 0.10,
+    "align": "center",
+    "animation": "pop",
+    "shadow": "soft",
+    "uppercase": true,
+    "maxLineChars": 26
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "story-handwritten-pink",
+  "name": "Story Handwritten Pink",
+  "description": "Soft pink handwritten-style captions for storytelling, lifestyle, and personal-vlog content with a warm aesthetic.",
+  "tags": ["lifestyle", "vlog", "pink", "story", "warm"],
+  "platforms": ["reels", "tiktok", "shorts"],
+  "creator": "Lifestyle-vlog",
+  "sample": "what i actually do every morning",
+  "style": {
+    "preset": "story-handwritten-pink",
+    "name": "Story Handwritten Pink",
+    "font": "Caveat",
+    "weight": 700,
+    "italic": false,
+    "size": 0.075,
+    "tracking": 0.01,
+    "leading": 1.0,
+    "color": "#FBCFE8",
+    "stroke": "#831843",
+    "strokeWidth": 0.05,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "bottom",
+    "offsetY": 0.15,
+    "align": "center",
+    "animation": "fade",
+    "shadow": "soft",
+    "uppercase": false,
+    "maxLineChars": 26
+  }
+}

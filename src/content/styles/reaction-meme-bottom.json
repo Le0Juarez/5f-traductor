@@ -1,0 +1,31 @@
+{
+  "slug": "reaction-meme-bottom",
+  "name": "Reaction Meme Bottom",
+  "description": "Bottom-pinned bold yellow reaction captions — for reaction videos, commentary, and meme-style narration.",
+  "tags": ["reaction", "meme", "yellow", "bottom", "commentary"],
+  "platforms": ["tiktok", "shorts", "youtube"],
+  "creator": "Reaction-creator",
+  "sample": "WAIT HE DID WHAT?",
+  "style": {
+    "preset": "reaction-meme-bottom",
+    "name": "Reaction Meme Bottom",
+    "font": "Inter",
+    "weight": 900,
+    "italic": false,
+    "size": 0.066,
+    "tracking": 0.0,
+    "leading": 1.10,
+    "color": "#FDE047",
+    "stroke": "#000000",
+    "strokeWidth": 0.10,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "bottom",
+    "offsetY": 0.18,
+    "align": "center",
+    "animation": "bounce",
+    "shadow": "hard",
+    "uppercase": true,
+    "maxLineChars": 22
+  }
+}

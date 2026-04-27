@@ -1,0 +1,31 @@
+{
+  "slug": "luxury-gold-serif",
+  "name": "Luxury Gold Serif",
+  "description": "Elegant gold serif captions for luxury, fashion, and premium-product content — refined, expensive, timeless aesthetic.",
+  "tags": ["luxury", "fashion", "gold", "serif", "premium"],
+  "platforms": ["reels", "youtube", "vimeo"],
+  "creator": "Luxury-brand",
+  "sample": "The Atelier — Spring Collection",
+  "style": {
+    "preset": "luxury-gold-serif",
+    "name": "Luxury Gold Serif",
+    "font": "Playfair Display",
+    "weight": 600,
+    "italic": false,
+    "size": 0.044,
+    "tracking": 0.06,
+    "leading": 1.30,
+    "color": "#FCD34D",
+    "stroke": "",
+    "strokeWidth": 0,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "bottom",
+    "offsetY": 0.10,
+    "align": "center",
+    "animation": "fade",
+    "shadow": "hard",
+    "uppercase": false,
+    "maxLineChars": 38
+  }
+}

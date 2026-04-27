@@ -1,0 +1,31 @@
+{
+  "slug": "tiktok-neon-bottom",
+  "name": "TikTok Neon Bottom",
+  "description": "Bright cyan bottom captions with bold black stroke — the signature style of viral TikTok dance and skit content.",
+  "tags": ["tiktok", "neon", "shorts", "bottom", "viral"],
+  "platforms": ["tiktok", "shorts", "reels"],
+  "creator": "Generic TikTok",
+  "sample": "THIS IS HOW YOU GO VIRAL",
+  "style": {
+    "preset": "tiktok-neon-bottom",
+    "name": "TikTok Neon Bottom",
+    "font": "Inter",
+    "weight": 800,
+    "italic": false,
+    "size": 0.058,
+    "tracking": 0.0,
+    "leading": 1.2,
+    "color": "#00FFFF",
+    "stroke": "#000000",
+    "strokeWidth": 0.08,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "bottom",
+    "offsetY": 0.12,
+    "align": "center",
+    "animation": "pop",
+    "shadow": "soft",
+    "uppercase": true,
+    "maxLineChars": 28
+  }
+}

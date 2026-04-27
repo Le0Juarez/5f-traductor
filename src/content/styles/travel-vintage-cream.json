@@ -1,0 +1,31 @@
+{
+  "slug": "travel-vintage-cream",
+  "name": "Travel Vintage Cream",
+  "description": "Cream-colored captions with subtle gold accents — vintage travel-vlog aesthetic for cinematic exploration content.",
+  "tags": ["travel", "vintage", "cream", "vlog", "cinematic"],
+  "platforms": ["youtube", "reels", "vimeo"],
+  "creator": "Travel-vlog",
+  "sample": "Day 12 — Lisbon, sunset over the Tejo",
+  "style": {
+    "preset": "travel-vintage-cream",
+    "name": "Travel Vintage Cream",
+    "font": "Inter",
+    "weight": 500,
+    "italic": true,
+    "size": 0.042,
+    "tracking": 0.04,
+    "leading": 1.30,
+    "color": "#FEF3C7",
+    "stroke": "",
+    "strokeWidth": 0,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "bottom",
+    "offsetY": 0.08,
+    "align": "center",
+    "animation": "fade",
+    "shadow": "hard",
+    "uppercase": false,
+    "maxLineChars": 44
+  }
+}

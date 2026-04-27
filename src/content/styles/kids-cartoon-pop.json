@@ -1,0 +1,31 @@
+{
+  "slug": "kids-cartoon-pop",
+  "name": "Kids Cartoon Pop",
+  "description": "Bright multi-color captions with bouncing animation — for kids' content, family vlogs, and animated entertainment videos.",
+  "tags": ["kids", "family", "cartoon", "colorful", "fun"],
+  "platforms": ["youtube", "shorts", "tiktok"],
+  "creator": "KidsContent",
+  "sample": "LET'S GO ON AN ADVENTURE!",
+  "style": {
+    "preset": "kids-cartoon-pop",
+    "name": "Kids Cartoon Pop",
+    "font": "Inter",
+    "weight": 900,
+    "italic": false,
+    "size": 0.066,
+    "tracking": 0.0,
+    "leading": 1.10,
+    "color": "#FBBF24",
+    "stroke": "#7C2D12",
+    "strokeWidth": 0.10,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "bottom",
+    "offsetY": 0.15,
+    "align": "center",
+    "animation": "bounce",
+    "shadow": "hard",
+    "uppercase": true,
+    "maxLineChars": 24
+  }
+}

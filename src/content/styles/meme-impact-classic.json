@@ -1,0 +1,31 @@
+{
+  "slug": "meme-impact-classic",
+  "name": "Meme Impact Classic",
+  "description": "The original Impact-font meme style — bold white with thick black outline. Top-and-bottom positioned, perfect for caption-overlay memes.",
+  "tags": ["meme", "impact", "classic", "white", "viral"],
+  "platforms": ["tiktok", "shorts", "reels", "twitter"],
+  "creator": "Internet-classic",
+  "sample": "TOP TEXT",
+  "style": {
+    "preset": "meme-impact-classic",
+    "name": "Meme Impact Classic",
+    "font": "Impact",
+    "weight": 900,
+    "italic": false,
+    "size": 0.085,
+    "tracking": 0.01,
+    "leading": 1.0,
+    "color": "#FFFFFF",
+    "stroke": "#000000",
+    "strokeWidth": 0.10,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "top",
+    "offsetY": 0.06,
+    "align": "center",
+    "animation": "none",
+    "shadow": "hard",
+    "uppercase": true,
+    "maxLineChars": 20
+  }
+}

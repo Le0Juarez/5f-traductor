@@ -1,0 +1,31 @@
+{
+  "slug": "cinema-letterbox",
+  "name": "Cinema Letterbox",
+  "description": "Classic cinema-style white captions with subtle drop shadow — the timeless film-subtitle look for trailers, mini-docs, and cinematic content.",
+  "tags": ["cinematic", "film", "white", "trailer", "documentary"],
+  "platforms": ["youtube", "vimeo"],
+  "creator": "Cinema-inspired",
+  "sample": "In a world where nothing was certain...",
+  "style": {
+    "preset": "cinema-letterbox",
+    "name": "Cinema Letterbox",
+    "font": "Inter",
+    "weight": 500,
+    "italic": false,
+    "size": 0.040,
+    "tracking": 0.02,
+    "leading": 1.35,
+    "color": "#F8FAFC",
+    "stroke": "",
+    "strokeWidth": 0,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "bottom",
+    "offsetY": 0.06,
+    "align": "center",
+    "animation": "fade",
+    "shadow": "hard",
+    "uppercase": false,
+    "maxLineChars": 42
+  }
+}

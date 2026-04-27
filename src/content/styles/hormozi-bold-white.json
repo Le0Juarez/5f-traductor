@@ -1,0 +1,31 @@
+{
+  "slug": "hormozi-bold-white",
+  "name": "Hormozi Bold White",
+  "description": "Tight white sans-serif with thick black outline — the business-shorts aesthetic Alex Hormozi popularized for high-density information delivery.",
+  "tags": ["shorts", "business", "white", "hormozi", "podcast"],
+  "platforms": ["shorts", "tiktok", "reels"],
+  "creator": "Hormozi-inspired",
+  "sample": "MOST PEOPLE QUIT TOO EARLY",
+  "style": {
+    "preset": "hormozi-bold-white",
+    "name": "Hormozi Bold White",
+    "font": "Inter",
+    "weight": 900,
+    "italic": false,
+    "size": 0.072,
+    "tracking": -0.015,
+    "leading": 1.10,
+    "color": "#FFFFFF",
+    "stroke": "#000000",
+    "strokeWidth": 0.09,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "center",
+    "offsetY": 0,
+    "align": "center",
+    "animation": "pop",
+    "shadow": "hard",
+    "uppercase": true,
+    "maxLineChars": 22
+  }
+}

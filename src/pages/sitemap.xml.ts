@@ -1,10 +1,14 @@
 import type { APIRoute } from 'astro';
+import { getCollection } from 'astro:content';
+import { PLATFORMS, LANGUAGES } from '../lib/platforms';
 
 const SITE = 'https://burnsub.com';
 
-export const GET: APIRoute = () => {
+export const GET: APIRoute = async () => {
   const today = new Date().toISOString().split('T')[0];
-  const urls = [
+  const styles = await getCollection('styles');
+
+  const staticUrls = [
     { loc: `${SITE}/`,                    priority: '1.0',  changefreq: 'weekly' },
     { loc: `${SITE}/styles`,              priority: '0.9',  changefreq: 'weekly' },
     { loc: `${SITE}/showcase`,            priority: '0.7',  changefreq: 'weekly' },
@@ -18,6 +22,27 @@ export const GET: APIRoute = () => {
     { loc: `${SITE}/privacy`,             priority: '0.4',  changefreq: 'yearly' },
     { loc: `${SITE}/faq`,                 priority: '0.85', changefreq: 'monthly' }
   ];
+
+  // Style detail pages (~30 URLs)
+  const styleUrls = styles.map(s => ({
+    loc: `${SITE}/styles/${s.data.slug}`,
+    priority: '0.75',
+    changefreq: 'monthly'
+  }));
+
+  // Platform × language matrix (7 × 20 = 140 URLs)
+  const captionUrls: Array<{ loc: string; priority: string; changefreq: string }> = [];
+  for (const p of PLATFORMS) {
+    for (const l of LANGUAGES) {
+      captionUrls.push({
+        loc: `${SITE}/captions/${p.slug}/${l.slug}`,
+        priority: '0.65',
+        changefreq: 'monthly'
+      });
+    }
+  }
+
+  const urls = [...staticUrls, ...styleUrls, ...captionUrls];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

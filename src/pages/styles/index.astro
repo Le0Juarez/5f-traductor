@@ -1,56 +1,63 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import StyleCard from '../../components/Gallery/StyleCard.astro';
 
-const title = 'Subtitle Style Gallery — 200+ presets for TikTok, Reels, YouTube';
-const description = 'Browse hand-curated caption styles: MrBeast yellow, Hormozi bold, TikTok neon, Reels minimal. One click to apply in BurnSub.';
+const title = 'Subtitle Style Gallery — 30+ presets for TikTok, Reels, YouTube';
+const description = 'Browse hand-tuned caption styles: MrBeast, Hormozi, TikTok neon, Reels minimal, podcast, gaming, news. One click to apply in BurnSub. Free.';
 
-// Phase 1 placeholder — full gallery populated in next build wave.
-const featured = [
-  { slug: 'tiktok-neon-bottom', name: 'TikTok Neon Bottom', tags: ['tiktok', 'neon', 'shorts'], color: '#00FFFF' },
-  { slug: 'mrbeast-yellow-bounce', name: 'MrBeast Yellow Bounce', tags: ['youtube', 'bold', 'yellow'], color: '#FFE500' },
-  { slug: 'hormozi-bold-white', name: 'Hormozi Bold White', tags: ['shorts', 'business', 'white'], color: '#FFFFFF' },
-  { slug: 'reels-minimal-center', name: 'Reels Minimal Center', tags: ['instagram', 'minimal', 'white'], color: '#F5F5F5' },
-  { slug: 'shorts-pop-stroke', name: 'Shorts Pop Stroke', tags: ['shorts', 'colorful', 'fun'], color: '#FF6B6B' },
-  { slug: 'podcast-clean-bottom', name: 'Podcast Clean Bottom', tags: ['podcast', 'clean', 'white'], color: '#E0E7FF' },
-  { slug: 'cinema-letterbox', name: 'Cinema Letterbox', tags: ['cinematic', 'film', 'white'], color: '#F8FAFC' },
-  { slug: 'gaming-neon-purple', name: 'Gaming Neon Purple', tags: ['twitch', 'gaming', 'purple'], color: '#A78BFA' }
-];
+const styles = await getCollection('styles');
+// Sort: bring most-popular platform-specific to front
+const order = ['tiktok-neon-bottom', 'mrbeast-yellow-bounce', 'hormozi-bold-white', 'reels-minimal-center', 'shorts-pop-stroke'];
+const sorted = [...styles].sort((a, b) => {
+  const ai = order.indexOf(a.data.slug);
+  const bi = order.indexOf(b.data.slug);
+  if (ai === -1 && bi === -1) return a.data.name.localeCompare(b.data.name);
+  if (ai === -1) return 1;
+  if (bi === -1) return -1;
+  return ai - bi;
+});
+
+// Build platform filter list
+const allPlatforms = new Set<string>();
+styles.forEach(s => s.data.platforms.forEach(p => allPlatforms.add(p)));
+const platforms = Array.from(allPlatforms).sort();
 ---
 <BaseLayout title={title} description={description}>
-  <section class="px-4 pt-12 pb-8 max-w-6xl mx-auto">
+  <section class="px-4 pt-12 pb-6 max-w-6xl mx-auto">
     <div class="text-center mb-10">
       <h1 class="text-3xl md:text-5xl font-bold text-white mb-4">
         <span class="brand-gradient-text">Subtitle Styles</span> Gallery
       </h1>
-      <p class="text-slate-300 max-w-2xl mx-auto">
-        Hand-tuned presets for every platform. Click a style → opens BurnSub with the
-        style pre-loaded. One click, zero setup.
+      <p class="text-slate-300 max-w-2xl mx-auto mb-6">
+        {styles.length} hand-tuned presets. Click any style — opens BurnSub with the
+        style pre-loaded. One click, zero setup, free forever.
       </p>
+      <div class="flex flex-wrap justify-center gap-2 text-xs">
+        <span class="text-slate-500">Filter:</span>
+        {platforms.map(p => (
+          <a href={`#${p}`} class="px-3 py-1 rounded-full border border-slate-800 text-slate-400 hover:border-orange-500/50 hover:text-orange-400 transition">{p}</a>
+        ))}
+      </div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {featured.map((style) => (
-        <a href={`/styles/${style.slug}`} class="group block rounded-xl border border-slate-800/60 bg-ink-soft/40 hover:border-orange-500/50 transition overflow-hidden">
-          <div class="aspect-video bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center relative">
-            <span class="text-2xl font-black tracking-tight" style={`color: ${style.color}; text-shadow: 0 2px 8px rgba(0,0,0,0.6);`}>
-              SAMPLE
-            </span>
-          </div>
-          <div class="p-4">
-            <h3 class="text-white font-semibold mb-2 group-hover:text-orange-400 transition">{style.name}</h3>
-            <div class="flex flex-wrap gap-1">
-              {style.tags.map(tag => (
-                <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400">{tag}</span>
-              ))}
-            </div>
-          </div>
-        </a>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      {sorted.map(s => (
+        <StyleCard
+          slug={s.data.slug}
+          name={s.data.name}
+          sample={s.data.sample}
+          tags={s.data.tags}
+          style={s.data.style}
+        />
       ))}
     </div>
 
-    <div class="mt-12 text-center">
-      <p class="text-slate-400 text-sm mb-4">More than 200 styles curated, indexed and ready.</p>
-      <a href="/" class="btn-burn">🔥 Open BurnSub</a>
+    <div class="mt-16 text-center">
+      <p class="text-slate-400 text-sm mb-4">
+        Need a style we don't have? Build your own in the editor — every setting saves to a shareable URL.
+      </p>
+      <a href="/" class="btn-burn">🔥 Open BurnSub Editor</a>
     </div>
   </section>
 </BaseLayout>

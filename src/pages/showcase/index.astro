@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const title = 'BurnSub Showcase — captioned videos by the community';
+const description = 'See videos captioned and burned with BurnSub by creators worldwide. Real outputs. Real styles. No watermarks.';
+---
+<BaseLayout title={title} description={description}>
+  <section class="px-4 pt-12 pb-6 max-w-6xl mx-auto">
+    <div class="text-center mb-10">
+      <h1 class="text-3xl md:text-5xl font-bold text-white mb-4">
+        <span class="brand-gradient-text">Showcase</span>
+      </h1>
+      <p class="text-slate-300 max-w-2xl mx-auto">
+        Real videos captioned with BurnSub by real creators. Submitted opt-in
+        after export. No watermarks because BurnSub doesn't add any.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-12 text-center mb-12">
+      <div class="text-6xl mb-4">🎬</div>
+      <h2 class="text-xl font-semibold text-white mb-3">Showcase opens at launch</h2>
+      <p class="text-slate-400 max-w-md mx-auto mb-6">
+        After your first burn, you'll get an opt-in prompt to share a 5-second
+        sample to the public showcase. Submissions roll in once the tool is live.
+      </p>
+      <a href="/" class="btn-burn">🔥 Burn the first video</a>
+    </div>
+
+    <div class="prose-burn max-w-3xl mx-auto">
+      <h2>How the showcase works</h2>
+      <ol>
+        <li>You drop a video in BurnSub, generate captions, pick a style, burn the result.</li>
+        <li>After download, an opt-in modal asks if you'd like to share a 5-second clip.</li>
+        <li>If you opt in, the clip is uploaded to Cloudflare R2 and queued for moderation.</li>
+        <li>Once approved, it appears here with your handle (optional) and a link to the style you used.</li>
+      </ol>
+      <h2>What we don't do</h2>
+      <ul>
+        <li>Auto-upload anything. Showcase submissions are 100% opt-in.</li>
+        <li>Re-share full videos. Only the 5-second clip you submit appears.</li>
+        <li>Use clips for marketing without permission. The clip is for the showcase only.</li>
+      </ul>
+      <p>
+        Want to remove your clip? Email <a href="mailto:atilla@burnsub.com">atilla@burnsub.com</a>
+        and it's gone within 24h.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

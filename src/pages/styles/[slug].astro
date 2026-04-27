@@ -1,0 +1,167 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import StyleCard from '../../components/Gallery/StyleCard.astro';
+import { styleToCss, positionToCss } from '../../lib/stylePreview';
+import { encodeStyle } from '../../lib/styleSerializer';
+
+export async function getStaticPaths() {
+  const styles = await getCollection('styles');
+  return styles.map(s => ({
+    params: { slug: s.data.slug },
+    props: { style: s }
+  }));
+}
+
+interface Props { style: CollectionEntry<'styles'> }
+const { style } = Astro.props;
+const data = style.data;
+
+const SITE = 'https://burnsub.com';
+const title = `${data.name} subtitle style — free ${data.platforms[0] ?? ''} caption preset | BurnSub`;
+const description = `${data.description} Apply with one click in BurnSub — free, browser-only, no upload, no watermark.`;
+const keywords = [
+  data.name.toLowerCase() + ' subtitle style',
+  data.name.toLowerCase() + ' caption style',
+  ...data.platforms.map(p => `${p} subtitle preset`),
+  ...data.tags.map(t => `${t} caption style`)
+].join(', ');
+
+const allStyles = await getCollection('styles');
+const related = allStyles
+  .filter(s => s.data.slug !== data.slug)
+  .filter(s => s.data.tags.some(t => data.tags.includes(t)) || s.data.platforms.some(p => data.platforms.includes(p)))
+  .slice(0, 4);
+
+const previewHeight = 540;
+const innerCss = styleToCss(data.style, previewHeight);
+const containerCss = positionToCss(data.style);
+
+const permalink = encodeStyle(data.style);
+const openUrl = `/?s=${permalink}#tool`;
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CreativeWork',
+  '@id': `${SITE}/styles/${data.slug}#preset`,
+  name: data.name,
+  description: data.description,
+  keywords: data.tags.join(', '),
+  creator: { '@id': `${SITE}#author` },
+  about: {
+    '@type': 'Thing',
+    name: 'Subtitle preset for video captioning'
+  },
+  url: `${SITE}/styles/${data.slug}`,
+  isAccessibleForFree: true
+};
+---
+<BaseLayout title={title} description={description} keywords={keywords}>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
+  </Fragment>
+
+  <section class="px-4 pt-10 pb-6 max-w-5xl mx-auto">
+    <nav class="text-sm text-slate-500 mb-4">
+      <a href="/styles" class="hover:text-brand">Styles</a>
+      <span class="mx-2">/</span>
+      <span class="text-slate-300">{data.name}</span>
+    </nav>
+
+    <h1 class="text-3xl md:text-5xl font-bold text-white mb-3">{data.name}</h1>
+    <p class="text-lg text-slate-300 max-w-3xl mb-6">{data.description}</p>
+
+    <div class="flex flex-wrap items-center gap-2 mb-8">
+      {data.platforms.map(p => (
+        <span class="text-xs px-2.5 py-1 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-300">{p}</span>
+      ))}
+      {data.tags.map(t => (
+        <span class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">{t}</span>
+      ))}
+    </div>
+
+    <!-- LIVE PREVIEW -->
+    <div class="aspect-video rounded-xl overflow-hidden border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 relative mb-6">
+      <div class="absolute inset-0 opacity-20" style="background-image: linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px); background-size: 32px 32px;"></div>
+      <div class="absolute inset-0" style={containerCss}>
+        <span style={innerCss}>{data.sample}</span>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="flex flex-wrap gap-3 mb-12">
+      <a href={openUrl} class="btn-burn">🔥 Use this style in BurnSub</a>
+      <button id="copy-link" class="btn-ghost" data-link={`${SITE}/?s=${permalink}#tool`}>📋 Copy share link</button>
+      <a href="/styles" class="btn-ghost">← All styles</a>
+    </div>
+
+    <!-- SPEC TABLE -->
+    <h2 class="text-2xl font-bold text-white mb-4">Style spec</h2>
+    <div class="overflow-x-auto rounded-xl border border-slate-800/60 mb-12">
+      <table class="compare-table">
+        <tbody>
+          <tr><td>Font</td><td><code>{data.style.font}</code></td></tr>
+          <tr><td>Weight</td><td>{data.style.weight}</td></tr>
+          <tr><td>Size (% of video height)</td><td>{(data.style.size * 100).toFixed(1)}%</td></tr>
+          <tr><td>Color</td><td><span class="inline-block w-4 h-4 rounded mr-2 align-middle" style={`background:${data.style.color};border:1px solid #475569;`}></span><code>{data.style.color}</code></td></tr>
+          {data.style.stroke && <tr><td>Stroke</td><td><span class="inline-block w-4 h-4 rounded mr-2 align-middle" style={`background:${data.style.stroke};border:1px solid #475569;`}></span><code>{data.style.stroke}</code> · {((data.style.strokeWidth || 0) * 100).toFixed(0)}% of font size</td></tr>}
+          <tr><td>Position</td><td>{data.style.position}{data.style.offsetY ? ` · ${(data.style.offsetY * 100).toFixed(0)}% offset` : ''}</td></tr>
+          <tr><td>Alignment</td><td>{data.style.align}</td></tr>
+          <tr><td>Animation</td><td>{data.style.animation || 'none'}</td></tr>
+          <tr><td>Uppercase</td><td>{data.style.uppercase ? 'Yes' : 'No'}</td></tr>
+          <tr><td>Max chars / line</td><td>{data.style.maxLineChars || 32}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- WHY USE THIS STYLE -->
+    <div class="prose-burn mb-12">
+      <h2>When to use {data.name}</h2>
+      <p>{data.description}</p>
+      <h3>Best for</h3>
+      <ul>
+        {data.platforms.map(p => <li>{p.charAt(0).toUpperCase() + p.slice(1)}</li>)}
+      </ul>
+      <h3>How to apply in BurnSub</h3>
+      <ol>
+        <li>Click <strong>"Use this style in BurnSub"</strong> above. Your editor opens with this preset pre-loaded.</li>
+        <li>Drop your video file in the dropzone. Whisper-Turbo auto-generates captions in 30–60 seconds.</li>
+        <li>Tweak any setting (color, position, font size) — the live preview updates instantly.</li>
+        <li>Click <strong>Burn + Download</strong>. Your video stays on your device the entire time.</li>
+      </ol>
+    </div>
+
+    <!-- RELATED -->
+    {related.length > 0 && (
+      <section class="mb-12">
+        <h2 class="text-2xl font-bold text-white mb-4">Related styles</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {related.map(r => (
+            <StyleCard
+              slug={r.data.slug}
+              name={r.data.name}
+              sample={r.data.sample}
+              tags={r.data.tags}
+              style={r.data.style}
+            />
+          ))}
+        </div>
+      </section>
+    )}
+  </section>
+
+  <script is:inline>
+    document.getElementById('copy-link')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const link = btn.dataset.link;
+      try {
+        await navigator.clipboard.writeText(link);
+        const original = btn.textContent;
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => { btn.textContent = original; }, 1800);
+      } catch {
+        prompt('Copy this link:', link);
+      }
+    });
+  </script>
+</BaseLayout>

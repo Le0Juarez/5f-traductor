@@ -1,0 +1,31 @@
+{
+  "slug": "art-gallery-mono",
+  "name": "Art Gallery Mono",
+  "description": "Minimal monospace captions for art, design, and gallery content — restrained, intentional, museum-grade.",
+  "tags": ["art", "design", "gallery", "minimal", "monospace"],
+  "platforms": ["youtube", "vimeo", "reels"],
+  "creator": "Art-content",
+  "sample": "Untitled — 2026",
+  "style": {
+    "preset": "art-gallery-mono",
+    "name": "Art Gallery Mono",
+    "font": "JetBrains Mono",
+    "weight": 400,
+    "italic": false,
+    "size": 0.034,
+    "tracking": 0.04,
+    "leading": 1.40,
+    "color": "#FFFFFF",
+    "stroke": "",
+    "strokeWidth": 0,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "bottom",
+    "offsetY": 0.06,
+    "align": "left",
+    "animation": "fade",
+    "shadow": "soft",
+    "uppercase": false,
+    "maxLineChars": 50
+  }
+}

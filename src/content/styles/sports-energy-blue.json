@@ -1,0 +1,31 @@
+{
+  "slug": "sports-energy-blue",
+  "name": "Sports Energy Blue",
+  "description": "High-energy blue captions for sports, highlights, and game-recap content — bold, dynamic, broadcast-grade.",
+  "tags": ["sports", "highlights", "blue", "energy", "broadcast"],
+  "platforms": ["tiktok", "shorts", "youtube", "twitter"],
+  "creator": "Sports-content",
+  "sample": "GOAL! 89th MINUTE",
+  "style": {
+    "preset": "sports-energy-blue",
+    "name": "Sports Energy Blue",
+    "font": "Inter",
+    "weight": 900,
+    "italic": true,
+    "size": 0.072,
+    "tracking": -0.02,
+    "leading": 1.0,
+    "color": "#3B82F6",
+    "stroke": "#FFFFFF",
+    "strokeWidth": 0.10,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "center",
+    "offsetY": 0,
+    "align": "center",
+    "animation": "pop",
+    "shadow": "hard",
+    "uppercase": true,
+    "maxLineChars": 18
+  }
+}

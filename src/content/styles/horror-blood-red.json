@@ -1,0 +1,31 @@
+{
+  "slug": "horror-blood-red",
+  "name": "Horror Blood Red",
+  "description": "Dripping blood-red captions for horror, true-crime, and creepypasta content — high-impact, dramatic, dark aesthetic.",
+  "tags": ["horror", "true-crime", "red", "dark", "drama"],
+  "platforms": ["tiktok", "shorts", "youtube"],
+  "creator": "Horror-content",
+  "sample": "AND THEN HE TURNED AROUND",
+  "style": {
+    "preset": "horror-blood-red",
+    "name": "Horror Blood Red",
+    "font": "Inter",
+    "weight": 800,
+    "italic": false,
+    "size": 0.060,
+    "tracking": 0.02,
+    "leading": 1.15,
+    "color": "#DC2626",
+    "stroke": "#000000",
+    "strokeWidth": 0.10,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "center",
+    "offsetY": 0,
+    "align": "center",
+    "animation": "fade",
+    "shadow": "hard",
+    "uppercase": true,
+    "maxLineChars": 24
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "shorts-pop-stroke",
+  "name": "Shorts Pop Stroke",
+  "description": "Coral red captions with bouncy pop animation and thick stroke — high-energy attention-grabbing style for entertainment Shorts.",
+  "tags": ["shorts", "colorful", "fun", "red", "pop"],
+  "platforms": ["shorts", "tiktok", "reels"],
+  "creator": "Generic Shorts",
+  "sample": "WAIT FOR IT…",
+  "style": {
+    "preset": "shorts-pop-stroke",
+    "name": "Shorts Pop Stroke",
+    "font": "Inter",
+    "weight": 800,
+    "italic": false,
+    "size": 0.062,
+    "tracking": 0.0,
+    "leading": 1.15,
+    "color": "#FF6B6B",
+    "stroke": "#FFFFFF",
+    "strokeWidth": 0.08,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "bottom",
+    "offsetY": 0.18,
+    "align": "center",
+    "animation": "pop",
+    "shadow": "soft",
+    "uppercase": true,
+    "maxLineChars": 24
+  }
+}

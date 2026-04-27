@@ -1,0 +1,31 @@
+{
+  "slug": "fitness-bold-green",
+  "name": "Fitness Bold Green",
+  "description": "Energetic green captions for fitness, gym, and workout content — bold and motivating with a high-contrast outline.",
+  "tags": ["fitness", "gym", "green", "energetic", "workout"],
+  "platforms": ["tiktok", "shorts", "reels"],
+  "creator": "FitTok-style",
+  "sample": "10 REPS · 3 SETS · NO REST",
+  "style": {
+    "preset": "fitness-bold-green",
+    "name": "Fitness Bold Green",
+    "font": "Inter",
+    "weight": 800,
+    "italic": false,
+    "size": 0.062,
+    "tracking": 0.01,
+    "leading": 1.10,
+    "color": "#10B981",
+    "stroke": "#000000",
+    "strokeWidth": 0.08,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "bottom",
+    "offsetY": 0.15,
+    "align": "center",
+    "animation": "pop",
+    "shadow": "hard",
+    "uppercase": true,
+    "maxLineChars": 26
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "mrbeast-yellow-bounce",
+  "name": "MrBeast Yellow Bounce",
+  "description": "Massive yellow words with thick black outline and bouncing animation — the YouTube thumbnail-meets-caption style that drives 10B+ views.",
+  "tags": ["youtube", "mrbeast", "bold", "yellow", "bounce"],
+  "platforms": ["youtube", "shorts"],
+  "creator": "MrBeast-inspired",
+  "sample": "I GAVE AWAY $1,000,000",
+  "style": {
+    "preset": "mrbeast-yellow-bounce",
+    "name": "MrBeast Yellow Bounce",
+    "font": "Inter",
+    "weight": 900,
+    "italic": false,
+    "size": 0.080,
+    "tracking": -0.02,
+    "leading": 1.05,
+    "color": "#FFE500",
+    "stroke": "#000000",
+    "strokeWidth": 0.10,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "center",
+    "offsetY": 0,
+    "align": "center",
+    "animation": "bounce",
+    "shadow": "hard",
+    "uppercase": true,
+    "maxLineChars": 18
+  }
+}

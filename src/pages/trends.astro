@@ -1,0 +1,69 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const title = 'Subtitle Trends 2026 — what creators are using on BurnSub';
+const description = 'Aggregated subtitle-style trends from BurnSub users worldwide. Most-used fonts, colors, animations, by platform and region. Updated weekly.';
+---
+<BaseLayout title={title} description={description}>
+  <section class="px-4 pt-12 pb-6 max-w-6xl mx-auto">
+    <div class="text-center mb-10">
+      <h1 class="text-3xl md:text-5xl font-bold text-white mb-4">
+        Subtitle <span class="brand-gradient-text">Trends</span>
+      </h1>
+      <p class="text-slate-300 max-w-2xl mx-auto">
+        Anonymous, aggregated style data from BurnSub users worldwide.
+        Updated weekly. Always shows trends, never individual videos.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-12">
+      <div class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-6">
+        <div class="text-orange-400 text-sm font-semibold mb-2">Top fonts this week</div>
+        <ol class="text-slate-300 space-y-2">
+          <li class="flex justify-between"><span>1. Inter</span><span class="text-slate-500">— pending —</span></li>
+          <li class="flex justify-between"><span>2. Impact</span><span class="text-slate-500">— pending —</span></li>
+          <li class="flex justify-between"><span>3. JetBrains Mono</span><span class="text-slate-500">— pending —</span></li>
+        </ol>
+      </div>
+      <div class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-6">
+        <div class="text-orange-400 text-sm font-semibold mb-2">Top colors</div>
+        <div class="flex gap-2 flex-wrap">
+          {['#FFE500', '#FFFFFF', '#00FFFF', '#FF6B6B', '#A78BFA', '#10B981'].map(c => (
+            <span class="w-8 h-8 rounded border border-slate-700" style={`background:${c}`}></span>
+          ))}
+        </div>
+        <p class="text-xs text-slate-500 mt-3">— rankings populate once data accumulates —</p>
+      </div>
+      <div class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-6">
+        <div class="text-orange-400 text-sm font-semibold mb-2">Top animations</div>
+        <ol class="text-slate-300 space-y-2">
+          <li class="flex justify-between"><span>1. Pop</span><span class="text-slate-500">— pending —</span></li>
+          <li class="flex justify-between"><span>2. Bounce</span><span class="text-slate-500">— pending —</span></li>
+          <li class="flex justify-between"><span>3. Fade</span><span class="text-slate-500">— pending —</span></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="prose-burn max-w-3xl mx-auto">
+      <h2>How this is collected</h2>
+      <p>
+        After every burn, BurnSub sends a single anonymous event to our edge:
+        font name, color, animation type, and country (from Cloudflare's geo-IP, never IP itself).
+        No user identifiers, no video content, no captions, no audio fingerprints.
+      </p>
+      <h2>Why publish trends?</h2>
+      <p>
+        Three reasons:
+      </p>
+      <ul>
+        <li><strong>Inspiration.</strong> If 60% of TikTok creators use yellow captions this week, you might want to know.</li>
+        <li><strong>Transparency.</strong> Open data is more valuable than closed data. The scrap of telemetry we collect is fully visible to the public.</li>
+        <li><strong>Press.</strong> When journalists write about caption trends, BurnSub is the primary source.</li>
+      </ul>
+      <p>
+        First trend report goes live once the dataset hits ~10,000 burns —
+        statistically meaningful aggregates only.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

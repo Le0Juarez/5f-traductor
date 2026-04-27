@@ -1,0 +1,31 @@
+{
+  "slug": "beauty-soft-rose",
+  "name": "Beauty Soft Rose",
+  "description": "Soft rose captions for beauty, skincare, and makeup content — feminine, approachable, with subtle elegance.",
+  "tags": ["beauty", "skincare", "makeup", "rose", "feminine"],
+  "platforms": ["tiktok", "reels", "shorts"],
+  "creator": "BeautyTok",
+  "sample": "the only 3 products i actually need",
+  "style": {
+    "preset": "beauty-soft-rose",
+    "name": "Beauty Soft Rose",
+    "font": "Inter",
+    "weight": 600,
+    "italic": false,
+    "size": 0.046,
+    "tracking": 0.01,
+    "leading": 1.30,
+    "color": "#FECDD3",
+    "stroke": "#9F1239",
+    "strokeWidth": 0.04,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "bottom",
+    "offsetY": 0.12,
+    "align": "center",
+    "animation": "fade",
+    "shadow": "soft",
+    "uppercase": false,
+    "maxLineChars": 32
+  }
+}

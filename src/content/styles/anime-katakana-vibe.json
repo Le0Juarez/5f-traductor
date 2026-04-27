@@ -1,0 +1,31 @@
+{
+  "slug": "anime-katakana-vibe",
+  "name": "Anime Katakana Vibe",
+  "description": "Vivid pink anime-style captions with cyan stroke — for anime edits, AMV creators, and Japanese-pop-culture content.",
+  "tags": ["anime", "pink", "cyan", "amv", "japan"],
+  "platforms": ["tiktok", "shorts", "youtube"],
+  "creator": "Anime-edit",
+  "sample": "NANI?!",
+  "style": {
+    "preset": "anime-katakana-vibe",
+    "name": "Anime Katakana Vibe",
+    "font": "Inter",
+    "weight": 800,
+    "italic": false,
+    "size": 0.075,
+    "tracking": 0.02,
+    "leading": 1.10,
+    "color": "#FF1493",
+    "stroke": "#00FFFF",
+    "strokeWidth": 0.09,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "center",
+    "offsetY": 0,
+    "align": "center",
+    "animation": "pop",
+    "shadow": "hard",
+    "uppercase": true,
+    "maxLineChars": 16
+  }
+}

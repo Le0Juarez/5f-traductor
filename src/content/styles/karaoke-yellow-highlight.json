@@ -1,0 +1,31 @@
+{
+  "slug": "karaoke-yellow-highlight",
+  "name": "Karaoke Yellow Highlight",
+  "description": "Yellow-highlighted word-by-word reveal — the classic karaoke-style caption that draws viewers' eyes to the spoken word in real-time.",
+  "tags": ["karaoke", "yellow", "highlight", "word-by-word", "engagement"],
+  "platforms": ["tiktok", "shorts", "reels"],
+  "creator": "Karaoke-style",
+  "sample": "EVERY WORD POPS IN TIME",
+  "style": {
+    "preset": "karaoke-yellow-highlight",
+    "name": "Karaoke Yellow Highlight",
+    "font": "Inter",
+    "weight": 800,
+    "italic": false,
+    "size": 0.065,
+    "tracking": -0.01,
+    "leading": 1.15,
+    "color": "#FFE500",
+    "stroke": "#000000",
+    "strokeWidth": 0.07,
+    "bg": "",
+    "bgOpacity": 0,
+    "position": "center",
+    "offsetY": 0.05,
+    "align": "center",
+    "animation": "wipe",
+    "shadow": "hard",
+    "uppercase": true,
+    "maxLineChars": 22
+  }
+}
