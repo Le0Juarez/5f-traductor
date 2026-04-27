@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const title = 'About BurnSub — built browser-first, ad-supported, no Pro tier';
+const description = 'BurnSub is a free, browser-based subtitle burner built by solo developer Atilla Kürük. No Pro tier. Funded by ads, not subscriptions.';
+---
+<BaseLayout title={title} description={description}>
+  <section class="px-4 py-12 max-w-3xl mx-auto prose-burn">
+    <h1 class="text-3xl md:text-4xl font-bold text-white mb-6">About BurnSub</h1>
+
+    <p>
+      BurnSub is a single-purpose web tool that auto-generates subtitles and burns
+      them into video — entirely in the browser. No upload, no watermark, no signup,
+      no Pro tier.
+    </p>
+
+    <h2>Who built it</h2>
+    <p>
+      BurnSub is built by <a href="https://toololis.com/atilla/" rel="me">Atilla Kürük</a>,
+      a solo software builder. It's part of a wider portfolio of tools-that-tell-the-truth
+      including <a href="https://toololis.com">Toololis</a>,
+      <a href="https://9bench.com">9bench</a>, and <a href="https://seoscore.tools">seoscore.tools</a>.
+    </p>
+
+    <h2>Why "burn subs locally"?</h2>
+    <p>
+      Existing subtitle tools — Veed, Kapwing, Clideo — share three frustrating
+      patterns: they upload your video to their servers, they watermark the free output,
+      and they push paid plans before you've even tried the tool. None of that is a
+      technical limitation. It's a business model.
+    </p>
+    <p>
+      BurnSub takes the opposite approach. The browser is the workspace. Your video
+      stays on your device. The output is clean. There's no Pro tier to upgrade to.
+    </p>
+
+    <h2>How it makes money</h2>
+    <p>
+      Google AdSense. That's the entire revenue stream. No subscriptions, no Pro
+      features, no upselling. If the ads ever feel intrusive,
+      <a href="mailto:atilla@burnsub.com">tell us</a> — we'll fix it.
+    </p>
+
+    <h2>The tech</h2>
+    <ul>
+      <li><strong>WebCodecs</strong> — for hardware-accelerated H.264 / H.265 decoding and encoding.</li>
+      <li><strong>WebGPU</strong> — for running Whisper-Turbo (OpenAI's speech-to-text model) on your local GPU.</li>
+      <li><strong>Astro</strong> — the static-site framework that serves these pages.</li>
+      <li><strong>Cloudflare Pages + Workers + D1</strong> — for hosting, share-link permalinks, and edge analytics.</li>
+    </ul>
+
+    <h2>Privacy</h2>
+    <p>
+      BurnSub doesn't collect, transmit, or store any video content. The site uses
+      basic anonymized analytics (page views, browser type) and Google AdSense ads.
+      That's it. Read the full <a href="/privacy">privacy policy</a>.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      Email <a href="mailto:atilla@burnsub.com">atilla@burnsub.com</a> for bug reports,
+      feature requests, or partnership inquiries.
+    </p>
+  </section>
+</BaseLayout>

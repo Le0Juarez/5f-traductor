@@ -1,0 +1,44 @@
+---
+export interface Row {
+  feature: string;
+  burnsub: string;
+  veed: string;
+  kapwing: string;
+  clideo: string;
+  highlight?: boolean;
+}
+export interface Props {
+  rows: Row[];
+}
+const { rows } = Astro.props;
+
+function classFor(v: string): string {
+  if (v === '✓' || v === 'Yes' || v === 'None' || v === 'Unlimited' || v.startsWith('$0')) return 'yes';
+  if (v === '✗' || v === 'No' || v.includes('Pro') || v.includes('paid')) return 'no';
+  return '';
+}
+---
+<div class="overflow-x-auto rounded-xl border border-slate-800/60">
+  <table class="compare-table">
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th class="text-orange-400">BurnSub</th>
+        <th>Veed.io</th>
+        <th>Kapwing</th>
+        <th>Clideo</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr class={r.highlight ? 'bg-orange-500/5' : ''}>
+          <td>{r.feature}</td>
+          <td class={classFor(r.burnsub)}>{r.burnsub}</td>
+          <td class={classFor(r.veed)}>{r.veed}</td>
+          <td class={classFor(r.kapwing)}>{r.kapwing}</td>
+          <td class={classFor(r.clideo)}>{r.clideo}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

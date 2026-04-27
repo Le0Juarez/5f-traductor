@@ -1,0 +1,78 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import WedgeHero from '../components/Wedge/WedgeHero.astro';
+import ComparisonTable from '../components/Wedge/ComparisonTable.astro';
+
+const title = 'Subtitle generator — no file size limit';
+const description = 'BurnSub processes any video size — no 50 MB, 250 MB or 500 MB caps. 4K, hour-long, multi-GB files all work. Free, browser-based, no upload.';
+const keywords = 'subtitle generator no file size limit, large video subtitle tool, hour-long video captions, gigabyte video subtitle, big video caption tool';
+
+const rows = [
+  { feature: 'Free-tier file limit',  burnsub: 'None',     veed: '250 MB',   kapwing: '250 MB',   clideo: '500 MB', highlight: true },
+  { feature: 'Pro-tier file limit',   burnsub: 'None',     veed: '2 GB',     kapwing: '2 GB',     clideo: '2 GB' },
+  { feature: 'Max video length',      burnsub: 'Unlimited', veed: '15 min (free)', kapwing: '4 min (free)', clideo: 'Limited' },
+  { feature: 'Resolution cap (free)', burnsub: '4K',       veed: '720p',     kapwing: '720p',     clideo: '1080p' },
+  { feature: 'Bitrate cap',           burnsub: 'None',     veed: 'Yes',      kapwing: 'Yes',      clideo: 'Yes' },
+  { feature: 'Why no limit',          burnsub: 'Local processing', veed: 'Server costs', kapwing: 'Server costs', clideo: 'Server costs' }
+];
+---
+<BaseLayout title={title} description={description} keywords={keywords}>
+  <WedgeHero
+    badge="Local processing · No server cap"
+    h1="Subtitle generator with no file-size limit"
+    pitch="Veed caps free uploads at 250 MB. Kapwing caps at 250 MB. Clideo at 500 MB. BurnSub has no cap — your hardware is the only limit. 4K, hour-long, multi-GB files all work."
+  />
+
+  <section class="px-4 py-8">
+    <div class="max-w-5xl mx-auto">
+      <h2 class="text-2xl md:text-3xl font-bold text-white mb-6 text-center">
+        File-size caps: BurnSub vs the rest
+      </h2>
+      <ComparisonTable rows={rows} />
+    </div>
+  </section>
+
+  <section class="px-4 py-12">
+    <div class="max-w-3xl mx-auto prose-burn">
+      <h2>Why cloud subtitle tools cap file size</h2>
+      <p>
+        Every uploaded byte costs the SaaS bandwidth and storage. They cap file size
+        to limit free-tier costs and force big-video users into the Pro plan. The cap
+        isn't about your file — it's about their margins.
+      </p>
+
+      <h2>BurnSub uses your hardware, not theirs</h2>
+      <p>
+        Because nothing uploads, there's nothing to cap. Your CPU decodes the video,
+        Whisper-Turbo runs on your GPU, WebCodecs encodes the output. The only limit
+        is RAM — and modern browsers handle multi-GB files fine.
+      </p>
+
+      <h2>What's the practical limit then?</h2>
+      <ul>
+        <li><strong>Phones (iOS/Android)</strong> — typically 1–2 GB before Safari/Chrome run out of memory.</li>
+        <li><strong>Mid-range laptop (8 GB RAM)</strong> — comfortably handles 4–6 GB files.</li>
+        <li><strong>16 GB+ desktop / M-series Mac</strong> — 10+ GB and hour-long 4K videos work without issue.</li>
+      </ul>
+
+      <h2>Can BurnSub handle my GoPro / drone / DSLR footage?</h2>
+      <p>
+        Yes. H.264 (.mp4 / .mov) and H.265 (HEVC) are supported via WebCodecs.
+        Action-cam and drone files at 4K60 work as long as your browser has enough
+        RAM. Long DSLR clips (LongGOP) decode fine.
+      </p>
+
+      <h2>What about hour-long lecture or podcast videos?</h2>
+      <p>
+        Whisper-Turbo can transcribe arbitrarily long audio. The browser processes
+        the file in chunks, so a 60-minute lecture caption-and-burn typically takes
+        15–25 minutes total on a recent laptop. Compare that to Veed's 15-minute
+        free-tier cap (which would force a $24/month upgrade just to start).
+      </p>
+    </div>
+  </section>
+
+  <section class="px-4 py-12 text-center">
+    <a href="/#tool" class="btn-burn">🔥 Burn subs — any file size</a>
+  </section>
+</BaseLayout>

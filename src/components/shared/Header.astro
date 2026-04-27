@@ -1,0 +1,18 @@
+---
+const path = Astro.url.pathname;
+const isActive = (p: string) => path === p || path.startsWith(p + '/');
+---
+<header class="border-b border-slate-800/60 bg-ink/80 backdrop-blur sticky top-0 z-40">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+    <a href="/" class="flex items-center gap-2 text-white font-bold text-lg">
+      <span class="text-2xl">🔥</span>
+      <span class="brand-gradient-text">BurnSub</span>
+    </a>
+    <nav class="flex items-center gap-1 sm:gap-3 text-sm">
+      <a href="/styles" class={`px-3 py-1.5 rounded hover:text-brand transition ${isActive('/styles') ? 'text-brand' : 'text-slate-300'}`}>Styles</a>
+      <a href="/showcase" class={`px-3 py-1.5 rounded hover:text-brand transition ${isActive('/showcase') ? 'text-brand' : 'text-slate-300'}`}>Showcase</a>
+      <a href="/faq" class={`px-3 py-1.5 rounded hover:text-brand transition ${isActive('/faq') ? 'text-brand' : 'text-slate-300'}`}>FAQ</a>
+      <a href="/" class="btn-burn !py-2 !px-4 text-sm">Burn Subs</a>
+    </nav>
+  </div>
+</header>

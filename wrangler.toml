@@ -1,0 +1,12 @@
+name = "burnsub"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "burnsub-db"
+database_id = "PASTE_AFTER_CREATE"
+
+[[r2_buckets]]
+binding = "SHOWCASE"
+bucket_name = "burnsub-showcase"

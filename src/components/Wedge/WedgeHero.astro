@@ -1,0 +1,26 @@
+---
+export interface Props {
+  badge: string;
+  h1: string;
+  pitch: string;
+}
+const { badge, h1, pitch } = Astro.props;
+---
+<section class="px-4 pt-12 pb-8 md:pt-20 md:pb-10">
+  <div class="max-w-4xl mx-auto text-center">
+    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-300 text-sm font-medium mb-6">
+      <span class="text-base">🔥</span>
+      <span>{badge}</span>
+    </div>
+    <h1 class="text-4xl md:text-5xl font-bold leading-tight mb-5 text-white">
+      {h1}
+    </h1>
+    <p class="text-lg text-slate-300 max-w-2xl mx-auto mb-8 leading-relaxed">
+      {pitch}
+    </p>
+    <div class="flex items-center justify-center gap-3 flex-wrap">
+      <a href="/#tool" class="btn-burn">🔥 Burn subtitles now</a>
+      <a href="/styles" class="btn-ghost">Browse styles</a>
+    </div>
+  </div>
+</section>

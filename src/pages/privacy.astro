@@ -1,0 +1,90 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const title = 'Privacy Policy — BurnSub';
+const description = 'BurnSub privacy policy. Your video never leaves your device. No content is uploaded, stored, or transmitted.';
+---
+<BaseLayout title={title} description={description}>
+  <section class="px-4 py-12 max-w-3xl mx-auto prose-burn">
+    <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">Privacy Policy</h1>
+    <p class="text-slate-500 text-sm mb-8">Last updated: 2026-04-27</p>
+
+    <h2>The short version</h2>
+    <p>
+      BurnSub processes your video <strong>entirely in your browser</strong>.
+      Nothing about your video — file, audio, captions, content — is uploaded,
+      stored, or transmitted to any server we operate.
+    </p>
+
+    <h2>What we don't collect</h2>
+    <ul>
+      <li>Your video file or any frame of it</li>
+      <li>Your generated captions or transcripts</li>
+      <li>Your subtitle styles (unless you explicitly use the "Share Style" link feature, which generates a permalink containing only style settings — no video content)</li>
+      <li>Your name, email, or account info (there is no account)</li>
+      <li>IP address (we use Cloudflare which proxies requests)</li>
+    </ul>
+
+    <h2>What we do collect</h2>
+    <p>
+      Standard anonymized web analytics via Google Analytics 4: page views, country,
+      browser type, referrer, session duration. This is aggregated and used to
+      improve the site. IP addresses are anonymized.
+    </p>
+
+    <h2>Cookies</h2>
+    <p>
+      The site uses essential cookies for analytics consent (where required by law,
+      such as GDPR jurisdictions) and Google AdSense ad personalization. You can
+      reject non-essential cookies via the consent banner.
+    </p>
+
+    <h2>Google AdSense</h2>
+    <p>
+      The site shows ads served by Google AdSense. AdSense uses cookies and similar
+      technologies to serve ads based on your browsing. You can opt out of personalized
+      ads at <a href="https://www.google.com/settings/ads" rel="noopener">Google's
+      Ad Settings</a>.
+    </p>
+
+    <h2>Local storage</h2>
+    <p>
+      BurnSub uses your browser's local storage to remember your last 5 caption
+      styles between visits. This data stays on your device and is never transmitted.
+      You can clear it via your browser settings at any time.
+    </p>
+
+    <h2>Style permalinks</h2>
+    <p>
+      When you click "Share Style", BurnSub generates a short URL (e.g.
+      <code>burnsub.com/s/abc123</code>). The permalink stores only your style
+      settings (font, color, position, animation) — no video content, no personal
+      data. Permalinks are stored in our edge database for at least 90 days.
+    </p>
+
+    <h2>Showcase submissions (optional)</h2>
+    <p>
+      If you opt in to "Show in Gallery" after exporting a video, a 5-second clip
+      of your output is uploaded to our edge storage for moderation and public
+      display. This is fully opt-in and clearly indicated. You can request removal
+      anytime by emailing <a href="mailto:atilla@burnsub.com">atilla@burnsub.com</a>.
+    </p>
+
+    <h2>Children</h2>
+    <p>
+      BurnSub is not directed at children under 13. We don't knowingly collect
+      data from minors.
+    </p>
+
+    <h2>Changes</h2>
+    <p>
+      We'll update this page if anything changes. Material changes will be
+      announced on the homepage.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      <a href="mailto:atilla@burnsub.com">atilla@burnsub.com</a>
+    </p>
+  </section>
+</BaseLayout>

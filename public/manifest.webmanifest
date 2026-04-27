@@ -1,0 +1,17 @@
+{
+  "name": "BurnSub — Burn subtitles into video locally",
+  "short_name": "BurnSub",
+  "description": "Auto-generate captions and burn them into video. 100% browser-based, no upload, no watermark, no signup.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B1120",
+  "theme_color": "#F97316",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "categories": ["productivity", "video", "utilities"]
+}

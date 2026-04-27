@@ -1,0 +1,106 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const title = 'BurnSub FAQ — common questions about subtitle burning';
+const description = 'Answers to common questions about BurnSub: how it works, file formats, browser support, privacy, and more.';
+
+const faqs = [
+  {
+    q: 'Is BurnSub really free?',
+    a: 'Yes — completely free, with no Pro tier. The site is funded by Google AdSense, not subscriptions. There\'s no watermark, no signup, no upload, no time limit. The full feature set is available to everyone, on the same URL.'
+  },
+  {
+    q: 'Does my video upload anywhere?',
+    a: 'No. BurnSub processes everything inside your browser tab using WebCodecs (decode + encode) and WebGPU (Whisper-Turbo for speech-to-text). Your video file never leaves your device.'
+  },
+  {
+    q: 'What browsers are supported?',
+    a: 'Chrome 113+, Edge 113+, Firefox 147+, and Safari 17+. WebCodecs (required for encoding) needs one of these. Older browsers won\'t work.'
+  },
+  {
+    q: 'What video formats can I burn captions into?',
+    a: 'MP4, MOV, WebM, and MKV with H.264 or H.265 (HEVC) video. Output is always H.264 MP4 for maximum compatibility (TikTok, YouTube, Instagram, X, Discord all accept it).'
+  },
+  {
+    q: 'What\'s the file size limit?',
+    a: 'There isn\'t one. BurnSub doesn\'t upload anything, so there\'s no server cap. The practical limit is your device\'s RAM. Most laptops handle 4–6 GB files fine; phones cap around 1–2 GB.'
+  },
+  {
+    q: 'How accurate is the auto-caption?',
+    a: 'BurnSub uses Whisper-Turbo (OpenAI\'s speech-to-text model). Accuracy is typically 92–97% on clear speech in supported languages. Background noise, heavy accents, or technical jargon may reduce accuracy. Captions are editable before burning.'
+  },
+  {
+    q: 'What languages does auto-caption support?',
+    a: 'Whisper-Turbo supports 99 languages. The most reliable: English, Spanish, French, German, Italian, Portuguese, Dutch, Russian, Polish, Turkish, Arabic, Hindi, Chinese, Japanese, Korean. Smaller languages may have lower accuracy.'
+  },
+  {
+    q: 'Can I edit the auto-generated captions?',
+    a: 'Yes. After auto-caption finishes, every line is editable. You can fix wording, adjust timing, merge or split lines before burning into the video.'
+  },
+  {
+    q: 'How long does burning take?',
+    a: 'Roughly real-time on a recent laptop (a 5-minute video takes 4–8 minutes including auto-caption + burn). Older devices and 4K content take longer. M-series Macs and recent Intel/AMD laptops with hardware encode are fastest.'
+  },
+  {
+    q: 'Can I save my style and use it later?',
+    a: 'Yes — three ways: (1) "Share Style" generates a short permalink URL you can bookmark or share. (2) "Export Recipe" downloads a tiny JSON file you can re-import. (3) Your last 5 styles auto-save to browser local storage.'
+  },
+  {
+    q: 'Why is the output watermark-free when other tools watermark?',
+    a: 'Other tools watermark to push you toward their Pro tier. BurnSub doesn\'t have a Pro tier — there\'s no business reason to watermark. Your output is exactly the file you\'d get from a $24/month plan elsewhere, free.'
+  },
+  {
+    q: 'Does BurnSub work on mobile?',
+    a: 'Yes, on iPhone (iOS 17+) and Android (Chrome). Phones can handle 1080p clips up to a few GB. For long 4K projects, a laptop is faster.'
+  },
+  {
+    q: 'Can I use BurnSub commercially?',
+    a: 'Yes. The output video is yours — you can post it on YouTube, TikTok, Instagram, sell it, embed it, anything. There\'s no license restriction.'
+  },
+  {
+    q: 'What about subtitles in formats like .srt or .vtt?',
+    a: 'You can upload an existing .srt or .vtt file instead of auto-generating, then style and burn it in. Export as .srt is also planned for a future update.'
+  },
+  {
+    q: 'Does BurnSub respect privacy?',
+    a: 'Yes. No video content is uploaded, stored, or transmitted. Standard anonymized web analytics and Google AdSense are the only data flows. Read the full privacy policy.'
+  }
+];
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map(f => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a }
+  }))
+};
+---
+<BaseLayout title={title} description={description}>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+  </Fragment>
+
+  <section class="px-4 py-12 max-w-3xl mx-auto">
+    <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">Frequently Asked Questions</h1>
+    <p class="text-slate-400 mb-10">Everything you need to know about BurnSub.</p>
+
+    <div class="space-y-5">
+      {faqs.map((faq, i) => (
+        <details class="rounded-xl border border-slate-800/60 bg-ink-soft/40 overflow-hidden group" open={i === 0}>
+          <summary class="cursor-pointer p-5 font-semibold text-white flex justify-between items-start gap-4 hover:bg-ink-soft/70 transition">
+            <span>{faq.q}</span>
+            <span class="text-orange-400 text-xl shrink-0 group-open:rotate-45 transition">+</span>
+          </summary>
+          <div class="px-5 pb-5 text-slate-300 leading-relaxed">{faq.a}</div>
+        </details>
+      ))}
+    </div>
+
+    <div class="mt-12 text-center">
+      <p class="text-slate-400 mb-4">Still have a question?</p>
+      <a href="mailto:atilla@burnsub.com" class="btn-ghost">Email me</a>
+    </div>
+  </section>
+</BaseLayout>

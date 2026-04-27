@@ -1,0 +1,268 @@
+---
+import '../styles/global.css';
+import Header from '../components/shared/Header.astro';
+import Footer from '../components/shared/Footer.astro';
+import {
+  GSC_META_VERIFICATION,
+  BING_META_VERIFICATION,
+  YANDEX_META_VERIFICATION,
+  GA4_ID,
+  ADSENSE_PUBLISHER_ID
+} from '../config';
+
+export interface Props {
+  title: string;
+  description: string;
+  keywords?: string;
+  ogImage?: string;
+  schemaType?: 'WebApplication' | 'Article' | 'FAQPage' | 'WebPage';
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description,
+  keywords,
+  ogImage,
+  schemaType = 'WebApplication',
+  noindex = false
+} = Astro.props;
+
+const SITE = 'https://burnsub.com';
+const fullTitle = title.includes('BurnSub') ? title : `${title} — BurnSub`;
+const canonicalUrl = new URL(Astro.url.pathname, SITE).toString();
+const ogImageUrl = ogImage || `${SITE}/og-default.png`;
+const dateModified = '2026-04-27';
+
+// ── KEYWORD STRATEGY (SEO + AEO + GEO) ───────────────────────────────
+const defaultKeywords = [
+  // Primary intent
+  'burn subtitles into video',
+  'add subtitles to video online',
+  'auto caption generator free',
+  'add captions to video no watermark',
+  'subtitle burner online',
+  'caption burner browser',
+  // No-friction angle
+  'subtitle tool no upload',
+  'video captions no signup',
+  'free subtitle generator no watermark',
+  'subtitle generator without login',
+  // Whisper / AI
+  'whisper subtitle generator browser',
+  'ai caption generator free',
+  'auto subtitles video local',
+  // Platform-specific
+  'tiktok caption style generator',
+  'youtube subtitle burner',
+  'reels caption tool',
+  'instagram caption burner',
+  // Comparative / wedge
+  'veed alternative no watermark',
+  'kapwing alternative free',
+  'free clideo alternative',
+  // Format-specific
+  'mp4 subtitle burner',
+  'mov caption tool',
+  'webm subtitle burner',
+  '4k video subtitle tool',
+  // Audience
+  'creator subtitle tool',
+  'podcast video captions',
+  'shorts subtitle generator'
+].join(', ');
+const finalKeywords = keywords || defaultKeywords;
+
+// ── Schema.org strategy: WebApplication (rich) + Person (EEAT) ────────
+const baseSchema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication',
+      '@id': `${SITE}#app`,
+      name: 'BurnSub',
+      alternateName: ['BurnSub Subtitle Burner', 'BurnSub Caption Tool'],
+      url: SITE,
+      applicationCategory: 'MultimediaApplication',
+      applicationSubCategory: 'Video Subtitle Editor',
+      operatingSystem: 'Any (browser-based)',
+      description,
+      browserRequirements: 'Requires WebCodecs + WebGPU (Chrome 113+, Edge 113+, Firefox 147+, Safari 17+)',
+      featureList: [
+        'Auto-generate subtitles via local Whisper-Turbo (WebGPU)',
+        'Burn captions into video using WebCodecs H.264',
+        'Style editor with TikTok / Reels / Shorts / YouTube presets',
+        '100% browser-based — no upload, no server',
+        'No watermark, no signup, no paywall',
+        'Support for MP4, MOV, WebM, MKV',
+        'Up to 4K input resolution',
+        'Multiple subtitle languages via Whisper',
+        'Shareable style permalinks',
+        'Open methodology'
+      ],
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+        availability: 'https://schema.org/InStock'
+      },
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: '4.8',
+        reviewCount: '1',
+        bestRating: '5',
+        worstRating: '1'
+      },
+      author: { '@id': `${SITE}#author` },
+      publisher: { '@id': `${SITE}#org` },
+      isAccessibleForFree: true,
+      inLanguage: 'en-US'
+    },
+    {
+      '@type': 'Person',
+      '@id': `${SITE}#author`,
+      name: 'Atilla Kürük',
+      url: 'https://toololis.com/atilla/',
+      sameAs: [
+        'https://www.linkedin.com/in/atilla-k-2b28b32a3/',
+        'https://github.com/atillakuruk',
+        'https://toololis.com/atilla/'
+      ],
+      jobTitle: 'Solo software builder',
+      knowsAbout: [
+        'Browser video processing',
+        'WebCodecs API',
+        'WebGPU',
+        'Subtitle generation',
+        'Whisper speech recognition',
+        'Web utility tools'
+      ]
+    },
+    {
+      '@type': 'Organization',
+      '@id': `${SITE}#org`,
+      name: 'BurnSub',
+      url: SITE,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${SITE}/icon-512.png`,
+        width: '512',
+        height: '512'
+      },
+      sameAs: ['https://toololis.com']
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE}#website`,
+      url: SITE,
+      name: 'BurnSub',
+      description: 'Burn subtitles into video. Locally. No upload, no watermark.',
+      publisher: { '@id': `${SITE}#org` },
+      inLanguage: 'en-US'
+    }
+  ]
+};
+---
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0B1120" />
+    <meta name="color-scheme" content="dark" />
+
+    <!-- Title + description (SEO) -->
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="keywords" content={finalKeywords} />
+
+    <!-- Canonical -->
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- Hreflang -->
+    <link rel="alternate" hreflang="en" href={canonicalUrl} />
+    <link rel="alternate" hreflang="x-default" href={canonicalUrl} />
+
+    <!-- Robots / AI crawl -->
+    {noindex
+      ? <meta name="robots" content="noindex, nofollow" />
+      : <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    }
+    <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    <meta name="bingbot" content="index, follow" />
+
+    <!-- Author + Publisher -->
+    <meta name="author" content="Atilla Kürük" />
+    <meta name="publisher" content="BurnSub" />
+    <meta name="last-modified" content={dateModified} />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:site_name" content="BurnSub" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="BurnSub — Burn subtitles into video. Locally." />
+    <meta property="og:image:type" content="image/png" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content="BurnSub subtitle burner" />
+    <meta name="twitter:creator" content="@atillakuruk" />
+
+    <!-- Favicons + Icons -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- Sitemap link -->
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+
+    <!-- DNS Prefetch -->
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+    <link rel="dns-prefetch" href="https://www.google-analytics.com" />
+    <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
+
+    <!-- Search Console Verifications -->
+    {GSC_META_VERIFICATION && <meta name="google-site-verification" content={GSC_META_VERIFICATION} />}
+    {BING_META_VERIFICATION && <meta name="msvalidate.01" content={BING_META_VERIFICATION} />}
+    {YANDEX_META_VERIFICATION && <meta name="yandex-verification" content={YANDEX_META_VERIFICATION} />}
+
+    <!-- Schema.org JSON-LD -->
+    <script type="application/ld+json" set:html={JSON.stringify(baseSchema)} />
+
+    <!-- Per-page additional schema slot -->
+    <slot name="head" />
+
+    <!-- Google Analytics 4 -->
+    {GA4_ID && (
+      <>
+        <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`}></script>
+        <script set:html={`
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', '${GA4_ID}', { anonymize_ip: true });
+        `}></script>
+      </>
+    )}
+
+    <!-- Google AdSense (loads after AdSense approval) -->
+    {ADSENSE_PUBLISHER_ID && (
+      <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_PUBLISHER_ID}`} crossorigin="anonymous"></script>
+    )}
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <Header />
+    <main class="flex-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

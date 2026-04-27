@@ -1,0 +1,197 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const title = 'BurnSub — Burn subtitles into video. Locally.';
+const description = 'Auto-generate captions and burn them into your video — 100% in your browser. No upload. No watermark. No signup. Free forever.';
+---
+<BaseLayout title={title} description={description}>
+
+  <!-- ── HERO ─────────────────────────────────────────────────── -->
+  <section class="relative px-4 pt-12 pb-8 md:pt-20 md:pb-12">
+    <div class="max-w-4xl mx-auto text-center">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-300 text-sm font-medium mb-6">
+        <span class="text-base">🔥</span>
+        <span>100% browser-based · no upload · no watermark</span>
+      </div>
+      <h1 class="text-4xl md:text-6xl font-bold leading-tight mb-5 text-white">
+        Burn subtitles into video.<br/>
+        <span class="brand-gradient-text">Locally. In your browser.</span>
+      </h1>
+      <p class="text-lg md:text-xl text-slate-300 max-w-2xl mx-auto mb-8 leading-relaxed">
+        Drop your video. Auto-generate captions. Pick a style. Download.
+        Nothing ever leaves your device. <strong class="text-white">Free, forever.</strong>
+      </p>
+      <div class="flex items-center justify-center gap-3 flex-wrap">
+        <a href="#tool" class="btn-burn">
+          <span>🔥</span> Start Burning
+        </a>
+        <a href="/styles" class="btn-ghost">
+          Browse 200+ Styles
+        </a>
+      </div>
+      <p class="mt-5 text-xs text-slate-500">
+        Veed paywalls. Kapwing watermarks. Clideo uploads. <span class="text-orange-300">BurnSub doesn't.</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ── TOOL (placeholder for now — Phase 0 build slot) ─────── -->
+  <section id="tool" class="px-4 pb-12">
+    <div class="max-w-4xl mx-auto">
+      <div id="dropzone" class="dropzone p-12 md:p-20 text-center">
+        <div class="text-6xl mb-4">🎬</div>
+        <h2 class="text-2xl font-semibold text-white mb-2">Drop video to caption + burn</h2>
+        <p class="text-slate-400 mb-6">MP4, MOV, WebM, MKV — up to 4K. Stays on your device.</p>
+        <input id="file-input" type="file" accept="video/*" class="hidden" />
+        <button id="pick-file" class="btn-ghost">
+          Choose video file
+        </button>
+        <p class="mt-6 text-xs text-slate-500">
+          Engine boot: WebGPU + WebCodecs + Whisper-Turbo · Loads on demand
+        </p>
+      </div>
+
+      <!-- Compatibility check -->
+      <div id="compat" class="mt-4 text-center text-sm text-slate-400 hidden">
+        <span id="compat-msg"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── WHY BURNSUB ───────────────────────────────────────────── -->
+  <section class="px-4 py-12 bg-ink-soft/40">
+    <div class="max-w-5xl mx-auto">
+      <h2 class="text-2xl md:text-3xl font-bold text-white text-center mb-10">
+        Why BurnSub vs the big subtitle tools?
+      </h2>
+      <div class="overflow-x-auto rounded-xl border border-slate-800/60">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th class="text-orange-400">BurnSub</th>
+              <th>Veed.io</th>
+              <th>Kapwing</th>
+              <th>Clideo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>No upload (privacy)</td>
+              <td class="yes">✓</td>
+              <td class="no">✗</td>
+              <td class="no">✗</td>
+              <td class="no">✗</td>
+            </tr>
+            <tr>
+              <td>No watermark on free tier</td>
+              <td class="yes">✓</td>
+              <td class="no">✗</td>
+              <td class="no">✗</td>
+              <td class="no">✗</td>
+            </tr>
+            <tr>
+              <td>No signup required</td>
+              <td class="yes">✓</td>
+              <td class="no">✗</td>
+              <td class="no">✗</td>
+              <td class="no">✗</td>
+            </tr>
+            <tr>
+              <td>4K input supported</td>
+              <td class="yes">✓</td>
+              <td class="no">Pro only</td>
+              <td class="no">Pro only</td>
+              <td class="no">Pro only</td>
+            </tr>
+            <tr>
+              <td>File size limit</td>
+              <td class="yes">None</td>
+              <td class="no">250 MB</td>
+              <td class="no">250 MB</td>
+              <td class="no">500 MB</td>
+            </tr>
+            <tr>
+              <td>Price</td>
+              <td class="yes">$0 forever</td>
+              <td class="no">$24/mo</td>
+              <td class="no">$24/mo</td>
+              <td class="no">$9/mo</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── HOW IT WORKS ──────────────────────────────────────────── -->
+  <section class="px-4 py-12">
+    <div class="max-w-4xl mx-auto">
+      <h2 class="text-2xl md:text-3xl font-bold text-white text-center mb-10">How it works</h2>
+      <div class="grid md:grid-cols-4 gap-6">
+        {[
+          { n: '1', t: 'Drop video', d: 'MP4, MOV, WebM, MKV. Up to 4K. Stays in browser.' },
+          { n: '2', t: 'Auto-caption', d: 'Whisper-Turbo runs locally on your GPU via WebGPU.' },
+          { n: '3', t: 'Pick a style', d: '200+ presets — TikTok, Reels, Shorts, MrBeast, Hormozi.' },
+          { n: '4', t: 'Burn + download', d: 'WebCodecs encodes H.264. Saves directly. Done.' }
+        ].map((s) => (
+          <div class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-5">
+            <div class="text-3xl font-bold brand-gradient-text mb-2">{s.n}</div>
+            <h3 class="text-white font-semibold mb-1">{s.t}</h3>
+            <p class="text-slate-400 text-sm">{s.d}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CTA ───────────────────────────────────────────────────── -->
+  <section class="px-4 py-16 text-center">
+    <h2 class="text-2xl md:text-3xl font-bold text-white mb-4">
+      Stop fighting paywalls.
+    </h2>
+    <p class="text-slate-300 mb-6 max-w-xl mx-auto">
+      Burn captions in seconds without uploading a single byte. No signup. Forever free.
+    </p>
+    <a href="#tool" class="btn-burn">🔥 Start Burning</a>
+  </section>
+
+  <!-- Compat detection inline (no JS framework needed) -->
+  <script is:inline>
+    (function () {
+      const compat = document.getElementById('compat');
+      const msg = document.getElementById('compat-msg');
+      const issues = [];
+      if (!('VideoEncoder' in window)) issues.push('WebCodecs missing (use Chrome 113+, Edge, or Safari 17+)');
+      if (!('gpu' in navigator)) issues.push('WebGPU missing — captions will be slower');
+      if (issues.length) {
+        compat.classList.remove('hidden');
+        msg.textContent = '⚠️ ' + issues.join(' · ');
+      }
+      // File picker glue
+      const pickBtn = document.getElementById('pick-file');
+      const fileInput = document.getElementById('file-input');
+      const dz = document.getElementById('dropzone');
+      pickBtn?.addEventListener('click', () => fileInput.click());
+      ['dragenter', 'dragover'].forEach(e => dz.addEventListener(e, ev => {
+        ev.preventDefault();
+        dz.classList.add('is-dragover');
+      }));
+      ['dragleave', 'drop'].forEach(e => dz.addEventListener(e, ev => {
+        ev.preventDefault();
+        dz.classList.remove('is-dragover');
+      }));
+      dz.addEventListener('drop', ev => {
+        const file = ev.dataTransfer?.files?.[0];
+        if (file) handleFile(file);
+      });
+      fileInput?.addEventListener('change', () => {
+        if (fileInput.files?.[0]) handleFile(fileInput.files[0]);
+      });
+      function handleFile(file) {
+        // Phase 0 placeholder — real engine boots here
+        alert('Got file: ' + file.name + ' (' + (file.size / 1024 / 1024).toFixed(1) + ' MB).\nEngine wiring in next build phase.');
+      }
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import WedgeHero from '../components/Wedge/WedgeHero.astro';
+import ComparisonTable from '../components/Wedge/ComparisonTable.astro';
+
+const title = 'Subtitle generator — no signup, no login, free';
+const description = 'BurnSub generates and burns subtitles without an account. No signup wall, no email required, no credit card. Free forever in your browser.';
+const keywords = 'subtitle generator no signup, free caption tool no login, no account subtitle burner, video captions without signup, no email subtitle tool';
+
+const rows = [
+  { feature: 'Signup required',         burnsub: '✗',  veed: '✓',  kapwing: '✓',  clideo: '✓', highlight: true },
+  { feature: 'Email required',          burnsub: '✗',  veed: '✓',  kapwing: '✓',  clideo: '✓' },
+  { feature: 'Credit card on file',     burnsub: '✗',  veed: 'For Pro', kapwing: 'For Pro', clideo: 'For Pro' },
+  { feature: 'Time to first caption',   burnsub: '~10s', veed: '~2 min (signup + upload)', kapwing: '~2 min', clideo: '~2 min' },
+  { feature: 'Tracks your account',     burnsub: 'No', veed: 'Yes', kapwing: 'Yes', clideo: 'Yes' },
+  { feature: 'Has a free tier',         burnsub: 'Yes', veed: 'Limited', kapwing: 'Limited', clideo: 'Limited' }
+];
+---
+<BaseLayout title={title} description={description} keywords={keywords}>
+  <WedgeHero
+    badge="No account · No email · No credit card"
+    h1="Burn subtitles into video — without signing up"
+    pitch="Every other subtitle tool wants your email before you can even try it. BurnSub doesn't have a signup screen — there's no account to make. Drop a file and start."
+  />
+
+  <section class="px-4 py-8">
+    <div class="max-w-5xl mx-auto">
+      <h2 class="text-2xl md:text-3xl font-bold text-white mb-6 text-center">
+        Signup-required: BurnSub vs the rest
+      </h2>
+      <ComparisonTable rows={rows} />
+    </div>
+  </section>
+
+  <section class="px-4 py-12">
+    <div class="max-w-3xl mx-auto prose-burn">
+      <h2>Why other tools require signup</h2>
+      <p>
+        Email + account = a sales lead. Veed, Kapwing and Clideo are venture-funded —
+        they need to convert free trials into $20–30/month subscriptions. The signup
+        gate is how they capture you for the email funnel.
+      </p>
+
+      <h2>BurnSub is funded by ads, not subscriptions</h2>
+      <p>
+        Because BurnSub doesn't sell a Pro tier, there's no marketing reason to make
+        you sign up. The tool is free, supported by Google AdSense, built by a solo
+        developer.
+      </p>
+
+      <h2>What about saving my work?</h2>
+      <p>
+        Your video stays on your device — that's already the safest place to save it.
+        Subtitle styles can be saved as <strong>shareable permalinks</strong>: a
+        single URL contains every style setting, no account required. Bookmark the
+        URL or share it in Discord — that's your saved style.
+      </p>
+
+      <h2>Can I save my edits without an account?</h2>
+      <p>
+        Yes — three ways:
+      </p>
+      <ul>
+        <li><strong>Style permalinks</strong> — every subtitle style has its own URL you can bookmark.</li>
+        <li><strong>Recipe export</strong> — download a tiny <code>.json</code> file with your full style config and re-import later.</li>
+        <li><strong>Browser local storage</strong> — your last 5 styles persist between visits, on your device only.</li>
+      </ul>
+
+      <h2>Privacy</h2>
+      <p>
+        No email = no email leaks. No password = no password breach. No account =
+        nothing for a data broker to buy. The strongest privacy posture is to never
+        collect the data in the first place. That's BurnSub.
+      </p>
+    </div>
+  </section>
+
+  <section class="px-4 py-12 text-center">
+    <a href="/#tool" class="btn-burn">🔥 Burn captions — no signup</a>
+  </section>
+</BaseLayout>
