@@ -38,4 +38,20 @@ const styles = defineCollection({
   })
 });
 
-export const collections = { styles };
+const blog = defineCollection({
+  type: 'content',
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    pubDate: z.date(),
+    updatedDate: z.date().optional(),
+    author: z.string().default('Atilla Kürük'),
+    category: z.enum(['maker-story', 'tutorial', 'deep-dive', 'analysis', 'comparison']),
+    tags: z.array(z.string()).default([]),
+    cover: z.string().optional(),
+    readingTime: z.number().describe('Reading time in minutes'),
+    draft: z.boolean().default(false)
+  })
+});
+
+export const collections = { styles, blog };

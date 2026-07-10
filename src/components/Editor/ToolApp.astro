@@ -1,0 +1,1032 @@
+---
+import { getCollection } from 'astro:content';
+
+const styles = await getCollection('styles');
+const stylesData = styles.map(s => s.data);
+---
+<section id="tool" class="px-4 pb-12">
+  <div class="max-w-6xl mx-auto">
+
+    <!-- ── STAGE 1: Drop Zone (visible until video loaded) ─────────── -->
+    <div id="stage-drop" class="dropzone p-12 md:p-20 text-center">
+      <div class="text-6xl mb-4">🎬</div>
+      <h2 class="text-2xl font-semibold text-white mb-2">Drop video to caption + burn</h2>
+      <p class="text-slate-400 mb-6">MP4, MOV, WebM, MKV — up to 4K. Stays on your device.</p>
+      <input id="file-input" type="file" accept="video/*,.mp4,.mov,.webm,.mkv,.m4v" class="hidden" />
+      <button id="pick-file" class="btn-burn">
+        <span>📁</span> Choose video file
+      </button>
+      <p class="mt-6 text-xs text-slate-500">
+        First run downloads the Whisper model (~250 MB) — cached for instant reload.
+      </p>
+      <div id="compat-warn" class="mt-4 text-xs text-amber-400 hidden"></div>
+      <div id="compat-block" class="mt-4 text-sm text-red-400 hidden"></div>
+    </div>
+
+    <!-- ── STAGE 2: Editor (hidden until video loaded) ─────────────── -->
+    <div id="stage-editor" class="hidden">
+
+      <!-- Top bar: file info + reset -->
+      <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
+        <div class="text-sm text-slate-400 flex flex-wrap items-center gap-2">
+          <span id="file-name" class="text-white font-medium truncate max-w-[180px]" title="">video.mp4</span>
+          <span>·</span>
+          <span id="file-meta">1920×1080 · 0:42 · 24.3 MB</span>
+          <span id="output-format-badge" class="ml-2 text-xs px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">→ MP4</span>
+        </div>
+        <div class="flex gap-2">
+          <button id="reset-btn" class="btn-ghost text-sm !py-1.5 !px-3">↺ New file</button>
+          <button id="share-style-btn" class="btn-ghost text-sm !py-1.5 !px-3">🔗 Share style</button>
+        </div>
+      </div>
+
+      <!-- Two-column layout: preview (left), controls (right) -->
+      <div class="grid lg:grid-cols-[1fr_360px] gap-4">
+
+        <!-- Preview column -->
+        <div>
+          <div id="preview-wrap" class="relative bg-black rounded-xl overflow-hidden border border-slate-800/60" style="aspect-ratio: 16/9;">
+            <canvas id="preview-canvas" class="w-full h-full block" width="1920" height="1080"></canvas>
+            <video id="hidden-video" class="hidden" playsinline muted></video>
+            <div id="preview-status" class="absolute top-3 left-3 right-3 text-xs text-slate-300 bg-black/60 backdrop-blur rounded px-3 py-1.5 hidden"></div>
+          </div>
+
+          <!-- Playback controls -->
+          <div class="mt-3 flex items-center gap-3">
+            <button id="play-pause" class="btn-ghost !py-1.5 !px-3 text-sm">▶ Play</button>
+            <button id="mute-toggle" class="btn-ghost !py-1.5 !px-3 text-sm" title="Mute / unmute preview">🔇</button>
+            <input id="seek-bar" type="range" min="0" max="100" value="0" step="0.1" class="flex-1 accent-orange-500" />
+            <span id="time-display" class="text-xs text-slate-400 mono">0:00 / 0:00</span>
+          </div>
+
+          <!-- Captions list -->
+          <div class="mt-6">
+            <div class="flex items-center justify-between mb-3 gap-3">
+              <h3 class="text-white font-semibold text-sm whitespace-nowrap">Captions</h3>
+              <div id="caption-status" class="text-xs text-slate-400 truncate text-right">Drop a video to start</div>
+            </div>
+            <!-- Big visible progress bar during caption gen -->
+            <div id="caption-progress" class="hidden mb-3">
+              <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div id="caption-bar" class="h-full brand-gradient transition-all" style="width: 0%"></div>
+              </div>
+            </div>
+            <div id="captions-list" class="space-y-2 max-h-[280px] overflow-y-auto rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3">
+              <div class="text-xs text-slate-500 text-center py-6">No captions yet — load a video and click "Auto-caption".</div>
+            </div>
+            <div class="mt-3 flex gap-2 flex-wrap">
+              <button id="caption-btn" class="btn-burn text-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled>🎤 Auto-caption</button>
+              <button id="add-line-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Add an empty caption line you can fill in by hand">+ Add line</button>
+              <button id="export-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Download captions as .srt (works in any video player and editor)">↓ SRT</button>
+              <button id="export-vtt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Download captions as .vtt (web-standard format for HTML5 video)">↓ VTT</button>
+            </div>
+            <p class="mt-3 text-xs text-slate-500">
+              Tip: First run downloads the Whisper model (~250 MB) — cached for instant reload. Long videos take longer; expect ~10–30 s per minute of audio on a modern GPU.
+            </p>
+          </div>
+        </div>
+
+        <!-- Controls column -->
+        <aside class="space-y-5 max-h-[80vh] overflow-y-auto pr-1">
+
+          <!-- Preset picker -->
+          <div>
+            <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Style preset</label>
+            <select id="preset-select" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-orange-500 outline-none">
+              <option value="custom">— Custom —</option>
+              {stylesData.map(s => <option value={s.slug}>{s.name}</option>)}
+            </select>
+          </div>
+
+          <!-- Font / weight -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Font</label>
+              <select id="ctl-font" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+                <option>Inter</option>
+                <option>Impact</option>
+                <option>Caveat</option>
+                <option>Playfair Display</option>
+                <option>JetBrains Mono</option>
+                <option>Courier New</option>
+                <option>Arial</option>
+                <option>Helvetica</option>
+                <option>Georgia</option>
+                <option>Times New Roman</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Weight</label>
+              <select id="ctl-weight" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+                <option value="400">400 Regular</option>
+                <option value="500">500 Medium</option>
+                <option value="600">600 SemiBold</option>
+                <option value="700">700 Bold</option>
+                <option value="800" selected>800 ExtraBold</option>
+                <option value="900">900 Black</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Size + tracking -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Size <span id="size-val" class="text-slate-500">5.8%</span></label>
+              <input id="ctl-size" type="range" min="2" max="14" step="0.1" value="5.8" class="w-full accent-orange-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Tracking <span id="tracking-val" class="text-slate-500">0%</span></label>
+              <input id="ctl-tracking" type="range" min="-5" max="10" step="0.5" value="0" class="w-full accent-orange-500" />
+            </div>
+          </div>
+
+          <!-- Colors -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Color</label>
+              <div class="flex items-center gap-2">
+                <input id="ctl-color" type="color" value="#00FFFF" class="w-10 h-9 rounded border border-slate-700 cursor-pointer" />
+                <input id="ctl-color-text" type="text" value="#00FFFF" class="flex-1 bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white mono" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Stroke</label>
+              <div class="flex items-center gap-2">
+                <input id="ctl-stroke" type="color" value="#000000" class="w-10 h-9 rounded border border-slate-700 cursor-pointer" />
+                <input id="ctl-stroke-text" type="text" value="#000000" class="flex-1 bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white mono" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Stroke width -->
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Stroke width <span id="stroke-width-val" class="text-slate-500">8%</span></label>
+            <input id="ctl-stroke-width" type="range" min="0" max="15" step="0.5" value="8" class="w-full accent-orange-500" />
+          </div>
+
+          <!-- Background pill -->
+          <div>
+            <label class="block text-xs text-slate-400 mb-1 flex items-center justify-between">
+              <span>Background pill</span>
+              <input id="ctl-bg-enabled" type="checkbox" class="accent-orange-500" />
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="ctl-bg" type="color" value="#000000" class="w-full h-9 rounded border border-slate-700 cursor-pointer" />
+              <input id="ctl-bg-opacity" type="range" min="0" max="100" value="55" class="accent-orange-500" />
+            </div>
+          </div>
+
+          <!-- Position + alignment -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Position</label>
+              <select id="ctl-position" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+                <option value="top">Top</option>
+                <option value="center">Center</option>
+                <option value="bottom" selected>Bottom</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Align</label>
+              <select id="ctl-align" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+                <option value="left">Left</option>
+                <option value="center" selected>Center</option>
+                <option value="right">Right</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Offset Y -->
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Offset from edge <span id="offset-val" class="text-slate-500">12%</span></label>
+            <input id="ctl-offset-y" type="range" min="0" max="40" step="0.5" value="12" class="w-full accent-orange-500" />
+          </div>
+
+          <!-- Animation + uppercase -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Animation</label>
+              <select id="ctl-animation" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+                <option value="none">None</option>
+                <option value="fade">Fade</option>
+                <option value="pop" selected>Pop</option>
+                <option value="bounce">Bounce</option>
+                <option value="typewriter">Typewriter</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Shadow</label>
+              <select id="ctl-shadow" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+                <option value="none">None</option>
+                <option value="soft" selected>Soft</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 text-sm text-slate-300">
+              <input id="ctl-uppercase" type="checkbox" class="accent-orange-500" checked />
+              Uppercase
+            </label>
+            <label class="flex items-center gap-2 text-sm text-slate-300">
+              <input id="ctl-italic" type="checkbox" class="accent-orange-500" />
+              Italic
+            </label>
+          </div>
+
+          <!-- Language picker (Whisper) -->
+          <div>
+            <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Language</label>
+            <select id="ctl-language" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="en" selected>English</option>
+              <option value="es">Spanish</option>
+              <option value="pt">Portuguese</option>
+              <option value="fr">French</option>
+              <option value="de">German</option>
+              <option value="it">Italian</option>
+              <option value="nl">Dutch</option>
+              <option value="ru">Russian</option>
+              <option value="pl">Polish</option>
+              <option value="tr">Turkish</option>
+              <option value="ar">Arabic</option>
+              <option value="hi">Hindi</option>
+              <option value="zh">Chinese</option>
+              <option value="ja">Japanese</option>
+              <option value="ko">Korean</option>
+              <option value="id">Indonesian</option>
+              <option value="vi">Vietnamese</option>
+              <option value="th">Thai</option>
+              <option value="uk">Ukrainian</option>
+              <option value="sv">Swedish</option>
+            </select>
+          </div>
+
+          <!-- Burn button -->
+          <button id="burn-btn" class="btn-burn w-full text-base py-3 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+            🔥 Burn + Download
+          </button>
+          <p id="burn-hint" class="text-xs text-slate-500 text-center -mt-2">Generate captions first, then burn.</p>
+
+          <!-- Discord export + recipe import/export -->
+          <div class="grid grid-cols-2 gap-2">
+            <button id="burn-discord-btn" class="btn-ghost text-xs !py-2 !px-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled title="Calculates bitrate so the result fits Discord's 25 MB upload limit">
+              💬 Discord (≤25 MB)
+            </button>
+            <button id="export-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Save your style as a small .json file you can re-import later">
+              ↓ Recipe
+            </button>
+            <button id="import-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Load a previously-saved .burnsub.json recipe">
+              ↑ Recipe
+            </button>
+            <input id="recipe-file-input" type="file" accept=".json,application/json" class="hidden" />
+            <a href="/embed" target="_blank" rel="noopener" class="btn-ghost text-xs !py-2 !px-2 text-center" title="Embed BurnSub on your own site">
+              ⌐ Embed
+            </a>
+          </div>
+
+          <!-- Burn progress -->
+          <div id="burn-progress" class="hidden">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+              <span id="burn-stage">Preparing…</span>
+              <span id="burn-percent">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="burn-bar" class="h-full brand-gradient transition-all" style="width: 0%"></div>
+            </div>
+            <div id="burn-eta" class="text-xs text-slate-500 mt-1"></div>
+            <div class="text-[10px] text-slate-600 mt-1">Keep this tab in the foreground while encoding — switching away slows or pauses the burn.</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Post-burn Showcase Modal ─────────────────────────────── -->
+  <div id="showcase-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center px-4">
+    <div class="bg-ink-soft border border-slate-800 rounded-2xl max-w-md w-full p-6">
+      <h3 class="text-xl font-bold text-white mb-2">🎉 Burn complete!</h3>
+      <p class="text-sm text-slate-300 mb-4">Want to share this style on the public showcase? Just style settings — no video, no upload.</p>
+      <label class="block text-xs text-slate-400 mb-1">Your handle (optional)</label>
+      <input id="showcase-handle" type="text" placeholder="@yourhandle" maxlength="32" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm mb-3" />
+      <label class="block text-xs text-slate-400 mb-1">Sample caption text (max 80 chars)</label>
+      <input id="showcase-sample" type="text" placeholder="YOUR CAPTION HERE" maxlength="80" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm mb-4" />
+      <div class="flex gap-2">
+        <button id="showcase-skip" class="btn-ghost flex-1 !py-2 text-sm">Skip</button>
+        <button id="showcase-submit" class="btn-burn flex-1 !py-2 text-sm">🚀 Add to Showcase</button>
+      </div>
+      <p class="text-xs text-slate-500 mt-3 text-center">Your handle and style become public. Email <a href="mailto:hello@burnsub.com" class="text-orange-400">hello@burnsub.com</a> to remove anytime.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Editor logic ──────────────────────────────────────────────── -->
+<script>
+  import { checkCapabilities } from '../../lib/editor/compat';
+  import { loadVideoFile, extractAudioForWhisper, fmtTime, fmtSize, revokeLoaded, type LoadedVideo } from '../../lib/editor/videoLoader';
+  import { loadWhisper, transcribe, type CaptionLine } from '../../lib/editor/whisper';
+  import { renderCaption, captionAt } from '../../lib/editor/subtitleRenderer';
+  import { burnVideo, pickMimeType, extensionForMime, type BurnProgress, type BurnResult } from '../../lib/editor/burner';
+  import { fastBurnVideo, fastPathAvailable } from '../../lib/editor/fastBurner';
+  import { captionsToSrt, captionsToVtt, downloadFile, downloadBlob } from '../../lib/editor/srtExport';
+  import { trackBurn } from '../../lib/editor/trackEvent';
+  import { DEFAULT_STYLE, encodeStyle, decodeStyle, type SubtitleStyle } from '../../lib/styleSerializer';
+
+  // ── Compat check ────────────────────────────────────────────────
+  const compat = checkCapabilities();
+  const compatWarn = document.getElementById('compat-warn') as HTMLDivElement;
+  const compatBlock = document.getElementById('compat-block') as HTMLDivElement;
+  if (compat.warnings.length) {
+    compatWarn.textContent = '⚠️ ' + compat.warnings.join(' · ');
+    compatWarn.classList.remove('hidden');
+  }
+  if (compat.blockers.length) {
+    compatBlock.textContent = '❌ ' + compat.blockers.join(' · ');
+    compatBlock.classList.remove('hidden');
+  }
+
+  // Probe output format and update badge
+  try {
+    const m = pickMimeType();
+    const ext = extensionForMime(m);
+    const badge = document.getElementById('output-format-badge');
+    if (badge) {
+      badge.textContent = `→ ${ext.toUpperCase()}`;
+      if (ext === 'webm') {
+        badge.classList.remove('border-emerald-500/30', 'bg-emerald-500/10', 'text-emerald-300');
+        badge.classList.add('border-amber-500/30', 'bg-amber-500/10', 'text-amber-300');
+      }
+    }
+    console.log(`[BurnSub] Burn output target: ${m} (.${ext})`);
+  } catch {}
+
+  // ── State ───────────────────────────────────────────────────────
+  let style: SubtitleStyle = DEFAULT_STYLE;
+  let loadedVideo: LoadedVideo | null = null;
+  let captions: CaptionLine[] = [];
+
+  // Hydrate from URL ?s=
+  const urlParams = new URLSearchParams(location.search);
+  const urlS = urlParams.get('s');
+  if (urlS) {
+    try { style = decodeStyle(urlS); applyStyleToControls(); } catch {}
+  }
+
+  // ── Element refs ───────────────────────────────────────────────
+  const stageDrop = document.getElementById('stage-drop')!;
+  const stageEditor = document.getElementById('stage-editor')!;
+  const fileInput = document.getElementById('file-input') as HTMLInputElement;
+  const pickBtn = document.getElementById('pick-file')!;
+  const dropzone = document.getElementById('stage-drop')!;
+  const fileName = document.getElementById('file-name')!;
+  const fileMeta = document.getElementById('file-meta')!;
+  const resetBtn = document.getElementById('reset-btn')!;
+  const shareBtn = document.getElementById('share-style-btn')!;
+  const presetSelect = document.getElementById('preset-select') as HTMLSelectElement;
+  const previewCanvas = document.getElementById('preview-canvas') as HTMLCanvasElement;
+  const previewCtx = previewCanvas.getContext('2d', { alpha: false })!;
+  const hiddenVideo = document.getElementById('hidden-video') as HTMLVideoElement;
+  const previewStatus = document.getElementById('preview-status')!;
+  const playPause = document.getElementById('play-pause')!;
+  const muteToggle = document.getElementById('mute-toggle')!;
+  const seekBar = document.getElementById('seek-bar') as HTMLInputElement;
+  const timeDisplay = document.getElementById('time-display')!;
+  const captionsList = document.getElementById('captions-list')!;
+  const captionStatus = document.getElementById('caption-status')!;
+  const captionBtn = document.getElementById('caption-btn') as HTMLButtonElement;
+  const captionProgress = document.getElementById('caption-progress')!;
+  const captionBar = document.getElementById('caption-bar')!;
+  const addLineBtn = document.getElementById('add-line-btn')!;
+  const exportSrtBtn = document.getElementById('export-srt-btn')!;
+  const exportVttBtn = document.getElementById('export-vtt-btn')!;
+  const burnBtn = document.getElementById('burn-btn') as HTMLButtonElement;
+  const burnProgress = document.getElementById('burn-progress')!;
+  const burnStage = document.getElementById('burn-stage')!;
+  const burnPercent = document.getElementById('burn-percent')!;
+  const burnBar = document.getElementById('burn-bar')!;
+  const burnEta = document.getElementById('burn-eta')!;
+
+  const ctlFont = document.getElementById('ctl-font') as HTMLSelectElement;
+  const ctlWeight = document.getElementById('ctl-weight') as HTMLSelectElement;
+  const ctlSize = document.getElementById('ctl-size') as HTMLInputElement;
+  const ctlTracking = document.getElementById('ctl-tracking') as HTMLInputElement;
+  const ctlColor = document.getElementById('ctl-color') as HTMLInputElement;
+  const ctlColorText = document.getElementById('ctl-color-text') as HTMLInputElement;
+  const ctlStroke = document.getElementById('ctl-stroke') as HTMLInputElement;
+  const ctlStrokeText = document.getElementById('ctl-stroke-text') as HTMLInputElement;
+  const ctlStrokeWidth = document.getElementById('ctl-stroke-width') as HTMLInputElement;
+  const ctlBg = document.getElementById('ctl-bg') as HTMLInputElement;
+  const ctlBgOpacity = document.getElementById('ctl-bg-opacity') as HTMLInputElement;
+  const ctlBgEnabled = document.getElementById('ctl-bg-enabled') as HTMLInputElement;
+  const ctlPosition = document.getElementById('ctl-position') as HTMLSelectElement;
+  const ctlAlign = document.getElementById('ctl-align') as HTMLSelectElement;
+  const ctlOffsetY = document.getElementById('ctl-offset-y') as HTMLInputElement;
+  const ctlAnimation = document.getElementById('ctl-animation') as HTMLSelectElement;
+  const ctlShadow = document.getElementById('ctl-shadow') as HTMLSelectElement;
+  const ctlUppercase = document.getElementById('ctl-uppercase') as HTMLInputElement;
+  const ctlItalic = document.getElementById('ctl-italic') as HTMLInputElement;
+  const ctlLanguage = document.getElementById('ctl-language') as HTMLSelectElement;
+  const sizeVal = document.getElementById('size-val')!;
+  const trackingVal = document.getElementById('tracking-val')!;
+  const strokeWidthVal = document.getElementById('stroke-width-val')!;
+  const offsetVal = document.getElementById('offset-val')!;
+
+  // ── Drop zone ────────────────────────────────────────────────────
+  pickBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const f = fileInput.files?.[0];
+    if (f) handleFile(f);
+  });
+  ['dragenter', 'dragover'].forEach(e => dropzone.addEventListener(e, ev => {
+    ev.preventDefault();
+    dropzone.classList.add('is-dragover');
+  }));
+  ['dragleave', 'drop'].forEach(e => dropzone.addEventListener(e, ev => {
+    ev.preventDefault();
+    dropzone.classList.remove('is-dragover');
+  }));
+  dropzone.addEventListener('drop', ev => {
+    const f = (ev as DragEvent).dataTransfer?.files?.[0];
+    if (f) handleFile(f);
+  });
+
+  async function handleFile(file: File) {
+    if (compat.blockers.length) {
+      alert('Your browser is missing required features. Try Chrome 113+, Edge, or Safari 17+.');
+      return;
+    }
+    showStatus('Loading video…');
+    try {
+      loadedVideo = await loadVideoFile(file, p => showStatus(`Loading… ${p.percent ?? ''}%`));
+    } catch (e: any) {
+      alert(e?.message || 'Could not load video');
+      hideStatus();
+      return;
+    }
+    fileName.textContent = file.name;
+    fileMeta.textContent = `${loadedVideo.width}×${loadedVideo.height} · ${fmtTime(loadedVideo.durationSec)} · ${fmtSize(file.size)}`;
+    previewCanvas.width = loadedVideo.width;
+    previewCanvas.height = loadedVideo.height;
+    hiddenVideo.src = loadedVideo.url;
+    hiddenVideo.load();
+    await new Promise<void>(r => hiddenVideo.addEventListener('loadeddata', () => r(), { once: true }));
+    hiddenVideo.currentTime = 0.01;
+    await new Promise<void>(r => hiddenVideo.addEventListener('seeked', () => r(), { once: true }));
+
+    stageDrop.classList.add('hidden');
+    stageEditor.classList.remove('hidden');
+    captionBtn.disabled = false;
+    burnBtn.disabled = true; // enabled after captions exist
+    seekBar.max = String(loadedVideo.durationSec);
+    timeDisplay.textContent = `0:00 / ${fmtTime(loadedVideo.durationSec)}`;
+    hideStatus();
+    drawPreview(0);
+    startPreviewLoop();
+  }
+
+  function showStatus(text: string) { previewStatus.textContent = text; previewStatus.classList.remove('hidden'); }
+  function hideStatus() { previewStatus.classList.add('hidden'); }
+
+  // ── Preview loop ────────────────────────────────────────────────
+  let rafId = 0;
+  function startPreviewLoop() {
+    cancelAnimationFrame(rafId);
+    const tick = () => {
+      if (!loadedVideo) return;
+      drawPreview(hiddenVideo.currentTime);
+      seekBar.value = String(hiddenVideo.currentTime);
+      timeDisplay.textContent = `${fmtTime(hiddenVideo.currentTime)} / ${fmtTime(loadedVideo.durationSec)}`;
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function drawPreview(time: number) {
+    if (!loadedVideo) return;
+    const w = previewCanvas.width;
+    const h = previewCanvas.height;
+    try {
+      previewCtx.drawImage(hiddenVideo, 0, 0, w, h);
+    } catch {
+      previewCtx.fillStyle = '#000';
+      previewCtx.fillRect(0, 0, w, h);
+    }
+    const line = captionAt(captions, time);
+    if (line) {
+      const dur = line.end - line.start;
+      const progress = dur > 0 ? Math.min(1, Math.max(0, (time - line.start) / dur)) : 1;
+      renderCaption({ ctx: previewCtx, width: w, height: h }, style, line.text, progress);
+    } else if (captions.length === 0) {
+      // No captions yet — show sample text
+      renderCaption({ ctx: previewCtx, width: w, height: h }, style, 'YOUR CAPTIONS APPEAR HERE', 1);
+    }
+  }
+
+  // Playback
+  let isPlaying = false;
+  let userMuted = false; // user-controlled (not the autoplay-required initial mute)
+  function updateMuteUi() {
+    muteToggle.textContent = userMuted ? '🔇' : '🔊';
+    muteToggle.title = userMuted ? 'Click to unmute preview' : 'Click to mute preview';
+  }
+  updateMuteUi();
+  muteToggle.addEventListener('click', () => {
+    userMuted = !userMuted;
+    hiddenVideo.muted = userMuted;
+    updateMuteUi();
+  });
+  playPause.addEventListener('click', async () => {
+    if (!loadedVideo) return;
+    if (isPlaying) {
+      hiddenVideo.pause();
+      playPause.textContent = '▶ Play';
+      isPlaying = false;
+    } else {
+      hiddenVideo.muted = userMuted;
+      try { await hiddenVideo.play(); isPlaying = true; playPause.textContent = '⏸ Pause'; }
+      catch (e: any) {
+        // Browser blocked unmuted autoplay — retry muted
+        hiddenVideo.muted = true;
+        userMuted = true;
+        updateMuteUi();
+        try { await hiddenVideo.play(); isPlaying = true; playPause.textContent = '⏸ Pause'; }
+        catch (e2: any) { alert('Playback blocked: ' + (e2?.message || '')); }
+      }
+    }
+  });
+  hiddenVideo.addEventListener('ended', () => { isPlaying = false; playPause.textContent = '▶ Play'; });
+  seekBar.addEventListener('input', () => {
+    if (!loadedVideo) return;
+    hiddenVideo.currentTime = parseFloat(seekBar.value);
+  });
+
+  // ── Captions UI ─────────────────────────────────────────────────
+  function renderCaptionsList() {
+    if (captions.length === 0) {
+      captionsList.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">No captions yet — load a video and click "Auto-caption".</div>';
+      return;
+    }
+    captionsList.innerHTML = captions.map((c, i) => `
+      <div class="rounded-lg border border-slate-800 bg-slate-900/40 p-2.5">
+        <div class="flex items-center gap-2 mb-1.5 text-xs text-slate-500">
+          <input type="number" data-i="${i}" data-k="start" value="${c.start.toFixed(2)}" step="0.05" class="cap-edit w-16 bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-slate-300 mono" />
+          <span>→</span>
+          <input type="number" data-i="${i}" data-k="end" value="${c.end.toFixed(2)}" step="0.05" class="cap-edit w-16 bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-slate-300 mono" />
+          <span class="ml-auto text-[10px] text-slate-600">${(c.end - c.start).toFixed(1)}s</span>
+          <button data-del="${i}" class="text-red-400 hover:text-red-300 text-xs">✕</button>
+        </div>
+        <textarea data-i="${i}" data-k="text" rows="2" class="cap-edit w-full bg-slate-800 border border-slate-700 rounded px-2 py-1 text-sm text-white">${c.text.replace(/</g, '&lt;')}</textarea>
+      </div>
+    `).join('');
+    captionsList.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.cap-edit').forEach(el => {
+      el.addEventListener('input', () => {
+        const i = parseInt(el.dataset.i!);
+        const k = el.dataset.k as 'start' | 'end' | 'text';
+        if (k === 'text') (captions[i] as any)[k] = el.value;
+        else (captions[i] as any)[k] = parseFloat(el.value) || 0;
+      });
+    });
+    captionsList.querySelectorAll<HTMLButtonElement>('button[data-del]').forEach(b => {
+      b.addEventListener('click', () => {
+        const i = parseInt(b.dataset.del!);
+        captions.splice(i, 1);
+        renderCaptionsList();
+      });
+    });
+  }
+
+  // Auto-caption
+  captionBtn.addEventListener('click', async () => {
+    if (!loadedVideo) return;
+    captionBtn.disabled = true;
+    captionProgress.classList.remove('hidden');
+    const setBar = (pct: number) => { captionBar.style.width = `${Math.max(0, Math.min(100, pct))}%`; };
+
+    // Warn about long videos
+    const dur = loadedVideo.durationSec;
+    if (dur > 600) {
+      const ok = confirm(`This video is ${Math.round(dur / 60)} min long. Captioning may take 5–20 minutes depending on your hardware. Continue?`);
+      if (!ok) {
+        captionBtn.disabled = false;
+        captionProgress.classList.add('hidden');
+        captionStatus.textContent = 'Cancelled';
+        return;
+      }
+    }
+
+    try {
+      captionStatus.textContent = 'Extracting audio from video…';
+      setBar(2);
+      const audio = await extractAudioForWhisper(loadedVideo.file, p => {
+        captionStatus.textContent = `Extracting audio: ${Math.round(p)}%`;
+        setBar(p * 0.10);
+      });
+
+      captionStatus.textContent = 'Loading Whisper model…';
+      setBar(10);
+      await loadWhisper(p => {
+        if (p.status === 'downloading') {
+          captionStatus.textContent = `Downloading model: ${Math.round((p.percent ?? 0))}%`;
+          setBar(10 + (p.percent ?? 0) * 0.20);
+        } else if (p.status === 'ready') {
+          captionStatus.textContent = 'Model loaded — starting transcription…';
+          setBar(30);
+        } else if (p.status === 'error') {
+          throw new Error(p.message ?? 'Whisper load error');
+        }
+      });
+
+      const lines = await transcribe(audio, ctlLanguage.value, p => {
+        captionStatus.textContent = p.message ?? `${p.stage}…`;
+        if (p.percent != null) setBar(30 + p.percent * 0.65);
+      });
+
+      setBar(100);
+      captions = lines;
+      renderCaptionsList();
+      captionStatus.textContent = `✓ ${lines.length} caption lines generated`;
+      burnBtn.disabled = false;
+      const _bd = document.getElementById('burn-discord-btn') as HTMLButtonElement | null;
+      if (_bd) _bd.disabled = false;
+      const burnHint = document.getElementById('burn-hint');
+      if (burnHint) burnHint.textContent = 'Ready to burn — click above.';
+      // Hide progress bar after 1.5s so user sees completion
+      setTimeout(() => captionProgress.classList.add('hidden'), 1500);
+    } catch (e: any) {
+      console.error('[BurnSub] Auto-caption error:', e);
+      alert('Auto-caption failed: ' + (e?.message || 'unknown error — check console'));
+      captionStatus.textContent = '❌ Failed — see console for details';
+      captionProgress.classList.add('hidden');
+    } finally {
+      captionBtn.disabled = false;
+    }
+  });
+
+  addLineBtn.addEventListener('click', () => {
+    const last = captions[captions.length - 1];
+    const start = last ? last.end : 0;
+    captions.push({ start, end: start + 2, text: 'New caption' });
+    renderCaptionsList();
+    burnBtn.disabled = captions.length === 0;
+    const burnHint = document.getElementById('burn-hint');
+    if (burnHint && !burnBtn.disabled) burnHint.textContent = 'Ready to burn — click above.';
+  });
+
+  exportSrtBtn.addEventListener('click', () => {
+    if (captions.length === 0) {
+      alert('No captions yet — click "🎤 Auto-caption" first, or "+ Add line" to create one manually.');
+      return;
+    }
+    const srt = captionsToSrt(captions);
+    const baseName = (loadedVideo?.file.name || 'video').replace(/\.[^.]+$/, '');
+    downloadFile(srt, `${baseName}.srt`, 'application/x-subrip');
+    console.log(`[BurnSub] Downloaded ${baseName}.srt — ${captions.length} lines`);
+  });
+  exportVttBtn.addEventListener('click', () => {
+    if (captions.length === 0) {
+      alert('No captions yet — click "🎤 Auto-caption" first, or "+ Add line" to create one manually.');
+      return;
+    }
+    const vtt = captionsToVtt(captions);
+    const baseName = (loadedVideo?.file.name || 'video').replace(/\.[^.]+$/, '');
+    downloadFile(vtt, `${baseName}.vtt`, 'text/vtt');
+    console.log(`[BurnSub] Downloaded ${baseName}.vtt — ${captions.length} lines`);
+  });
+
+  // ── Style controls ──────────────────────────────────────────────
+  function applyStyleToControls() {
+    ctlFont.value = style.font;
+    ctlWeight.value = String(style.weight);
+    ctlSize.value = String(style.size * 100);
+    sizeVal.textContent = `${(style.size * 100).toFixed(1)}%`;
+    ctlTracking.value = String((style.tracking ?? 0) * 100);
+    trackingVal.textContent = `${((style.tracking ?? 0) * 100).toFixed(1)}%`;
+    ctlColor.value = style.color;
+    ctlColorText.value = style.color;
+    ctlStroke.value = style.stroke || '#000000';
+    ctlStrokeText.value = style.stroke || '#000000';
+    ctlStrokeWidth.value = String((style.strokeWidth ?? 0) * 100);
+    strokeWidthVal.textContent = `${((style.strokeWidth ?? 0) * 100).toFixed(0)}%`;
+    ctlBg.value = style.bg || '#000000';
+    ctlBgOpacity.value = String((style.bgOpacity ?? 0) * 100);
+    ctlBgEnabled.checked = !!style.bg && (style.bgOpacity ?? 0) > 0;
+    ctlPosition.value = style.position;
+    ctlAlign.value = style.align;
+    ctlOffsetY.value = String((style.offsetY ?? 0) * 100);
+    offsetVal.textContent = `${((style.offsetY ?? 0) * 100).toFixed(0)}%`;
+    ctlAnimation.value = style.animation || 'none';
+    ctlShadow.value = style.shadow || 'none';
+    ctlUppercase.checked = !!style.uppercase;
+    ctlItalic.checked = !!style.italic;
+  }
+  applyStyleToControls();
+
+  function syncControlsToStyle() {
+    style.font = ctlFont.value;
+    style.weight = parseInt(ctlWeight.value);
+    style.size = parseFloat(ctlSize.value) / 100;
+    sizeVal.textContent = `${parseFloat(ctlSize.value).toFixed(1)}%`;
+    style.tracking = parseFloat(ctlTracking.value) / 100;
+    trackingVal.textContent = `${parseFloat(ctlTracking.value).toFixed(1)}%`;
+    style.color = ctlColorText.value || ctlColor.value;
+    style.stroke = ctlStrokeText.value || ctlStroke.value;
+    style.strokeWidth = parseFloat(ctlStrokeWidth.value) / 100;
+    strokeWidthVal.textContent = `${parseFloat(ctlStrokeWidth.value).toFixed(0)}%`;
+    style.bg = ctlBgEnabled.checked ? ctlBg.value : '';
+    style.bgOpacity = ctlBgEnabled.checked ? parseFloat(ctlBgOpacity.value) / 100 : 0;
+    style.position = ctlPosition.value as 'top' | 'center' | 'bottom';
+    style.align = ctlAlign.value as 'left' | 'center' | 'right';
+    style.offsetY = parseFloat(ctlOffsetY.value) / 100;
+    offsetVal.textContent = `${parseFloat(ctlOffsetY.value).toFixed(0)}%`;
+    style.animation = ctlAnimation.value as any;
+    style.shadow = ctlShadow.value as any;
+    style.uppercase = ctlUppercase.checked;
+    style.italic = ctlItalic.checked;
+    style.preset = 'custom';
+    presetSelect.value = 'custom';
+  }
+
+  // Wire controls — all change events update style + redraw
+  [ctlFont, ctlWeight, ctlSize, ctlTracking, ctlStrokeWidth, ctlBgOpacity, ctlPosition, ctlAlign, ctlOffsetY, ctlAnimation, ctlShadow]
+    .forEach(el => el.addEventListener('input', () => syncControlsToStyle()));
+  [ctlUppercase, ctlItalic, ctlBgEnabled].forEach(el => el.addEventListener('change', () => syncControlsToStyle()));
+  ctlColor.addEventListener('input', () => { ctlColorText.value = ctlColor.value; syncControlsToStyle(); });
+  ctlColorText.addEventListener('change', () => { ctlColor.value = ctlColorText.value; syncControlsToStyle(); });
+  ctlStroke.addEventListener('input', () => { ctlStrokeText.value = ctlStroke.value; syncControlsToStyle(); });
+  ctlStrokeText.addEventListener('change', () => { ctlStroke.value = ctlStrokeText.value; syncControlsToStyle(); });
+  ctlBg.addEventListener('input', () => syncControlsToStyle());
+
+  // Preset picker — fetch + apply
+  const STYLES = (window as any).__BURNSUB_STYLES__ || [];
+  presetSelect.addEventListener('change', async () => {
+    const slug = presetSelect.value;
+    if (slug === 'custom') return;
+    try {
+      const res = await fetch(`/styles/${slug}.json`).catch(() => null);
+      // Static collection isn't accessible at runtime — fallback to in-page array
+      let preset = STYLES.find((s: any) => s.slug === slug);
+      if (!preset && res && res.ok) preset = (await res.json()).style;
+      if (preset && preset.style) preset = preset.style;
+      if (preset) {
+        style = { ...DEFAULT_STYLE, ...preset };
+        applyStyleToControls();
+      }
+    } catch {}
+  });
+
+  // ── Share style ────────────────────────────────────────────────
+  shareBtn.addEventListener('click', async () => {
+    const encoded = encodeStyle(style);
+    const fullUrl = `${location.origin}/?s=${encoded}`;
+    let displayUrl = fullUrl;
+    try {
+      const r = await fetch('/api/permalink', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payload: encoded })
+      });
+      if (r.ok) {
+        const data = await r.json();
+        displayUrl = `${location.origin}/s/${data.id}`;
+      }
+    } catch {}
+    try {
+      await navigator.clipboard.writeText(displayUrl);
+      const orig = shareBtn.textContent;
+      shareBtn.textContent = '✓ Copied!';
+      setTimeout(() => { shareBtn.textContent = orig; }, 1800);
+    } catch {
+      prompt('Copy this share link:', displayUrl);
+    }
+  });
+
+  // Try the WebCodecs fast path (3–10× realtime, MP4-only) and fall back to the
+  // realtime Canvas+MediaRecorder pipeline for anything it can't handle.
+  async function burnWithFastPath(
+    bitrate: number | undefined,
+    onP: (p: BurnProgress & { fast?: boolean }) => void
+  ): Promise<{ result: BurnResult; fast: boolean }> {
+    const lv = loadedVideo!;
+    if (fastPathAvailable(lv.file)) {
+      try {
+        const result = await fastBurnVideo({
+          file: lv.file,
+          width: lv.width,
+          height: lv.height,
+          durationSec: lv.durationSec,
+          captions,
+          style,
+          bitrate
+        }, p => onP({ ...p, fast: true }));
+        return { result, fast: true };
+      } catch (e) {
+        console.warn('[BurnSub] Fast path not possible for this file, falling back to realtime:', e);
+        onP({ stage: 'preparing', percent: 0 });
+      }
+    }
+    const result = await burnVideo({
+      videoEl: hiddenVideo,
+      width: lv.width,
+      height: lv.height,
+      durationSec: lv.durationSec,
+      captions,
+      style,
+      bitrate
+    }, onP);
+    return { result, fast: false };
+  }
+
+  // ── Burn ────────────────────────────────────────────────────────
+  burnBtn.addEventListener('click', async () => {
+    if (!loadedVideo || captions.length === 0) return;
+    burnBtn.disabled = true;
+    burnProgress.classList.remove('hidden');
+    burnStage.textContent = 'Preparing…';
+    burnPercent.textContent = '0%';
+    burnBar.style.width = '0%';
+    burnEta.textContent = '';
+    try {
+      // Output extension is known before the burn starts — must not reference
+      // `result` inside the progress callback (TDZ ReferenceError kills the burn).
+      const targetExt = extensionForMime(pickMimeType()).toUpperCase();
+      const { result, fast } = await burnWithFastPath(undefined, p => {
+        const prefix = p.fast ? '⚡ ' : '';
+        burnStage.textContent = prefix + p.stage.charAt(0).toUpperCase() + p.stage.slice(1) + '…';
+        burnPercent.textContent = `${Math.round(p.percent)}%`;
+        burnBar.style.width = `${p.percent}%`;
+        if (p.stage === 'paused') {
+          burnEta.textContent = 'Tab in background — burn paused. Switch back to resume.';
+        } else if (p.remainingSec && p.remainingSec > 1) {
+          burnEta.textContent = `~${Math.round(p.remainingSec)}s remaining (encoding to ${p.fast ? 'MP4' : targetExt}${p.fast ? ' — fast mode' : ''})`;
+        }
+      });
+      const baseName = (loadedVideo.file.name || 'video').replace(/\.[^.]+$/, '');
+      const filename = `${baseName}-burned.${result.extension}`;
+      downloadBlob(result.blob, filename);
+      trackBurn(style, loadedVideo.durationSec);
+      burnStage.textContent = `✓ Done — ${result.extension.toUpperCase()}`;
+      burnEta.textContent = `Saved as ${filename} (${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`;
+      console.log(`[BurnSub] Burn complete: ${filename} (${result.mimeType}, ${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`);
+      // Offer showcase submission
+      const showcaseModal = document.getElementById('showcase-modal');
+      if (showcaseModal) {
+        const sampleInput = document.getElementById('showcase-sample') as HTMLInputElement;
+        const firstCaption = captions.find(c => c.text.trim().length > 0);
+        if (sampleInput) sampleInput.value = firstCaption ? firstCaption.text.slice(0, 80) : '';
+        showcaseModal.classList.remove('hidden');
+      }
+    } catch (e: any) {
+      console.error('[BurnSub] Burn error:', e);
+      alert('Burn failed: ' + (e?.message || 'unknown — check console'));
+      burnStage.textContent = '❌ Failed';
+      burnEta.textContent = e?.message || '';
+    } finally {
+      burnBtn.disabled = false;
+    }
+  });
+
+  // ── Discord 25MB export ────────────────────────────────────────
+  const burnDiscordBtn = document.getElementById('burn-discord-btn') as HTMLButtonElement;
+  burnDiscordBtn.addEventListener('click', async () => {
+    if (!loadedVideo || captions.length === 0) return;
+    burnDiscordBtn.disabled = true;
+    burnBtn.disabled = true;
+    burnProgress.classList.remove('hidden');
+    burnStage.textContent = 'Calculating bitrate for 25 MB Discord cap…';
+    burnPercent.textContent = '0%';
+    burnBar.style.width = '0%';
+    burnEta.textContent = '';
+    try {
+      // Discord limit: 25 MB. Reserve 5% headroom.
+      const targetBytes = 25 * 1024 * 1024 * 0.95;
+      const audioBitsTotal = 96_000 * loadedVideo.durationSec;
+      const totalBitsAvail = targetBytes * 8;
+      const videoBits = Math.max(500_000 * loadedVideo.durationSec, totalBitsAvail - audioBitsTotal);
+      const videoBitrate = Math.max(300_000, Math.floor(videoBits / loadedVideo.durationSec));
+      console.log(`[BurnSub Discord] target=${(targetBytes/1024/1024).toFixed(1)}MB, video bitrate=${(videoBitrate/1000).toFixed(0)} kbps`);
+
+      const { result } = await burnWithFastPath(videoBitrate, p => {
+        const prefix = p.fast ? '⚡ ' : '';
+        burnStage.textContent = prefix + p.stage.charAt(0).toUpperCase() + p.stage.slice(1) + '… (Discord)';
+        burnPercent.textContent = `${Math.round(p.percent)}%`;
+        burnBar.style.width = `${p.percent}%`;
+        if (p.stage === 'paused') {
+          burnEta.textContent = 'Tab in background — burn paused. Switch back to resume.';
+        } else if (p.remainingSec && p.remainingSec > 1) {
+          burnEta.textContent = `~${Math.round(p.remainingSec)}s remaining (encoding for Discord)`;
+        }
+      });
+      const baseName = (loadedVideo.file.name || 'video').replace(/\.[^.]+$/, '');
+      const filename = `${baseName}-discord.${result.extension}`;
+      downloadBlob(result.blob, filename);
+      trackBurn(style, loadedVideo.durationSec);
+      const sizeMb = (result.blob.size / 1024 / 1024).toFixed(1);
+      const fits = result.blob.size <= 25 * 1024 * 1024;
+      burnStage.textContent = fits ? `✓ Fits Discord (${sizeMb} MB)` : `⚠️ ${sizeMb} MB — may exceed 25 MB`;
+      burnEta.textContent = `Saved as ${filename}`;
+    } catch (e: any) {
+      console.error('[BurnSub Discord] error:', e);
+      alert('Discord burn failed: ' + (e?.message || 'unknown'));
+      burnStage.textContent = '❌ Failed';
+    } finally {
+      burnBtn.disabled = false;
+      burnDiscordBtn.disabled = false;
+    }
+  });
+
+  // ── Recipe export ──────────────────────────────────────────────
+  const exportRecipeBtn = document.getElementById('export-recipe-btn')!;
+  exportRecipeBtn.addEventListener('click', () => {
+    const recipe = {
+      _format: 'burnsub-recipe-v1',
+      _exported: new Date().toISOString(),
+      style
+    };
+    downloadFile(JSON.stringify(recipe, null, 2), 'burnsub-style.json', 'application/json');
+  });
+
+  // ── Recipe import ──────────────────────────────────────────────
+  const importRecipeBtn = document.getElementById('import-recipe-btn')!;
+  const recipeFileInput = document.getElementById('recipe-file-input') as HTMLInputElement;
+  importRecipeBtn.addEventListener('click', () => recipeFileInput.click());
+  recipeFileInput.addEventListener('change', async () => {
+    const f = recipeFileInput.files?.[0];
+    if (!f) return;
+    try {
+      const text = await f.text();
+      const parsed = JSON.parse(text);
+      const incoming = parsed?.style ?? parsed;
+      if (typeof incoming?.font !== 'string' || typeof incoming?.color !== 'string') {
+        throw new Error('Not a valid BurnSub recipe — missing style fields.');
+      }
+      style = { ...DEFAULT_STYLE, ...incoming, preset: 'custom' };
+      applyStyleToControls();
+      presetSelect.value = 'custom';
+      alert('✓ Recipe loaded.');
+    } catch (e: any) {
+      alert('Could not load recipe: ' + (e?.message || 'invalid JSON'));
+    } finally {
+      recipeFileInput.value = '';
+    }
+  });
+
+  // Enable Discord button when captions exist
+  function syncBurnButtonsState() {
+    const enabled = !!loadedVideo && captions.length > 0;
+    burnBtn.disabled = !enabled;
+    burnDiscordBtn.disabled = !enabled;
+  }
+  // Hook into existing caption + burn-state updates
+  const originalRender = renderCaptionsList;
+  (window as any).__burnsub_syncBurnButtons = syncBurnButtonsState;
+
+  // ── Showcase modal logic ─────────────────────────────────────
+  const showcaseModalEl = document.getElementById('showcase-modal');
+  const showcaseHandleInput = document.getElementById('showcase-handle') as HTMLInputElement;
+  const showcaseSampleInput = document.getElementById('showcase-sample') as HTMLInputElement;
+  const showcaseSkipBtn = document.getElementById('showcase-skip');
+  const showcaseSubmitBtn = document.getElementById('showcase-submit');
+  showcaseSkipBtn?.addEventListener('click', () => showcaseModalEl?.classList.add('hidden'));
+  showcaseSubmitBtn?.addEventListener('click', async () => {
+    const handle = showcaseHandleInput?.value.trim().replace(/^@+/, '').slice(0, 32) || '';
+    const sample = showcaseSampleInput?.value.trim().slice(0, 80) || (captions[0]?.text || '').slice(0, 80);
+    const encoded = encodeStyle(style);
+    if (showcaseSubmitBtn) (showcaseSubmitBtn as HTMLButtonElement).disabled = true;
+    try {
+      const r = await fetch('/api/showcase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          style_payload: encoded,
+          handle,
+          sample_text: sample,
+          font: style.font,
+          color: style.color
+        })
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data?.error || 'Submission failed');
+      showcaseModalEl?.classList.add('hidden');
+      alert(`✓ Added to showcase! It will appear at /showcase shortly.`);
+    } catch (e: any) {
+      alert('Could not submit: ' + (e?.message || 'unknown'));
+    } finally {
+      if (showcaseSubmitBtn) (showcaseSubmitBtn as HTMLButtonElement).disabled = false;
+    }
+  });
+
+  // ── Reset ──────────────────────────────────────────────────────
+  resetBtn.addEventListener('click', () => {
+    if (loadedVideo) revokeLoaded(loadedVideo);
+    loadedVideo = null;
+    captions = [];
+    cancelAnimationFrame(rafId);
+    hiddenVideo.src = '';
+    fileInput.value = '';
+    stageEditor.classList.add('hidden');
+    stageDrop.classList.remove('hidden');
+    captionsList.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">No captions yet — load a video and click "Auto-caption".</div>';
+    burnProgress.classList.add('hidden');
+    burnBar.style.width = '0%';
+  });
+</script>

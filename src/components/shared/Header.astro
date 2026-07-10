@@ -11,6 +11,7 @@ const isActive = (p: string) => path === p || path.startsWith(p + '/');
     <nav class="flex items-center gap-1 sm:gap-3 text-sm">
       <a href="/styles" class={`px-3 py-1.5 rounded hover:text-brand transition ${isActive('/styles') ? 'text-brand' : 'text-slate-300'}`}>Styles</a>
       <a href="/showcase" class={`px-3 py-1.5 rounded hover:text-brand transition ${isActive('/showcase') ? 'text-brand' : 'text-slate-300'}`}>Showcase</a>
+      <a href="/blog" class={`px-3 py-1.5 rounded hover:text-brand transition ${isActive('/blog') ? 'text-brand' : 'text-slate-300'}`}>Blog</a>
       <a href="/faq" class={`px-3 py-1.5 rounded hover:text-brand transition ${isActive('/faq') ? 'text-brand' : 'text-slate-300'}`}>FAQ</a>
       <a href="/" class="btn-burn !py-2 !px-4 text-sm">Burn Subs</a>
     </nav>

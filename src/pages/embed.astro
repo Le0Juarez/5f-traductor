@@ -1,0 +1,222 @@
+---
+import { getCollection } from 'astro:content';
+
+// Embeddable mini-widget. Loaded by third-party blogs/tutorials in an <iframe>.
+// Shows a static "this style with this sample text" preview + "Open in BurnSub" CTA.
+// Reads style from ?s=<encoded> URL param (LZ-String-encoded SubtitleStyle).
+
+// We render an HTML shell only — the live preview is built client-side from the URL state.
+const allStyles = await getCollection('styles');
+const stylesData = allStyles.map(s => ({ slug: s.data.slug, name: s.data.name, sample: s.data.sample, style: s.data.style }));
+
+const title = 'BurnSub Embed';
+const description = 'Embed BurnSub style preview';
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>{title}</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0B1120;
+      color: #E2E8F0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: linear-gradient(135deg, #1E293B, #0B1120);
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      aspect-ratio: 16/9;
+      background: linear-gradient(135deg, #1E293B 0%, #0F172A 50%, #1E293B 100%);
+      border-radius: 0.75rem;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+    .grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .caption-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      pointer-events: none;
+    }
+    .footer {
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+      background: rgba(11, 17, 32, 0.6);
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .footer .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: #fb923c;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .footer .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 0.4rem;
+      background: linear-gradient(135deg, #F97316 0%, #EF4444 100%);
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.8125rem;
+    }
+    .picker-row {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding: 0.6rem 1rem;
+      background: rgba(11, 17, 32, 0.5);
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    .preset-pill {
+      flex: 0 0 auto;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 0.7rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .preset-pill:hover { border-color: #fb923c; color: #fb923c; }
+    .preset-pill.active { border-color: #fb923c; background: rgba(249,115,22,0.1); color: #fb923c; }
+    .label {
+      position: absolute;
+      top: 0.6rem;
+      left: 0.75rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 0.25rem;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(4px);
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #fb923c;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="canvas-wrap">
+      <div class="grid"></div>
+      <div class="label">BurnSub style preview</div>
+      <div class="caption-layer" id="caption-layer">
+        <span id="caption-span" style="display:inline-block;"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="picker-row" id="picker-row"></div>
+
+  <div class="footer">
+    <a href="/" target="_top" class="brand">🔥 BurnSub</a>
+    <a id="open-cta" href="/" target="_top" class="cta">
+      Try this style →
+    </a>
+  </div>
+
+  <script id="embed-presets-data" type="application/json" set:html={JSON.stringify(stylesData)}></script>
+  <script>
+    import { decodeStyle, encodeStyle, DEFAULT_STYLE } from '../lib/styleSerializer';
+    import { styleToCss, positionToCss } from '../lib/stylePreview';
+
+    const presets = JSON.parse(document.getElementById('embed-presets-data').textContent || '[]');
+
+    let style = DEFAULT_STYLE;
+    let sampleText = 'YOUR CAPTIONS APPEAR HERE';
+    let activeSlug = '';
+
+    // Hydrate from URL: ?s=encoded&t=sample-text&p=preset-slug
+    const params = new URLSearchParams(location.search);
+    const s = params.get('s');
+    const t = params.get('t');
+    const p = params.get('p');
+    if (s) { try { style = decodeStyle(s); } catch {} }
+    if (t) sampleText = t.slice(0, 80);
+    if (p) {
+      const preset = presets.find(x => x.slug === p);
+      if (preset) { style = { ...DEFAULT_STYLE, ...preset.style }; sampleText = preset.sample || sampleText; activeSlug = p; }
+    }
+    if (!s && !p && presets[0]) {
+      // Default to TikTok Neon if no params provided
+      const def = presets.find(x => x.slug === 'tiktok-neon-bottom') || presets[0];
+      style = { ...DEFAULT_STYLE, ...def.style };
+      sampleText = def.sample || sampleText;
+      activeSlug = def.slug;
+    }
+
+    const canvasWrap = document.querySelector('.canvas-wrap');
+    const captionLayer = document.getElementById('caption-layer');
+    const captionSpan = document.getElementById('caption-span');
+    const openCta = document.getElementById('open-cta');
+
+    function applyPreview() {
+      const h = canvasWrap.clientHeight || 405;
+      captionLayer.style.cssText = positionToCss(style);
+      captionSpan.style.cssText = styleToCss(style, h);
+      captionSpan.textContent = sampleText;
+      // Update CTA
+      const url = '/?s=' + encodeStyle(style) + '#tool';
+      openCta.href = url;
+    }
+    applyPreview();
+    window.addEventListener('resize', applyPreview);
+
+    // Preset pills
+    const pickerRow = document.getElementById('picker-row');
+    presets.slice(0, 8).forEach(preset => {
+      const b = document.createElement('button');
+      b.className = 'preset-pill' + (preset.slug === activeSlug ? ' active' : '');
+      b.textContent = preset.name;
+      b.addEventListener('click', () => {
+        style = { ...DEFAULT_STYLE, ...preset.style };
+        sampleText = preset.sample || sampleText;
+        activeSlug = preset.slug;
+        document.querySelectorAll('.preset-pill').forEach(el => el.classList.remove('active'));
+        b.classList.add('active');
+        applyPreview();
+      });
+      pickerRow.appendChild(b);
+    });
+
+    // Notify parent (host page) about preset changes via postMessage
+    function notifyParent() {
+      try {
+        parent.postMessage({ type: 'burnsub:style-change', slug: activeSlug, encoded: encodeStyle(style) }, '*');
+      } catch {}
+    }
+    pickerRow.addEventListener('click', notifyParent);
+  </script>
+</body>
+</html>

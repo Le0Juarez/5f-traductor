@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { FORMATS } from '../../lib/formats';
+
+const SITE = 'https://burnsub.com';
+
+const title = 'Subtitle format guides — burn SRT, VTT, MKV, WebM into video';
+const description = 'Format-specific guides for burning subtitles into your video. SRT to MP4, VTT to MP4, MKV subtitle track, WebM hardcoding — all 100% in your browser, no upload.';
+
+const collectionSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: title,
+  description,
+  url: `${SITE}/formats/`,
+  hasPart: FORMATS.map(f => ({
+    '@type': 'HowTo',
+    name: f.title,
+    url: `${SITE}/formats/${f.slug}/`
+  }))
+};
+---
+<BaseLayout title={title} description={description} schemaType="WebPage">
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(collectionSchema)} />
+  </Fragment>
+
+  <section class="px-4 pt-12 pb-8 max-w-5xl mx-auto">
+    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-300 text-sm font-medium mb-5">
+      <span>🔥</span>
+      <span>Format-specific subtitle burner guides</span>
+    </div>
+    <h1 class="text-3xl md:text-5xl font-bold text-white mb-4 leading-tight">
+      Burn subtitles by <span class="brand-gradient-text">format</span>
+    </h1>
+    <p class="text-lg text-slate-300 max-w-2xl mb-8 leading-relaxed">
+      Pick your input format. We hardcode the captions and give you a finished video — entirely in your browser, no upload, no watermark.
+    </p>
+  </section>
+
+  <section class="px-4 pb-16">
+    <div class="max-w-5xl mx-auto grid gap-4 md:grid-cols-2">
+      {FORMATS.map(f => (
+        <a
+          href={`/formats/${f.slug}/`}
+          class="block rounded-xl border border-slate-800/60 bg-ink-soft/40 p-6 hover:border-orange-500/40 hover:bg-ink-soft/60 transition"
+        >
+          <div class="flex items-center gap-2 text-xs text-orange-300 mb-2">
+            <span class="px-2 py-0.5 rounded bg-orange-500/15 border border-orange-500/30">{f.input}</span>
+            <span class="text-slate-500">→</span>
+            <span class="px-2 py-0.5 rounded bg-slate-700/40 border border-slate-700/60 text-slate-300">{f.output}</span>
+          </div>
+          <h2 class="text-xl font-bold text-white mb-2">{f.title}</h2>
+          <p class="text-sm text-slate-400 leading-relaxed">{f.description}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

@@ -7,7 +7,8 @@ import {
   BING_META_VERIFICATION,
   YANDEX_META_VERIFICATION,
   GA4_ID,
-  ADSENSE_PUBLISHER_ID
+  ADSENSE_PUBLISHER_ID,
+  INDEXNOW_KEY
 } from '../config';
 
 export interface Props {
@@ -32,7 +33,18 @@ const SITE = 'https://burnsub.com';
 const fullTitle = title.includes('BurnSub') ? title : `${title} — BurnSub`;
 const canonicalUrl = new URL(Astro.url.pathname, SITE).toString();
 const ogImageUrl = ogImage || `${SITE}/og-default.png`;
-const dateModified = '2026-04-27';
+const dateModified = '2026-05-19';
+const datePublished = '2026-04-27';
+
+// Auto-generate breadcrumbs from URL pathname for every page
+const pathSegments = Astro.url.pathname.split('/').filter(Boolean);
+const breadcrumbItems = [
+  { name: 'Home', url: SITE + '/' },
+  ...pathSegments.map((seg, i) => ({
+    name: seg.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+    url: SITE + '/' + pathSegments.slice(0, i + 1).join('/') + '/'
+  }))
+];
 
 // ── KEYWORD STRATEGY (SEO + AEO + GEO) ───────────────────────────────
 const defaultKeywords = [
@@ -106,13 +118,8 @@ const baseSchema = {
         priceCurrency: 'USD',
         availability: 'https://schema.org/InStock'
       },
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: '4.8',
-        reviewCount: '1',
-        bestRating: '5',
-        worstRating: '1'
-      },
+      // aggregateRating intentionally omitted until ≥5 verified reviews exist —
+      // a single-review aggregateRating triggers Google's spammy-structured-data filter.
       author: { '@id': `${SITE}#author` },
       publisher: { '@id': `${SITE}#org` },
       isAccessibleForFree: true,
@@ -158,7 +165,45 @@ const baseSchema = {
       name: 'BurnSub',
       description: 'Burn subtitles into video. Locally. No upload, no watermark.',
       publisher: { '@id': `${SITE}#org` },
-      inLanguage: 'en-US'
+      inLanguage: 'en-US',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: `${SITE}/styles?q={search_term_string}`
+        },
+        'query-input': 'required name=search_term_string'
+      }
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${canonicalUrl}#webpage`,
+      url: canonicalUrl,
+      name: fullTitle,
+      description,
+      isPartOf: { '@id': `${SITE}#website` },
+      datePublished,
+      dateModified,
+      inLanguage: 'en-US',
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: ogImageUrl
+      },
+      speakable: {
+        '@type': 'SpeakableSpecification',
+        cssSelector: ['h1', '.hero-sub', '.prose p:first-of-type', '.faq-answer', '[itemprop="acceptedAnswer"]']
+      },
+      breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` }
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${canonicalUrl}#breadcrumb`,
+      itemListElement: breadcrumbItems.map((item, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: item.name,
+        item: item.url
+      }))
     }
   ]
 };
@@ -219,15 +264,22 @@ const baseSchema = {
 
     <!-- Favicons + Icons -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-512.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
 
-    <!-- Sitemap link -->
+    <!-- Sitemap + RSS feed -->
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <link rel="alternate" type="application/rss+xml" title="BurnSub Blog" href="/rss.xml" />
 
-    <!-- DNS Prefetch -->
+    <!-- Preconnect + DNS Prefetch -->
+    <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin />
     <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
     <link rel="dns-prefetch" href="https://www.google-analytics.com" />
     <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
+
+    <!-- IndexNow API key (Bing + Yandex instant indexing) -->
+    {INDEXNOW_KEY && <meta name="indexnow-key" content={INDEXNOW_KEY} />}
+    {INDEXNOW_KEY && <link rel="indexnow-key" href={`/${INDEXNOW_KEY}.txt`} />}
 
     <!-- Search Console Verifications -->
     {GSC_META_VERIFICATION && <meta name="google-site-verification" content={GSC_META_VERIFICATION} />}

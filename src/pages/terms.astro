@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const title = 'Terms of Service — BurnSub';
+const description = 'BurnSub terms of service. Free tool, no signup, runs in your browser. Use it for personal, commercial, or any other lawful purpose.';
+---
+<BaseLayout title={title} description={description} schemaType="WebPage">
+  <section class="max-w-3xl mx-auto px-4 py-12 prose prose-invert">
+    <h1>Terms of Service</h1>
+    <p class="text-slate-400 text-sm">
+      <strong>Last updated:</strong> <time datetime="2026-05-19">May 19, 2026</time>
+    </p>
+
+    <h2>What BurnSub is</h2>
+    <p>
+      <strong>BurnSub is</strong> a free, browser-based tool that burns subtitles into video files. It runs entirely on your device. No video, audio, or subtitle data is uploaded to any server controlled by us. There is no account, no signup, no payment, and no paywalled features.
+    </p>
+
+    <h2>Free to use, for any lawful purpose</h2>
+    <p>
+      You can use BurnSub for personal projects, commercial work, social media content, client deliverables, or any other lawful purpose. There is no separate "commercial license" because the tool is free for everyone equally.
+    </p>
+    <p>
+      <strong>The only restriction:</strong> do not use BurnSub to create content that violates the law in your jurisdiction. That includes content that infringes copyright you do not own, content that constitutes harassment, defamation, or non-consensual intimate imagery, or content that depicts the sexual exploitation of minors. We do not host or moderate your output — but using BurnSub to produce illegal content is your responsibility.
+    </p>
+
+    <h2>No warranty</h2>
+    <p>
+      BurnSub is provided <strong>"as is"</strong>, without warranty of any kind. We do not guarantee that the tool will work for every video, on every device, or for every use case. Browser support, hardware encoding availability, and codec capabilities vary across machines. Specifically:
+    </p>
+    <ul>
+      <li>Output quality depends on your video source, browser, and chosen settings.</li>
+      <li>Whisper-Turbo auto-captioning accuracy varies by audio quality, language, and accent.</li>
+      <li>Caption rendering may differ slightly between browsers due to font availability and canvas implementations.</li>
+      <li>Hardware-accelerated encoding falls back to software encoding on some systems, which is slower.</li>
+    </ul>
+    <p>
+      If BurnSub produces unexpected output, lost frames, or any other defect, the remedy is to use a different tool. We do not offer refunds because there is nothing to refund.
+    </p>
+
+    <h2>No liability</h2>
+    <p>
+      We are not liable for any damages — direct, indirect, incidental, consequential, or otherwise — arising from your use of BurnSub. This includes lost data, lost time, business interruption, or any creative or commercial outcome of the videos you produce. The tool runs entirely on your machine and we have no visibility into how you use it.
+    </p>
+
+    <h2>Your content is your content</h2>
+    <p>
+      BurnSub does not claim any rights to videos you process or captions you create. The output is yours. We do not have access to it because nothing leaves your device during processing.
+    </p>
+    <p>
+      <strong>Exception:</strong> if you opt in to "Add to Showcase" after exporting a video, a 5-second sample clip is uploaded to our edge storage for public display. This is fully opt-in and clearly indicated. You can request removal anytime via <a href="mailto:hello@burnsub.com">hello@burnsub.com</a>. See the <a href="/privacy/">privacy policy</a> for details.
+    </p>
+
+    <h2>Open-source components and third-party services</h2>
+    <p>
+      BurnSub uses several open-source and third-party components. Each is governed by its own license:
+    </p>
+    <ul>
+      <li><strong>Whisper-Turbo</strong> — OpenAI model, MIT license. Used via <a href="https://huggingface.co/docs/transformers.js/index" rel="noopener">transformers.js</a>.</li>
+      <li><strong>WebCodecs API + WebGPU API</strong> — browser-native APIs, governed by your browser's terms.</li>
+      <li><strong>Google Analytics 4</strong> — anonymized analytics. Subject to <a href="https://policies.google.com/terms" rel="noopener">Google's terms</a>.</li>
+      <li><strong>Cloudflare Pages</strong> — hosting. Subject to <a href="https://www.cloudflare.com/terms/" rel="noopener">Cloudflare's terms</a>.</li>
+    </ul>
+
+    <h2>Changes to these terms</h2>
+    <p>
+      We may update these terms when material changes occur. The "Last updated" date at the top will reflect the most recent change. Continued use of BurnSub after a change means you accept the updated terms.
+    </p>
+
+    <h2>Governing law</h2>
+    <p>
+      BurnSub is operated by an individual based in the European Union. These terms are governed by German law and, where applicable, EU regulations including the GDPR. Disputes are subject to the exclusive jurisdiction of German courts, except where mandatory consumer-protection law in your country of residence applies.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      For questions about these terms: <a href="mailto:hello@burnsub.com">hello@burnsub.com</a><br>
+      For privacy and GDPR requests: <a href="mailto:privacy@burnsub.com">privacy@burnsub.com</a>
+    </p>
+  </section>
+</BaseLayout>

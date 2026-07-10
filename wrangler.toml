@@ -5,7 +5,7 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "burnsub-db"
-database_id = "PASTE_AFTER_CREATE"
+database_id = "b031026d-63ec-47a0-be02-a85ce025f568"
 
 [[r2_buckets]]
 binding = "SHOWCASE"

@@ -1,8 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
-const title = 'BurnSub Showcase — captioned videos by the community';
-const description = 'See videos captioned and burned with BurnSub by creators worldwide. Real outputs. Real styles. No watermarks.';
+const title = 'BurnSub Showcase — captioned styles by the community';
+const description = 'Caption styles published by BurnSub users. Browse, copy, remix. No watermarks because BurnSub never adds them.';
 ---
 <BaseLayout title={title} description={description}>
   <section class="px-4 pt-12 pb-6 max-w-6xl mx-auto">
@@ -11,39 +11,116 @@ const description = 'See videos captioned and burned with BurnSub by creators wo
         <span class="brand-gradient-text">Showcase</span>
       </h1>
       <p class="text-slate-300 max-w-2xl mx-auto">
-        Real videos captioned with BurnSub by real creators. Submitted opt-in
-        after export. No watermarks because BurnSub doesn't add any.
+        Caption styles built and shared by the BurnSub community. Click a style → opens
+        the editor with that exact preset loaded. Build, share, get featured.
       </p>
     </div>
 
-    <div class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-12 text-center mb-12">
-      <div class="text-6xl mb-4">🎬</div>
-      <h2 class="text-xl font-semibold text-white mb-3">Showcase opens at launch</h2>
-      <p class="text-slate-400 max-w-md mx-auto mb-6">
-        After your first burn, you'll get an opt-in prompt to share a 5-second
-        sample to the public showcase. Submissions roll in once the tool is live.
+    <!-- Static crawlable content for SEO (replaced by JS when entries load) -->
+    <div id="showcase-static" class="prose-burn max-w-3xl mx-auto mb-12">
+      <p class="text-slate-300">
+        The BurnSub Showcase is a community gallery of caption styles created by BurnSub users.
+        Each style is a unique combination of font, color, animation, and position — designed for
+        platforms like TikTok, YouTube Shorts, Instagram Reels, and more. Click any style to
+        instantly load it in the BurnSub editor and use it on your own videos — free, no signup required.
       </p>
-      <a href="/" class="btn-burn">🔥 Burn the first video</a>
-    </div>
-
-    <div class="prose-burn max-w-3xl mx-auto">
-      <h2>How the showcase works</h2>
-      <ol>
-        <li>You drop a video in BurnSub, generate captions, pick a style, burn the result.</li>
-        <li>After download, an opt-in modal asks if you'd like to share a 5-second clip.</li>
-        <li>If you opt in, the clip is uploaded to Cloudflare R2 and queued for moderation.</li>
-        <li>Once approved, it appears here with your handle (optional) and a link to the style you used.</li>
-      </ol>
-      <h2>What we don't do</h2>
+      <h2>What you'll find here</h2>
       <ul>
-        <li>Auto-upload anything. Showcase submissions are 100% opt-in.</li>
-        <li>Re-share full videos. Only the 5-second clip you submit appears.</li>
-        <li>Use clips for marketing without permission. The clip is for the showcase only.</li>
+        <li><strong>Creator-built subtitle presets</strong> — custom font, color, stroke, shadow, and animation combinations</li>
+        <li><strong>Platform-optimized styles</strong> — designed for TikTok (9:16), YouTube (16:9), Reels (9:16), and more</li>
+        <li><strong>One-click loading</strong> — click any showcase entry to open BurnSub with that exact style applied</li>
+        <li><strong>No watermarks</strong> — every style produces clean, watermark-free output</li>
       </ul>
+      <h2>How to get featured</h2>
       <p>
-        Want to remove your clip? Email <a href="mailto:atilla@burnsub.com">atilla@burnsub.com</a>
-        and it's gone within 24h.
+        Build a style in the BurnSub editor, click "Add to Showcase," and optionally enter a creator handle.
+        No signup, no email — your style gets a permanent URL that others can click to load instantly.
       </p>
+    </div>
+
+    <div id="showcase-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div id="showcase-loading" class="col-span-full text-center py-12 text-slate-500">
+        Loading recent submissions…
+      </div>
+    </div>
+
+    <div id="showcase-empty" class="hidden text-center py-20 rounded-xl border border-slate-800/60 bg-ink-soft/40 max-w-xl mx-auto">
+      <div class="text-5xl mb-4">🎬</div>
+      <h2 class="text-xl font-semibold text-white mb-2">Be the first.</h2>
+      <p class="text-slate-400 max-w-md mx-auto mb-6 px-4">
+        No showcase entries yet. Go to BurnSub, build a style you like, click "Add to Showcase" and you'll
+        be the first creator featured here.
+      </p>
+      <a href="/" class="btn-burn">🔥 Open BurnSub</a>
+    </div>
+
+    <div class="mt-12 text-center">
+      <p class="text-sm text-slate-400 mb-4">Want to show off your style?</p>
+      <a href="/" class="btn-burn">🔥 Open BurnSub editor</a>
+    </div>
+
+    <div class="mt-16 prose-burn max-w-3xl mx-auto">
+      <h2>How submissions work</h2>
+      <ol>
+        <li>Build a style in the BurnSub editor.</li>
+        <li>Click <strong>"Add to Showcase"</strong> and optionally enter a creator handle (no signup, no email).</li>
+        <li>Your style gets a permanent URL — others can click to instantly load it in their editor.</li>
+        <li>Each submission stores only style settings (font, color, position) — no video content.</li>
+      </ol>
+      <h2>Want your submission removed?</h2>
+      <p>Email <a href="mailto:hello@burnsub.com">hello@burnsub.com</a> with the showcase URL — gone within 24h.</p>
     </div>
   </section>
+
+  <script>
+    import { decodeStyle, encodeStyle } from '../../lib/styleSerializer';
+    import { styleToCss, positionToCss } from '../../lib/stylePreview';
+
+    const grid = document.getElementById('showcase-grid');
+    const loading = document.getElementById('showcase-loading');
+    const empty = document.getElementById('showcase-empty');
+    const staticBlock = document.getElementById('showcase-static');
+
+    (async () => {
+      try {
+        const r = await fetch('/api/showcase?limit=60');
+        const data = await r.json();
+        const entries = (data && data.entries) || [];
+        loading?.remove();
+        staticBlock?.remove();
+        if (entries.length === 0) {
+          empty.classList.remove('hidden');
+          return;
+        }
+        const html = entries.map(e => {
+          let style;
+          try { style = decodeStyle(e.style_id); } catch { return ''; }
+          if (!style || !style.font) return '';
+          const innerCss = styleToCss(style, 220);
+          const containerCss = positionToCss(style);
+          const sample = (e.caption_sample || 'YOUR CAPTION').replace(/[<>]/g, '');
+          const handle = e.creator ? `@${e.creator.replace(/[<>]/g, '')}` : 'Anonymous';
+          const url = `/?s=${encodeStyle(style)}#tool`;
+          return `
+            <a href="${url}" class="group block rounded-xl border border-slate-800/60 bg-ink-soft/40 hover:border-orange-500/50 transition overflow-hidden">
+              <div class="aspect-video bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 relative">
+                <div class="absolute inset-0 opacity-30" style="background-image: linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px); background-size: 24px 24px;"></div>
+                <div class="absolute inset-0" style="${containerCss}">
+                  <span style="${innerCss}">${sample}</span>
+                </div>
+              </div>
+              <div class="p-3">
+                <div class="text-white text-sm font-medium group-hover:text-orange-400 transition truncate">${sample}</div>
+                <div class="text-xs text-slate-500 mt-0.5">${handle}</div>
+              </div>
+            </a>
+          `;
+        }).filter(Boolean).join('');
+        grid.innerHTML = html;
+      } catch (err) {
+        loading.textContent = 'Could not load showcase entries.';
+        console.error('Showcase load error:', err);
+      }
+    })();
+  </script>
 </BaseLayout>

@@ -1,0 +1,185 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { COMPETITORS, compareRows, type Competitor } from '../../lib/competitors';
+
+export async function getStaticPaths() {
+  return COMPETITORS.map(c => ({
+    params: { slug: c.slug },
+    props: { competitor: c }
+  }));
+}
+
+const { competitor } = Astro.props as { competitor: Competitor };
+const rows = compareRows(competitor);
+
+const SITE = 'https://burnsub.com';
+const title = `BurnSub vs ${competitor.name} — free, no watermark, no upload`;
+const description = `Side-by-side comparison: BurnSub vs ${competitor.name}. ${competitor.name} watermarks free output and forces uploads. BurnSub doesn't.`;
+const keywords = competitor.searchTerms.join(', ');
+
+const compareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': `${SITE}/compare/${competitor.slug}#page`,
+  name: title,
+  description,
+  url: `${SITE}/compare/${competitor.slug}`,
+  about: {
+    '@type': 'Thing',
+    name: `Comparison between BurnSub and ${competitor.name}`
+  },
+  mainEntity: {
+    '@type': 'Table',
+    name: `BurnSub vs ${competitor.name} feature comparison`
+  }
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: SITE },
+    { '@type': 'ListItem', position: 2, name: 'Compare', item: `${SITE}/compare` },
+    { '@type': 'ListItem', position: 3, name: `BurnSub vs ${competitor.name}`, item: `${SITE}/compare/${competitor.slug}` }
+  ]
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: `Why does ${competitor.name} watermark free videos?`,
+      acceptedAnswer: { '@type': 'Answer', text: competitor.whyTheyExist }
+    },
+    {
+      '@type': 'Question',
+      name: `Why doesn't BurnSub watermark or charge?`,
+      acceptedAnswer: { '@type': 'Answer', text: 'BurnSub is a single solo-built web tool. It runs entirely on your hardware (WebCodecs + Whisper-Turbo via WebGPU). There are no GPU server costs, no VC investors expecting an enterprise SaaS exit, and no Pro tier to gate. The site is funded by a tasteful AdSense slot at the bottom of the page.' }
+    },
+    {
+      '@type': 'Question',
+      name: `Is BurnSub better than ${competitor.name}?`,
+      acceptedAnswer: { '@type': 'Answer', text: `BurnSub is free, has no watermark, requires no signup, and processes video locally in your browser. ${competitor.name} ${competitor.watermarkOnFree ? 'watermarks free output' : 'gates features behind signup'}${competitor.uploadRequired ? ' and requires uploading video to their servers' : ''}. BurnSub is ideal if you want privacy, zero cost, and no restrictions.` }
+    }
+  ]
+};
+---
+<BaseLayout title={title} description={description} keywords={keywords}>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(compareSchema)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
+    <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+  </Fragment>
+
+  <section class="px-4 pt-12 pb-8 max-w-4xl mx-auto">
+    <nav class="text-sm text-slate-500 mb-4">
+      <a href="/" class="hover:text-brand">Home</a>
+      <span class="mx-2">/</span>
+      <span class="text-slate-300">Compare</span>
+      <span class="mx-2">/</span>
+      <span class="text-slate-300">{competitor.name}</span>
+    </nav>
+
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-300 text-sm font-medium mb-5">
+        <span class="text-base">🔥</span>
+        <span>{competitor.monthlyVisits} visits/mo · {competitor.pricing}</span>
+      </div>
+      <h1 class="text-3xl md:text-5xl font-bold text-white mb-4">
+        <span class="brand-gradient-text">BurnSub</span> vs <span class="text-slate-300">{competitor.name}</span>
+      </h1>
+      <p class="text-lg text-slate-300 max-w-2xl mx-auto">
+        {competitor.name} <strong class="text-orange-400">{competitor.watermarkOnFree ? 'watermarks free output' : 'gates features behind signup'}</strong>
+        {competitor.uploadRequired ? ', forces uploads to their servers' : ''}
+        {competitor.signupRequired ? ', and requires an account.' : '.'}
+        BurnSub doesn't do any of that.
+      </p>
+      <div class="flex items-center justify-center gap-3 mt-6 flex-wrap">
+        <a href="/" class="btn-burn">🔥 Try BurnSub free</a>
+        <a href={competitor.url} rel="noopener" class="btn-ghost text-sm">Visit {competitor.name}</a>
+      </div>
+    </div>
+
+    <!-- Side-by-side table -->
+    <div class="overflow-x-auto rounded-xl border border-slate-800/60 mb-12">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th class="text-orange-400">BurnSub</th>
+            <th>{competitor.name}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(r => (
+            <tr class={r.highlight ? 'bg-orange-500/5' : ''}>
+              <td>{r.feature}</td>
+              <td class={r.burnsub.startsWith('✗') ? 'yes' : r.burnsub.startsWith('✓') || r.burnsub.startsWith('$0') || r.burnsub === 'None' || r.burnsub === '4K' || r.burnsub === 'Unlimited' ? 'yes' : ''}>{r.burnsub}</td>
+              <td class={r.them.startsWith('✓') ? 'no' : r.them.startsWith('$') ? 'no' : ''}>{r.them}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Why-burnsub-beats list -->
+    <div class="mb-12">
+      <h2 class="text-2xl font-bold text-white mb-4">How BurnSub fixes what {competitor.name} broke</h2>
+      <ul class="space-y-2">
+        {competitor.whyBurnSubBeats.map(reason => (
+          <li class="flex gap-3 items-start text-slate-300">
+            <span class="text-orange-400 mt-1">✓</span>
+            <span>{reason}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <!-- Real user complaints -->
+    <div class="mb-12">
+      <h2 class="text-2xl font-bold text-white mb-4">Real user complaints about {competitor.name}</h2>
+      <div class="space-y-3">
+        {competitor.topPainQuotes.map(quote => (
+          <blockquote class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-4 text-slate-300 italic">
+            "{quote}"
+          </blockquote>
+        ))}
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Paraphrased from public Reddit / X / forum discussions about {competitor.name}'s free tier. {competitor.name} isn't a bad tool — but its free tier is built to push you to Pro, not to be useful.</p>
+    </div>
+
+    <!-- Why they exist -->
+    <div class="prose-burn mb-12">
+      <h2>Why {competitor.name} watermarks (the honest answer)</h2>
+      <p>{competitor.whyTheyExist}</p>
+      <h2>Why BurnSub doesn't need to</h2>
+      <p>
+        BurnSub is a single solo-built web tool. It runs entirely on your hardware
+        (WebCodecs + Whisper-Turbo via WebGPU). There are no GPU server costs, no
+        VC investors expecting an enterprise SaaS exit, and no Pro tier to gate.
+        The site is funded by a tasteful AdSense slot at the bottom of the page —
+        that's it.
+      </p>
+    </div>
+
+    <!-- CTA -->
+    <div class="text-center mb-12">
+      <h2 class="text-2xl md:text-3xl font-bold text-white mb-3">Stop fighting {competitor.name}'s paywall.</h2>
+      <a href="/" class="btn-burn">🔥 Open BurnSub now — free, no watermark</a>
+    </div>
+
+    <!-- Other compares -->
+    <div class="border-t border-slate-800/40 pt-8 text-center">
+      <p class="text-sm text-slate-400 mb-3">Compare BurnSub vs other tools:</p>
+      <div class="flex flex-wrap justify-center gap-2">
+        {COMPETITORS.filter(c => c.slug !== competitor.slug).map(c => (
+          <a href={`/compare/${c.slug}`} class="text-sm px-3 py-1.5 rounded-full border border-slate-800 text-slate-400 hover:border-orange-500/40 hover:text-orange-400 transition">
+            BurnSub vs {c.name}
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

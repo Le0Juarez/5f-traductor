@@ -13,12 +13,12 @@ export const BING_META_VERIFICATION = '';
 
 // ─── Yandex Webmaster (optional, useful for AI/Yandex AI training) ─
 // Get from: https://webmaster.yandex.com
-export const YANDEX_META_VERIFICATION = '';
+export const YANDEX_META_VERIFICATION = '1e51429674df7195';
 
 // ─── Google Analytics 4 ───────────────────────────────────────────
 // Get from: https://analytics.google.com
 // → Admin → Create Property → Web Stream → Measurement ID (G-XXXXXXXXXX)
-export const GA4_ID = '';
+export const GA4_ID = 'G-V0Z7G2TQ01';
 
 // ─── Google AdSense Publisher ID ──────────────────────────────────
 // Get from: https://www.google.com/adsense/
@@ -27,6 +27,6 @@ export const GA4_ID = '';
 export const ADSENSE_PUBLISHER_ID = '';
 
 // ─── IndexNow API key (instant Bing/Yandex crawl trigger) ──────────
-// Generate any 16-char hex string and put it as /KEY.txt in public/
-// Then submit URLs via api.indexnow.org
-export const INDEXNOW_KEY = '';
+// Verification file: /f8397a827873bc100059caae63872e98.txt (in public/)
+// Submit URLs via api.indexnow.org/indexnow?url=...&key=...
+export const INDEXNOW_KEY = 'f8397a827873bc100059caae63872e98';

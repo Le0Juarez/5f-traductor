@@ -1,0 +1,125 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  return posts.map(post => ({
+    params: { slug: post.slug },
+    props: { post }
+  }));
+}
+
+const SITE = 'https://burnsub.com';
+const { post } = Astro.props as { post: CollectionEntry<'blog'> };
+const { Content } = await post.render();
+
+const pageUrl = `${SITE}/blog/${post.slug}/`;
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  '@id': `${pageUrl}#article`,
+  headline: post.data.title,
+  description: post.data.description,
+  url: pageUrl,
+  datePublished: post.data.pubDate.toISOString(),
+  dateModified: (post.data.updatedDate || post.data.pubDate).toISOString(),
+  author: { '@id': `${SITE}#author` },
+  publisher: { '@id': `${SITE}#org` },
+  inLanguage: 'en-US',
+  mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
+  articleSection: post.data.category,
+  keywords: post.data.tags.join(', ')
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+    { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE}/blog/` },
+    { '@type': 'ListItem', position: 3, name: post.data.title, item: pageUrl }
+  ]
+};
+
+const categoryLabels: Record<string, string> = {
+  'maker-story': 'Maker story',
+  'tutorial': 'Tutorial',
+  'deep-dive': 'Deep dive',
+  'analysis': 'Analysis',
+  'comparison': 'Comparison'
+};
+---
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  keywords={post.data.tags.join(', ')}
+  schemaType="Article"
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
+  </Fragment>
+
+  <article class="px-4 pt-12 pb-16 max-w-3xl mx-auto">
+    <nav class="text-sm text-slate-500 mb-6">
+      <a href="/" class="hover:text-brand">Home</a>
+      <span class="mx-2">/</span>
+      <a href="/blog/" class="hover:text-brand">Blog</a>
+      <span class="mx-2">/</span>
+      <span class="text-slate-300">{categoryLabels[post.data.category]}</span>
+    </nav>
+
+    <header class="mb-10">
+      <div class="flex items-center gap-2 text-sm text-slate-500 mb-4">
+        <span class="px-2 py-0.5 rounded bg-orange-500/15 border border-orange-500/30 text-orange-300 text-xs font-medium">
+          {categoryLabels[post.data.category] || post.data.category}
+        </span>
+        <span>·</span>
+        <time datetime={post.data.pubDate.toISOString()}>
+          {post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+        </time>
+        <span>·</span>
+        <span>{post.data.readingTime} min read</span>
+      </div>
+
+      <h1 class="text-3xl md:text-5xl font-bold text-white mb-5 leading-tight">
+        {post.data.title}
+      </h1>
+      <p class="text-lg text-slate-300 leading-relaxed">{post.data.description}</p>
+
+      <div class="flex items-center gap-3 mt-6 pt-6 border-t border-slate-800/60">
+        <div class="w-10 h-10 rounded-full bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-300 font-bold">
+          AK
+        </div>
+        <div class="text-sm">
+          <div class="text-white font-medium">{post.data.author}</div>
+          <div class="text-slate-500">Solo dev building browser tools</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="prose prose-invert prose-lg max-w-none
+                prose-headings:text-white prose-headings:font-bold
+                prose-h2:text-2xl prose-h2:mt-10 prose-h2:mb-4
+                prose-h3:text-xl prose-h3:mt-8 prose-h3:mb-3
+                prose-p:text-slate-300 prose-p:leading-relaxed
+                prose-a:text-orange-300 prose-a:no-underline hover:prose-a:underline
+                prose-strong:text-white
+                prose-code:text-orange-200 prose-code:bg-slate-800/60 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-code:before:content-none prose-code:after:content-none
+                prose-pre:bg-slate-900 prose-pre:border prose-pre:border-slate-800
+                prose-blockquote:border-l-orange-500 prose-blockquote:text-slate-300 prose-blockquote:italic
+                prose-ul:text-slate-300 prose-ol:text-slate-300
+                prose-li:marker:text-orange-400">
+      <Content />
+    </div>
+
+    <footer class="mt-12 pt-8 border-t border-slate-800/60">
+      <p class="text-sm text-slate-500 mb-4">
+        Found this useful? Try the tool that this blog is about:
+      </p>
+      <a href="/#tool" class="btn-burn"><span>🔥</span> Open BurnSub</a>
+    </footer>
+  </article>
+</BaseLayout>

@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const SITE = 'https://burnsub.com';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
+
+const title = 'Blog — BurnSub';
+const description = 'Notes from building a browser-local subtitle tool. Maker stories, technical deep-dives, and what works for indie video tools.';
+
+const blogSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  '@id': `${SITE}/blog/#blog`,
+  name: 'BurnSub Blog',
+  description,
+  url: `${SITE}/blog/`,
+  inLanguage: 'en-US',
+  author: { '@id': `${SITE}#author` },
+  publisher: { '@id': `${SITE}#org` },
+  blogPost: posts.map(p => ({
+    '@type': 'BlogPosting',
+    headline: p.data.title,
+    url: `${SITE}/blog/${p.slug}/`,
+    datePublished: p.data.pubDate.toISOString(),
+    author: { '@id': `${SITE}#author` }
+  }))
+};
+
+const categoryLabels: Record<string, string> = {
+  'maker-story': 'Maker story',
+  'tutorial': 'Tutorial',
+  'deep-dive': 'Deep dive',
+  'analysis': 'Analysis',
+  'comparison': 'Comparison'
+};
+---
+<BaseLayout title={title} description={description} schemaType="WebPage">
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(blogSchema)} />
+  </Fragment>
+
+  <section class="px-4 pt-12 pb-8 max-w-4xl mx-auto">
+    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-300 text-sm font-medium mb-5">
+      <span>📓</span>
+      <span>Notes from building BurnSub</span>
+    </div>
+    <h1 class="text-3xl md:text-5xl font-bold text-white mb-4 leading-tight">
+      The <span class="brand-gradient-text">BurnSub</span> blog
+    </h1>
+    <p class="text-lg text-slate-300 max-w-2xl leading-relaxed">
+      What I learn while building a subtitle tool that runs in the browser.
+      No clickbait, no AI fluff. Just the actual problems, what I tried, what worked.
+    </p>
+  </section>
+
+  <section class="px-4 pb-20">
+    <div class="max-w-4xl mx-auto space-y-5">
+      {posts.length === 0 && (
+        <p class="text-slate-400">No posts yet — first one coming soon.</p>
+      )}
+      {posts.map(post => (
+        <a
+          href={`/blog/${post.slug}/`}
+          class="block rounded-xl border border-slate-800/60 bg-ink-soft/40 p-6 hover:border-orange-500/40 hover:bg-ink-soft/60 transition"
+        >
+          <div class="flex items-center gap-2 text-xs text-slate-500 mb-2">
+            <span class="px-2 py-0.5 rounded bg-orange-500/15 border border-orange-500/30 text-orange-300">{categoryLabels[post.data.category] || post.data.category}</span>
+            <span>·</span>
+            <time datetime={post.data.pubDate.toISOString()}>
+              {post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+            </time>
+            <span>·</span>
+            <span>{post.data.readingTime} min read</span>
+          </div>
+          <h2 class="text-2xl font-bold text-white mb-2">{post.data.title}</h2>
+          <p class="text-slate-300 leading-relaxed">{post.data.description}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

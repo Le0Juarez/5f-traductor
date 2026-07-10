@@ -1,13 +1,40 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ToolApp from '../components/Editor/ToolApp.astro';
 
 const title = 'BurnSub — Burn subtitles into video. Locally.';
 const description = 'Auto-generate captions and burn them into your video — 100% in your browser. No upload. No watermark. No signup. Free forever.';
+
+// Serialize all style presets so the client can apply them instantly when picked
+const allStyles = await getCollection('styles');
+const presetsForClient = allStyles.map(s => ({ slug: s.data.slug, style: s.data.style }));
+
+const SITE = 'https://burnsub.com';
+
+const howToSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: 'How to burn subtitles into a video for free',
+  description: 'Add auto-generated captions to any video and burn them in — 100% in your browser, no upload, no watermark.',
+  totalTime: 'PT5M',
+  estimatedCost: { '@type': 'MonetaryAmount', currency: 'USD', value: '0' },
+  tool: { '@type': 'HowToTool', name: 'BurnSub (burnsub.com)' },
+  step: [
+    { '@type': 'HowToStep', position: 1, name: 'Drop your video', text: 'Open burnsub.com and drop your video file (MP4, MOV, WebM, MKV — up to 4K). The file stays in your browser.' },
+    { '@type': 'HowToStep', position: 2, name: 'Auto-generate captions', text: 'Whisper-Turbo runs locally on your GPU via WebGPU and transcribes your audio into timed captions.' },
+    { '@type': 'HowToStep', position: 3, name: 'Pick a style', text: 'Choose from 30+ presets — TikTok, Reels, Shorts, MrBeast, Hormozi, and more. Customize font, color, position.' },
+    { '@type': 'HowToStep', position: 4, name: 'Burn and download', text: 'Click Burn — Canvas + WebCodecs encode the video locally with burned-in captions. The file downloads directly, no upload at any step.' }
+  ]
+};
 ---
 <BaseLayout title={title} description={description}>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(howToSchema)} />
+  </Fragment>
 
   <!-- ── HERO ─────────────────────────────────────────────────── -->
-  <section class="relative px-4 pt-12 pb-8 md:pt-20 md:pb-12">
+  <section class="relative px-4 pt-12 pb-8 md:pt-16 md:pb-10">
     <div class="max-w-4xl mx-auto text-center">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-300 text-sm font-medium mb-6">
         <span class="text-base">🔥</span>
@@ -18,7 +45,7 @@ const description = 'Auto-generate captions and burn them into your video — 10
         <span class="brand-gradient-text">Locally. In your browser.</span>
       </h1>
       <p class="text-lg md:text-xl text-slate-300 max-w-2xl mx-auto mb-8 leading-relaxed">
-        Drop your video. Auto-generate captions. Pick a style. Download.
+        Drop your video. Auto-generate captions with Whisper-Turbo. Pick a style. Download.
         Nothing ever leaves your device. <strong class="text-white">Free, forever.</strong>
       </p>
       <div class="flex items-center justify-center gap-3 flex-wrap">
@@ -26,7 +53,7 @@ const description = 'Auto-generate captions and burn them into your video — 10
           <span>🔥</span> Start Burning
         </a>
         <a href="/styles" class="btn-ghost">
-          Browse 200+ Styles
+          Browse 30+ Styles
         </a>
       </div>
       <p class="mt-5 text-xs text-slate-500">
@@ -35,28 +62,8 @@ const description = 'Auto-generate captions and burn them into your video — 10
     </div>
   </section>
 
-  <!-- ── TOOL (placeholder for now — Phase 0 build slot) ─────── -->
-  <section id="tool" class="px-4 pb-12">
-    <div class="max-w-4xl mx-auto">
-      <div id="dropzone" class="dropzone p-12 md:p-20 text-center">
-        <div class="text-6xl mb-4">🎬</div>
-        <h2 class="text-2xl font-semibold text-white mb-2">Drop video to caption + burn</h2>
-        <p class="text-slate-400 mb-6">MP4, MOV, WebM, MKV — up to 4K. Stays on your device.</p>
-        <input id="file-input" type="file" accept="video/*" class="hidden" />
-        <button id="pick-file" class="btn-ghost">
-          Choose video file
-        </button>
-        <p class="mt-6 text-xs text-slate-500">
-          Engine boot: WebGPU + WebCodecs + Whisper-Turbo · Loads on demand
-        </p>
-      </div>
-
-      <!-- Compatibility check -->
-      <div id="compat" class="mt-4 text-center text-sm text-slate-400 hidden">
-        <span id="compat-msg"></span>
-      </div>
-    </div>
-  </section>
+  <!-- ── EDITOR ───────────────────────────────────────────────── -->
+  <ToolApp />
 
   <!-- ── WHY BURNSUB ───────────────────────────────────────────── -->
   <section class="px-4 py-12 bg-ink-soft/40">
@@ -132,8 +139,8 @@ const description = 'Auto-generate captions and burn them into your video — 10
         {[
           { n: '1', t: 'Drop video', d: 'MP4, MOV, WebM, MKV. Up to 4K. Stays in browser.' },
           { n: '2', t: 'Auto-caption', d: 'Whisper-Turbo runs locally on your GPU via WebGPU.' },
-          { n: '3', t: 'Pick a style', d: '200+ presets — TikTok, Reels, Shorts, MrBeast, Hormozi.' },
-          { n: '4', t: 'Burn + download', d: 'WebCodecs encodes H.264. Saves directly. Done.' }
+          { n: '3', t: 'Pick a style', d: '30+ presets — TikTok, Reels, Shorts, MrBeast, Hormozi.' },
+          { n: '4', t: 'Burn + download', d: 'Canvas + WebCodecs encode locally. Saves directly.' }
         ].map((s) => (
           <div class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-5">
             <div class="text-3xl font-bold brand-gradient-text mb-2">{s.n}</div>
@@ -156,41 +163,15 @@ const description = 'Auto-generate captions and burn them into your video — 10
     <a href="#tool" class="btn-burn">🔥 Start Burning</a>
   </section>
 
-  <!-- Compat detection inline (no JS framework needed) -->
+  <!-- Inject style presets for instant client-side switching -->
+  <script id="burnsub-presets-data" type="application/json" set:html={JSON.stringify(presetsForClient)}></script>
   <script is:inline>
     (function () {
-      const compat = document.getElementById('compat');
-      const msg = document.getElementById('compat-msg');
-      const issues = [];
-      if (!('VideoEncoder' in window)) issues.push('WebCodecs missing (use Chrome 113+, Edge, or Safari 17+)');
-      if (!('gpu' in navigator)) issues.push('WebGPU missing — captions will be slower');
-      if (issues.length) {
-        compat.classList.remove('hidden');
-        msg.textContent = '⚠️ ' + issues.join(' · ');
-      }
-      // File picker glue
-      const pickBtn = document.getElementById('pick-file');
-      const fileInput = document.getElementById('file-input');
-      const dz = document.getElementById('dropzone');
-      pickBtn?.addEventListener('click', () => fileInput.click());
-      ['dragenter', 'dragover'].forEach(e => dz.addEventListener(e, ev => {
-        ev.preventDefault();
-        dz.classList.add('is-dragover');
-      }));
-      ['dragleave', 'drop'].forEach(e => dz.addEventListener(e, ev => {
-        ev.preventDefault();
-        dz.classList.remove('is-dragover');
-      }));
-      dz.addEventListener('drop', ev => {
-        const file = ev.dataTransfer?.files?.[0];
-        if (file) handleFile(file);
-      });
-      fileInput?.addEventListener('change', () => {
-        if (fileInput.files?.[0]) handleFile(fileInput.files[0]);
-      });
-      function handleFile(file) {
-        // Phase 0 placeholder — real engine boots here
-        alert('Got file: ' + file.name + ' (' + (file.size / 1024 / 1024).toFixed(1) + ' MB).\nEngine wiring in next build phase.');
+      try {
+        var el = document.getElementById('burnsub-presets-data');
+        window.__BURNSUB_STYLES__ = el ? JSON.parse(el.textContent || '[]') : [];
+      } catch (e) {
+        window.__BURNSUB_STYLES__ = [];
       }
     })();
   </script>

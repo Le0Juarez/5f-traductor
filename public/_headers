@@ -1,0 +1,43 @@
+# Universal security headers for all routes
+/*
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), interest-cohort=()
+  Content-Security-Policy: default-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data: https:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; worker-src 'self' blob:; child-src 'self' blob:; frame-ancestors 'self'; form-action 'self' https://api.indexnow.org;
+
+# Long-cache for static assets
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/favicon.svg
+  Cache-Control: public, max-age=31536000, immutable
+
+/og-default.png
+  Cache-Control: public, max-age=2592000
+
+/og-*.png
+  Cache-Control: public, max-age=2592000
+
+/icon-*.png
+  Cache-Control: public, max-age=31536000, immutable
+
+# Short cache for HTML so updates propagate fast
+/*.html
+  Cache-Control: public, max-age=300, must-revalidate
+
+# IndexNow verification — text/plain enforcement
+/f8397a827873bc100059caae63872e98.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=86400
+
+# Sitemap — short cache
+/sitemap.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+# robots.txt
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=86400
