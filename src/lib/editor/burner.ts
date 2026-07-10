@@ -211,7 +211,7 @@ export async function burnVideo(opts: BurnOptions, onProgress?: (p: BurnProgress
         if (line) {
           const dur = line.end - line.start;
           const progress = dur > 0 ? Math.min(1, Math.max(0, (t - line.start) / dur)) : 1;
-          renderCaption({ ctx: ctx!, width: opts.width, height: opts.height }, opts.style, line.text, progress);
+          renderCaption({ ctx: ctx!, width: opts.width, height: opts.height }, opts.style, line.text, progress, { tSec: t, line });
         }
 
         renderedFrames++;

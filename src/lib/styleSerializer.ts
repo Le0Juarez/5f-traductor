@@ -44,7 +44,9 @@ export interface SubtitleStyle {
   /** Horizontal alignment */
   align: 'left' | 'center' | 'right';
   /** Animation type */
-  animation?: 'none' | 'fade' | 'pop' | 'bounce' | 'typewriter' | 'wipe';
+  animation?: 'none' | 'fade' | 'pop' | 'bounce' | 'typewriter' | 'wipe' | 'karaoke';
+  /** Active-word color for karaoke animation (hex) */
+  highlightColor?: string;
   /** Drop shadow ('soft' | 'hard' | 'none') */
   shadow?: 'soft' | 'hard' | 'none';
   /** Uppercase transform */

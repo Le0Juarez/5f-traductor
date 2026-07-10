@@ -40,6 +40,29 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 };
 
+// GET /api/stats — aggregate burn counts for the landing-page social-proof counter.
+// Returns only totals, no per-event data.
+export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
+  try {
+    const weekAgo = Math.floor(Date.now() / 1000) - 7 * 86400;
+    const total = await env.DB.prepare('SELECT COUNT(*) AS c FROM stats').first<{ c: number }>();
+    const week = await env.DB.prepare('SELECT COUNT(*) AS c FROM stats WHERE created_at >= ?')
+      .bind(weekAgo).first<{ c: number }>();
+    return new Response(JSON.stringify({ total: total?.c ?? 0, last7days: week?.c ?? 0 }), {
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': 'public, max-age=300'
+      }
+    });
+  } catch {
+    return new Response(JSON.stringify({ total: 0, last7days: 0 }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
+    });
+  }
+};
+
 export const onRequestOptions: PagesFunction<Env> = () => {
   return new Response(null, {
     headers: {

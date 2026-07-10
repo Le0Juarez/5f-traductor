@@ -2,12 +2,20 @@
 // Mirrors the CSS preview from stylePreview.ts but draws onto a Canvas frame.
 
 import type { SubtitleStyle } from '../styleSerializer';
-import type { CaptionLine } from './whisper';
+import type { CaptionLine, CaptionWord } from './whisper';
 
 export interface RenderContext {
   ctx: CanvasRenderingContext2D;
   width: number;
   height: number;
+}
+
+/** Extra render info needed by time-aware animations (karaoke). */
+export interface RenderExtra {
+  /** Absolute video time in seconds */
+  tSec?: number;
+  /** The caption line being rendered (for word timings) */
+  line?: CaptionLine;
 }
 
 /** Returns the active caption line for the given video time, or null. */
@@ -55,8 +63,14 @@ export function renderCaption(
   style: SubtitleStyle,
   text: string,
   /** progress 0..1 within the caption's lifetime — used for animations like pop / wipe */
-  progress: number = 1
+  progress: number = 1,
+  /** absolute time + word timings — required for karaoke word highlighting */
+  extra?: RenderExtra
 ) {
+  if (style.animation === 'karaoke') {
+    renderKaraoke(rc, style, text, progress, extra);
+    return;
+  }
   const { ctx, width, height } = rc;
   const fontSize = Math.max(8, Math.round(style.size * height));
   const tracking = (style.tracking ?? 0) * fontSize;
@@ -185,6 +199,137 @@ export function renderCaption(
     ctx.fillText(t, offsetX, y);
   }
 
+  ctx.restore();
+}
+
+/**
+ * Karaoke rendering: draw the cue word by word, highlighting the currently spoken word.
+ * Uses real Whisper word timings when present, otherwise synthesizes them proportionally
+ * to word length (manual captions, imported SRT).
+ */
+function renderKaraoke(
+  rc: RenderContext,
+  style: SubtitleStyle,
+  text: string,
+  progress: number,
+  extra?: RenderExtra
+) {
+  const { ctx, width, height } = rc;
+  const fontSize = Math.max(8, Math.round(style.size * height));
+  const leading = style.leading ?? 1.2;
+  const lineHeight = fontSize * leading;
+  const maxChars = style.maxLineChars ?? 32;
+
+  const display = style.uppercase ? text.toUpperCase() : text;
+  const tokens = display.split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return;
+
+  // Word timings: real (Whisper word mode) or synthesized proportional to word length
+  const lineStart = extra?.line?.start ?? 0;
+  const lineEnd = extra?.line?.end ?? lineStart + 1;
+  const realWords = extra?.line?.words;
+  let timings: { start: number; end: number }[];
+  if (realWords && realWords.length === tokens.length) {
+    timings = realWords.map(w => ({ start: w.start, end: w.end }));
+  } else {
+    const totalChars = tokens.reduce((s, w) => s + w.length, 0) || 1;
+    const dur = Math.max(0.01, lineEnd - lineStart);
+    let acc = lineStart;
+    timings = tokens.map(tk => {
+      const wdur = dur * (tk.length / totalChars);
+      const w = { start: acc, end: acc + wdur };
+      acc += wdur;
+      return w;
+    });
+  }
+  const t = extra?.tSec ?? lineStart + progress * Math.max(0.01, lineEnd - lineStart);
+  let active = -1;
+  for (let i = 0; i < timings.length; i++) if (t >= timings[i].start) active = i;
+
+  ctx.save();
+  ctx.font = fontString(style, fontSize);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  (ctx as any).letterSpacing = `${(style.tracking ?? 0) * fontSize}px`;
+
+  // Wrap words into visual lines
+  const lines: { text: string; idx: number }[][] = [];
+  let cur: { text: string; idx: number }[] = [];
+  let curLen = 0;
+  tokens.forEach((tk, idx) => {
+    if (curLen > 0 && curLen + 1 + tk.length > maxChars) { lines.push(cur); cur = []; curLen = 0; }
+    cur.push({ text: tk, idx });
+    curLen += (curLen ? 1 : 0) + tk.length;
+  });
+  if (cur.length) lines.push(cur);
+
+  const blockHeight = lines.length * lineHeight;
+  let baseY: number;
+  if (style.position === 'top') {
+    baseY = height * (style.offsetY || 0.05) + lineHeight / 2;
+  } else if (style.position === 'center') {
+    baseY = height / 2 - blockHeight / 2 + lineHeight / 2 + (style.offsetY || 0) * height;
+  } else {
+    baseY = height - height * (style.offsetY || 0.1) - blockHeight + lineHeight / 2;
+  }
+
+  const spaceW = ctx.measureText(' ').width;
+  const highlight = style.highlightColor || '#FFD400';
+
+  for (let li = 0; li < lines.length; li++) {
+    const lw = lines[li];
+    const y = baseY + li * lineHeight;
+    const totalW = lw.reduce((s, w) => s + ctx.measureText(w.text).width, 0) + spaceW * (lw.length - 1);
+    let x = style.align === 'left' ? width * 0.05
+      : style.align === 'right' ? width * 0.95 - totalW
+      : (width - totalW) / 2;
+
+    // Background pill per visual line
+    if (style.bg && (style.bgOpacity ?? 0) > 0) {
+      const padX = (style.bgPadX ?? 0.6) * fontSize;
+      const padY = (style.bgPadY ?? 0.3) * fontSize;
+      const radius = (style.bgRadius ?? 0.3) * fontSize;
+      ctx.fillStyle = hexToRgba(style.bg, style.bgOpacity ?? 0.5);
+      roundRect(ctx, x - padX, y - lineHeight / 2 - padY + (lineHeight - fontSize) / 2, totalW + padX * 2, fontSize + padY * 2, radius);
+      ctx.fill();
+    }
+
+    for (const w of lw) {
+      const wW = ctx.measureText(w.text).width;
+      const isActive = w.idx === active;
+
+      if (style.shadow === 'soft') {
+        ctx.shadowColor = 'rgba(0,0,0,0.55)';
+        ctx.shadowBlur = fontSize * 0.4;
+        ctx.shadowOffsetY = fontSize * 0.05;
+      } else if (style.shadow === 'hard') {
+        ctx.shadowColor = 'rgba(0,0,0,0.85)';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = fontSize * 0.04;
+        ctx.shadowOffsetY = fontSize * 0.04;
+      } else {
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+      }
+
+      if (style.stroke && (style.strokeWidth ?? 0) > 0) {
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = style.stroke;
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = (style.strokeWidth ?? 0.08) * fontSize;
+        ctx.strokeText(w.text, x, y);
+      }
+
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = isActive ? highlight : style.color;
+      ctx.fillText(w.text, x, y);
+      x += wW + spaceW;
+    }
+  }
   ctx.restore();
 }
 

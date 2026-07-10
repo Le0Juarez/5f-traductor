@@ -24,7 +24,7 @@ const howToSchema = {
     { '@type': 'HowToStep', position: 1, name: 'Drop your video', text: 'Open burnsub.com and drop your video file (MP4, MOV, WebM, MKV — up to 4K). The file stays in your browser.' },
     { '@type': 'HowToStep', position: 2, name: 'Auto-generate captions', text: 'Whisper-Turbo runs locally on your GPU via WebGPU and transcribes your audio into timed captions.' },
     { '@type': 'HowToStep', position: 3, name: 'Pick a style', text: 'Choose from 30+ presets — TikTok, Reels, Shorts, MrBeast, Hormozi, and more. Customize font, color, position.' },
-    { '@type': 'HowToStep', position: 4, name: 'Burn and download', text: 'Click Burn — Canvas + WebCodecs encode the video locally with burned-in captions. The file downloads directly, no upload at any step.' }
+    { '@type': 'HowToStep', position: 4, name: 'Burn and download', text: 'Click Burn — WebCodecs hardware encoding burns the captions in at up to 12× realtime speed, fully on your device. The file downloads directly, no upload at any step.' }
   ]
 };
 ---
@@ -37,7 +37,7 @@ const howToSchema = {
   <section class="relative px-4 pt-12 pb-8 md:pt-16 md:pb-10">
     <div class="max-w-4xl mx-auto text-center">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-300 text-sm font-medium mb-6">
-        <span class="text-base">🔥</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         <span>100% browser-based · no upload · no watermark</span>
       </div>
       <h1 class="text-4xl md:text-6xl font-bold leading-tight mb-5 text-white">
@@ -45,12 +45,15 @@ const howToSchema = {
         <span class="brand-gradient-text">Locally. In your browser.</span>
       </h1>
       <p class="text-lg md:text-xl text-slate-300 max-w-2xl mx-auto mb-8 leading-relaxed">
-        Drop your video. Auto-generate captions with Whisper-Turbo. Pick a style. Download.
-        Nothing ever leaves your device. <strong class="text-white">Free, forever.</strong>
+        Drop your video. Auto-generate captions with Whisper. Pick a style. Download.
+        Nothing ever leaves your device — and hardware encoding burns
+        <strong class="text-white">a one-minute video in ~5 seconds</strong>.
+        <strong class="text-white">Free, forever.</strong>
       </p>
       <div class="flex items-center justify-center gap-3 flex-wrap">
         <a href="#tool" class="btn-burn">
-          <span>🔥</span> Start Burning
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+          Start Burning
         </a>
         <a href="/styles" class="btn-ghost">
           Browse 30+ Styles
@@ -59,6 +62,7 @@ const howToSchema = {
       <p class="mt-5 text-xs text-slate-500">
         Veed paywalls. Kapwing watermarks. Clideo uploads. <span class="text-orange-300">BurnSub doesn't.</span>
       </p>
+      <p id="burn-counter" class="mt-2 text-xs text-slate-400 hidden"></p>
     </div>
   </section>
 
@@ -119,6 +123,13 @@ const howToSchema = {
               <td class="no">500 MB</td>
             </tr>
             <tr>
+              <td>Encoding speed</td>
+              <td class="yes">⚡ ~12× realtime, on-device</td>
+              <td class="no">Cloud render queue</td>
+              <td class="no">Cloud render queue</td>
+              <td class="no">Cloud render queue</td>
+            </tr>
+            <tr>
               <td>Price</td>
               <td class="yes">$0 forever</td>
               <td class="no">$24/mo</td>
@@ -140,7 +151,7 @@ const howToSchema = {
           { n: '1', t: 'Drop video', d: 'MP4, MOV, WebM, MKV. Up to 4K. Stays in browser.' },
           { n: '2', t: 'Auto-caption', d: 'Whisper-Turbo runs locally on your GPU via WebGPU.' },
           { n: '3', t: 'Pick a style', d: '30+ presets — TikTok, Reels, Shorts, MrBeast, Hormozi.' },
-          { n: '4', t: 'Burn + download', d: 'Canvas + WebCodecs encode locally. Saves directly.' }
+          { n: '4', t: 'Burn + download', d: 'WebCodecs hardware encoding — ~12× faster than realtime. Saves directly.' }
         ].map((s) => (
           <div class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-5">
             <div class="text-3xl font-bold brand-gradient-text mb-2">{s.n}</div>
@@ -160,7 +171,10 @@ const howToSchema = {
     <p class="text-slate-300 mb-6 max-w-xl mx-auto">
       Burn captions in seconds without uploading a single byte. No signup. Forever free.
     </p>
-    <a href="#tool" class="btn-burn">🔥 Start Burning</a>
+    <a href="#tool" class="btn-burn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+      Start Burning
+    </a>
   </section>
 
   <!-- Inject style presets for instant client-side switching -->
@@ -173,6 +187,23 @@ const howToSchema = {
       } catch (e) {
         window.__BURNSUB_STYLES__ = [];
       }
+    })();
+    // Social proof counter — only shown once the numbers are actually impressive,
+    // small counts stay hidden (they'd signal the opposite).
+    (function () {
+      try {
+        fetch('/api/stats').then(function (r) { return r.json(); }).then(function (d) {
+          var el = document.getElementById('burn-counter');
+          if (!el || !d) return;
+          if (d.last7days >= 25) {
+            el.textContent = '🔥 ' + d.last7days.toLocaleString() + ' videos burned in the last 7 days';
+            el.classList.remove('hidden');
+          } else if (d.total >= 100) {
+            el.textContent = '🔥 ' + d.total.toLocaleString() + ' videos burned so far';
+            el.classList.remove('hidden');
+          }
+        }).catch(function () {});
+      } catch (e) { /* ignore */ }
     })();
   </script>
 </BaseLayout>

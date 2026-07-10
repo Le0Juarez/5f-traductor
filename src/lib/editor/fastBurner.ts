@@ -215,7 +215,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         if (line) {
           const dur = line.end - line.start;
           const progress = dur > 0 ? Math.min(1, Math.max(0, (t - line.start) / dur)) : 1;
-          renderCaption({ ctx, width: W, height: H }, opts.style, line.text, progress);
+          renderCaption({ ctx, width: W, height: H }, opts.style, line.text, progress, { tSec: t, line });
         }
 
         const keyFrame = frame.timestamp - lastKeyUs >= KEYFRAME_INTERVAL_US;

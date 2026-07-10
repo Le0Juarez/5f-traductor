@@ -61,10 +61,18 @@ export function loadWhisper(onProgress?: (p: LoadProgress) => void): Promise<Aut
   return whisperPromise;
 }
 
+export interface CaptionWord {
+  start: number; // seconds
+  end: number;
+  text: string;
+}
+
 export interface CaptionLine {
   start: number; // seconds
   end: number;
   text: string;
+  /** Per-word timings (present when Whisper ran with word-level timestamps) — used by karaoke rendering */
+  words?: CaptionWord[];
 }
 
 export interface TranscribeProgress {
@@ -104,27 +112,47 @@ export async function transcribe(
     }
   })();
 
+  const commonOpts = {
+    language,
+    task: 'transcribe',
+    chunk_length_s: 30,
+    stride_length_s: 5,
+    // Anti-repetition: stop Whisper from getting stuck in "I will show you. I will show you." loops
+    no_repeat_ngram_size: 3,
+    // Don't condition each chunk on the previous chunk's text — major source of repetition loops
+    condition_on_previous_text: false,
+    // Skip silent / non-speech segments entirely
+    compression_ratio_threshold: 2.4,
+    logprob_threshold: -1.0,
+    no_speech_threshold: 0.6
+  };
+
   let result: any;
+  let wordLines: CaptionLine[] | null = null;
   try {
-    result = await transcriber(audio, {
-      language,
-      task: 'transcribe',
-      return_timestamps: true,
-      chunk_length_s: 30,
-      stride_length_s: 5,
-      // Anti-repetition: stop Whisper from getting stuck in "I will show you. I will show you." loops
-      no_repeat_ngram_size: 3,
-      // Don't condition each chunk on the previous chunk's text — major source of repetition loops
-      condition_on_previous_text: false,
-      // Skip silent / non-speech segments entirely
-      compression_ratio_threshold: 2.4,
-      logprob_threshold: -1.0,
-      no_speech_threshold: 0.6
-    } as any);
+    // Preferred: word-level timestamps (enables karaoke rendering + tighter cues).
+    // Falls back to sentence-level below if the model/backend can't do alignment.
+    try {
+      const wordResult = await transcriber(audio, { ...commonOpts, return_timestamps: 'word' } as any);
+      wordLines = buildCuesFromWords((wordResult as any)?.chunks ?? []);
+      if (!wordLines || wordLines.length === 0) wordLines = null;
+      if (wordLines) result = wordResult;
+    } catch (e) {
+      console.warn('[BurnSub Whisper] Word-level timestamps unavailable, using sentence mode:', e);
+      wordLines = null;
+    }
+    if (!wordLines) {
+      result = await transcriber(audio, { ...commonOpts, return_timestamps: true } as any);
+    }
   } finally {
     cancelTicker = true;
   }
   await ticker;
+
+  if (wordLines) {
+    onProgress?.({ stage: 'done', percent: 100 });
+    return wordLines;
+  }
   onProgress?.({ stage: 'finalizing', percent: 92, message: 'Cleaning up captions…' });
 
   const chunks = (result as any)?.chunks ?? [];
@@ -215,6 +243,67 @@ export async function transcribe(
 
   onProgress?.({ stage: 'done', percent: 100 });
   return split;
+}
+
+/**
+ * Group word-level Whisper chunks into short display cues (TikTok-style: a few words
+ * at a time), preserving per-word timings for karaoke rendering.
+ */
+function buildCuesFromWords(chunks: any[]): CaptionLine[] {
+  const MAX_WORDS_PER_CUE = 4;
+  const MAX_CHARS_PER_CUE = 28;
+  const MAX_GAP_SEC = 0.8;   // silence gap that forces a new cue
+  const MIN_CUE_DURATION = 0.5;
+
+  const words: CaptionWord[] = [];
+  for (const c of chunks) {
+    const text = String(c?.text ?? '').trim();
+    if (!text) continue;
+    const start = c.timestamp?.[0];
+    const end = c.timestamp?.[1];
+    if (typeof start !== 'number' || !isFinite(start)) continue;
+    words.push({
+      start,
+      end: typeof end === 'number' && isFinite(end) ? end : start + 0.3,
+      text
+    });
+  }
+  if (words.length === 0) return [];
+
+  const cues: CaptionLine[] = [];
+  let cur: CaptionWord[] = [];
+  const flush = () => {
+    if (!cur.length) return;
+    const text = cur.map(w => w.text).join(' ');
+    cues.push({
+      start: cur[0].start,
+      end: Math.max(cur[cur.length - 1].end, cur[0].start + MIN_CUE_DURATION),
+      text,
+      words: cur
+    });
+    cur = [];
+  };
+  for (const w of words) {
+    const joined = cur.map(x => x.text).join(' ');
+    const gap = cur.length ? w.start - cur[cur.length - 1].end : 0;
+    if (cur.length >= MAX_WORDS_PER_CUE || (joined + ' ' + w.text).length > MAX_CHARS_PER_CUE || gap > MAX_GAP_SEC) {
+      flush();
+    }
+    cur.push(w);
+  }
+  flush();
+
+  // Drop hallucinated cues, then make cue ranges non-overlapping
+  const cleaned = cues.filter(c => !looksLikeHallucination(c.text));
+  for (let i = 1; i < cleaned.length; i++) {
+    if (cleaned[i].start < cleaned[i - 1].end) {
+      cleaned[i] = { ...cleaned[i], start: cleaned[i - 1].end };
+      if (cleaned[i].end <= cleaned[i].start) {
+        cleaned[i] = { ...cleaned[i], end: cleaned[i].start + MIN_CUE_DURATION };
+      }
+    }
+  }
+  return cleaned;
 }
 
 /**
