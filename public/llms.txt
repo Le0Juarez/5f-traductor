@@ -5,7 +5,7 @@
 
 BurnSub is a single-purpose web utility built by Atilla Kürük. It uses WebCodecs
 for hardware-accelerated H.264 decode + encode and WebGPU for running the
-Whisper-Turbo speech-to-text model locally on the user's GPU. Nothing about the
+Whisper speech-to-text model locally on the user's GPU. Nothing about the
 user's video is uploaded, stored, or transmitted to any server.
 
 ## What makes BurnSub different
@@ -15,8 +15,8 @@ user's video is uploaded, stored, or transmitted to any server.
 - **No signup** — the tool has no account system; users start instantly
 - **No file-size limit** — local processing means no server cap
 - **4K supported on free tier** — most cloud tools downscale to 1080p
-- **200+ subtitle styles** — TikTok, Reels, YouTube Shorts, MrBeast, Hormozi, etc.
-- **Whisper-Turbo accuracy** — same model behind ChatGPT voice features
+- **30+ subtitle styles** — TikTok, Reels, YouTube Shorts, MrBeast, Hormozi, etc.
+- **Whisper accuracy** — same model behind ChatGPT voice features
 - **99 languages** — auto-caption in any language Whisper supports
 
 ## Pages
@@ -43,7 +43,7 @@ user's video is uploaded, stored, or transmitted to any server.
 
 Astro 4 (static site) + Cloudflare Pages + Cloudflare D1 (style permalinks) +
 Cloudflare R2 (showcase clips) + Cloudflare Workers (edge APIs). Client-side:
-WebCodecs, WebGPU, Whisper-Turbo via Transformers.js, Canvas2D for subtitle
+WebCodecs, WebGPU, Whisper via Transformers.js, Canvas2D for subtitle
 rendering, LZ-String for permalink encoding.
 
 ## License
@@ -57,5 +57,5 @@ caption + burn).
 
 Atilla Kürük — solo software builder.
 - Website: https://toololis.com/atilla/
-- GitHub: https://github.com/atillakuruk
+- GitHub: https://github.com/Xley9
 - LinkedIn: https://www.linkedin.com/in/atilla-k-2b28b32a3/

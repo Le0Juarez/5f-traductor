@@ -219,3 +219,18 @@ code, pre, .mono {
 @media (max-width: 640px) {
   .btn-burn { padding: 0.75rem 1.25rem; font-size: 0.9375rem; }
 }
+
+/* iOS Safari zooms into any focused control with a font-size below 16px and never
+   zooms back out, leaving the whole page shifted sideways. Touch devices only —
+   deliberately not solved with maximum-scale, which would kill pinch zoom. */
+@media (pointer: coarse) {
+  select,
+  textarea,
+  input[type="text"],
+  input[type="number"],
+  input[type="search"] {
+    /* !important is deliberate: Tailwind's text-sm/text-xs utilities are class-level and
+       would otherwise win the cascade against these element selectors. */
+    font-size: 16px !important;
+  }
+}

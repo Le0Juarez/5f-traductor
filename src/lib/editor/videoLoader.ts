@@ -39,6 +39,12 @@ export async function loadVideoFile(file: File, onProgress?: (p: LoadProgress) =
     const onError = (e: Event) => {
       videoEl.removeEventListener('loadedmetadata', onLoaded);
       videoEl.removeEventListener('error', onError);
+      // Matroska is the common case here: browsers don't decode .mkv, so point at the
+      // one-line remux instead of a generic codec error.
+      if (/\.mkv$/i.test(file.name)) {
+        reject(new Error('Browsers cannot decode MKV. Remux it to MP4 first (no re-encode, seconds): ffmpeg -i "' + file.name + '" -c copy out.mp4'));
+        return;
+      }
       reject(new Error('Video failed to decode — unsupported codec? (' + (videoEl.error?.message || 'unknown') + ')'));
     };
     videoEl.addEventListener('loadedmetadata', onLoaded);

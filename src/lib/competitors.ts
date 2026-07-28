@@ -40,7 +40,7 @@ export const COMPETITORS: Competitor[] = [
       'No 250 MB cap, no 15-minute cap',
       '4K input on the free tier (Veed makes you pay)',
       'No signup or account required',
-      'Open auto-caption with Whisper-Turbo, runs locally on your GPU'
+      'Open auto-caption with Whisper, runs locally on your GPU'
     ],
     topPainQuotes: [
       'Why does Veed put a watermark on my output even after I waited 5 minutes for upload',
@@ -134,7 +134,7 @@ export const COMPETITORS: Competitor[] = [
     whyBurnSubBeats: [
       'BurnSub runs 100% in your browser — no upload to anyone\'s server, even SRTBurn\'s',
       '30+ named style presets (TikTok, MrBeast, Hormozi, anime, cinema) vs SRTBurn\'s basic styling',
-      'Whisper-Turbo auto-captioning local — no need to bring your own SRT file',
+      'Whisper auto-captioning local — no need to bring your own SRT file',
       'Open methodology and visible developer credentials (E-E-A-T)',
       '4K input on free tier — verified, not "not disclosed"'
     ],
@@ -199,7 +199,7 @@ export const COMPETITORS: Competitor[] = [
       'No signup, no account, no quota — just open the page and burn',
       'BurnSub processes locally; HappyScribe uploads to their servers (compliance concern for confidential content)',
       '$0 forever vs HappyScribe\'s subscription tiers',
-      'Whisper-Turbo runs on your GPU — no waiting in a transcription queue',
+      'Whisper runs on your GPU — no waiting in a transcription queue',
       'Style presets and animations built-in vs HappyScribe\'s plain caption export'
     ],
     topPainQuotes: [
@@ -231,7 +231,7 @@ export const COMPETITORS: Competitor[] = [
     whyBurnSubBeats: [
       'No 30-minute duration cap — burn full-length content',
       'BurnSub is local-browser; Abraia uploads to their server',
-      'Built-in Whisper-Turbo auto-captioning vs Abraia\'s "bring your own SRT/VTT"',
+      'Built-in Whisper auto-captioning vs Abraia\'s "bring your own SRT/VTT"',
       'Subtitle-burning is BurnSub\'s only focus — Abraia\'s scattered across many utilities',
       '30+ caption styles vs Abraia\'s minimal styling options'
     ],

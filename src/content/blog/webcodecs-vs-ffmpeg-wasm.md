@@ -191,7 +191,7 @@ Both are real options. Both are production-ready in 2026. They are not enemies â
 
 ## What comes next
 
-The thing that will make this trade-off less stark is [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API). WebGPU gives direct shader access for video processing on the GPU, with much better performance than canvas drawing. It already runs the Whisper-Turbo speech-recognition model that tools like BurnSub use for auto-captioning, via [transformers.js](https://huggingface.co/docs/transformers.js/index).
+The thing that will make this trade-off less stark is [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API). WebGPU gives direct shader access for video processing on the GPU, with much better performance than canvas drawing. It already runs the Whisper speech-recognition model that tools like BurnSub use for auto-captioning, via [transformers.js](https://huggingface.co/docs/transformers.js/index).
 
 A future version of the BurnSub pipeline will likely move the caption rendering step into a WebGPU shader. The encode and decode stay on WebCodecs. The shader handles the per-frame compositing work. That is the path to truly real-time processing, including for 4K content.
 

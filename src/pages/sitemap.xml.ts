@@ -11,22 +11,27 @@ export const GET: APIRoute = async () => {
   const styles = await getCollection('styles');
   const blogPosts = await getCollection('blog', ({ data }) => !data.draft);
 
+  // Astro's static build emits directory-style URLs, so the canonical form always ends
+  // in a slash. Listing the slashless form makes every entry a 308 redirect for crawlers
+  // and produces duplicate URLs in Search Console — always keep the trailing slash here.
+  // /embed is deliberately absent: it carries a noindex meta tag (it is an iframe target),
+  // and a noindex page in the sitemap is what triggers GSC's "Excluded by noindex tag".
   const staticUrls = [
     { loc: `${SITE}/`,                    priority: '1.0',  changefreq: 'weekly' },
-    { loc: `${SITE}/styles`,              priority: '0.9',  changefreq: 'weekly' },
-    { loc: `${SITE}/showcase`,            priority: '0.75', changefreq: 'daily' },
-    { loc: `${SITE}/trends`,              priority: '0.6',  changefreq: 'weekly' },
-    { loc: `${SITE}/extension`,           priority: '0.85', changefreq: 'monthly' },
-    { loc: `${SITE}/embed`,               priority: '0.6',  changefreq: 'monthly' },
-    { loc: `${SITE}/no-watermark`,        priority: '0.95', changefreq: 'monthly' },
-    { loc: `${SITE}/no-upload`,           priority: '0.95', changefreq: 'monthly' },
-    { loc: `${SITE}/no-signup`,           priority: '0.9',  changefreq: 'monthly' },
-    { loc: `${SITE}/no-50mb-limit`,       priority: '0.9',  changefreq: 'monthly' },
-    { loc: `${SITE}/4k-supported`,        priority: '0.85', changefreq: 'monthly' },
-    { loc: `${SITE}/about`,               priority: '0.6',  changefreq: 'monthly' },
-    { loc: `${SITE}/privacy`,             priority: '0.4',  changefreq: 'yearly' },
-    { loc: `${SITE}/terms`,               priority: '0.4',  changefreq: 'yearly' },
-    { loc: `${SITE}/faq`,                 priority: '0.85', changefreq: 'monthly' },
+    { loc: `${SITE}/styles/`,             priority: '0.9',  changefreq: 'weekly' },
+    { loc: `${SITE}/captions/`,           priority: '0.85', changefreq: 'weekly' },
+    { loc: `${SITE}/showcase/`,           priority: '0.75', changefreq: 'daily' },
+    { loc: `${SITE}/trends/`,             priority: '0.6',  changefreq: 'weekly' },
+    { loc: `${SITE}/extension/`,          priority: '0.85', changefreq: 'monthly' },
+    { loc: `${SITE}/no-watermark/`,       priority: '0.95', changefreq: 'monthly' },
+    { loc: `${SITE}/no-upload/`,          priority: '0.95', changefreq: 'monthly' },
+    { loc: `${SITE}/no-signup/`,          priority: '0.9',  changefreq: 'monthly' },
+    { loc: `${SITE}/no-50mb-limit/`,      priority: '0.9',  changefreq: 'monthly' },
+    { loc: `${SITE}/4k-supported/`,       priority: '0.85', changefreq: 'monthly' },
+    { loc: `${SITE}/about/`,              priority: '0.6',  changefreq: 'monthly' },
+    { loc: `${SITE}/privacy/`,            priority: '0.4',  changefreq: 'yearly' },
+    { loc: `${SITE}/terms/`,              priority: '0.4',  changefreq: 'yearly' },
+    { loc: `${SITE}/faq/`,                priority: '0.85', changefreq: 'monthly' },
     { loc: `${SITE}/formats/`,            priority: '0.9',  changefreq: 'monthly' },
     { loc: `${SITE}/blog/`,               priority: '0.85', changefreq: 'weekly' }
   ];
@@ -39,7 +44,7 @@ export const GET: APIRoute = async () => {
   }));
 
   const compareUrls = COMPETITORS.map(c => ({
-    loc: `${SITE}/compare/${c.slug}`,
+    loc: `${SITE}/compare/${c.slug}/`,
     priority: '0.85',
     changefreq: 'monthly'
   }));
@@ -53,7 +58,7 @@ export const GET: APIRoute = async () => {
 
   // Style detail pages (~30 URLs)
   const styleUrls = styles.map(s => ({
-    loc: `${SITE}/styles/${s.data.slug}`,
+    loc: `${SITE}/styles/${s.data.slug}/`,
     priority: '0.75',
     changefreq: 'monthly'
   }));
@@ -63,7 +68,7 @@ export const GET: APIRoute = async () => {
   for (const p of PLATFORMS) {
     for (const l of LANGUAGES) {
       captionUrls.push({
-        loc: `${SITE}/captions/${p.slug}/${l.slug}`,
+        loc: `${SITE}/captions/${p.slug}/${l.slug}/`,
         priority: '0.65',
         changefreq: 'monthly'
       });

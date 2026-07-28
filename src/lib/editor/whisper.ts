@@ -1,4 +1,4 @@
-// Whisper-Turbo loader and transcription wrapper.
+// Whisper loader and transcription wrapper.
 // Uses @huggingface/transformers (Transformers.js) which auto-detects WebGPU.
 
 import { pipeline, env, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
@@ -30,16 +30,26 @@ export interface LoadProgress {
   message?: string;
 }
 
+/** Touch devices get the quantised weights: ~250 MB instead of ~463 MB, and it avoids
+ *  the shader-f16 requirement that many mobile GPUs don't advertise. */
+function isTouchDevice(): boolean {
+  try { return window.matchMedia('(pointer: coarse)').matches; } catch { return false; }
+}
+
+/** Approximate download size in MB for the weights we are about to fetch. */
+export function modelDownloadMb(): number {
+  return ('gpu' in navigator) && !isTouchDevice() ? 463 : 250;
+}
+
 export function loadWhisper(onProgress?: (p: LoadProgress) => void): Promise<AutomaticSpeechRecognitionPipeline> {
   if (whisperPromise) return whisperPromise;
   whisperPromise = (async () => {
-    try {
-      const device: 'webgpu' | 'wasm' = ('gpu' in navigator) ? 'webgpu' : 'wasm';
+    const attempt = async (device: 'webgpu' | 'wasm', dtype: 'fp16' | 'q8') => {
       activeDevice = device;
-      console.log(`[BurnSub Whisper] Loading on device: ${device}`);
+      console.log(`[BurnSub Whisper] Loading on device: ${device} (${dtype})`);
       const transcriber = await pipeline('automatic-speech-recognition', MODEL_ID, {
         device,
-        dtype: device === 'webgpu' ? 'fp16' : 'q8',
+        dtype,
         progress_callback: (info: any) => {
           if (info?.status === 'progress' && onProgress) {
             const pct = typeof info.progress === 'number' ? info.progress : 0;
@@ -51,7 +61,25 @@ export function loadWhisper(onProgress?: (p: LoadProgress) => void): Promise<Aut
       } as any);
       console.log(`[BurnSub Whisper] Model ready on ${device.toUpperCase()}`);
       return transcriber;
+    };
+
+    const useGpu = ('gpu' in navigator) && !isTouchDevice();
+    try {
+      return await attempt(useGpu ? 'webgpu' : 'wasm', useGpu ? 'fp16' : 'q8');
     } catch (e: any) {
+      // A WebGPU failure used to be terminal — the user had already paid the whole
+      // download and got nothing. Retry once on the CPU backend before giving up.
+      if (useGpu) {
+        console.warn('[BurnSub Whisper] WebGPU load failed, retrying on WASM:', e);
+        onProgress?.({ status: 'downloading', percent: 0, message: 'GPU unavailable — falling back to CPU…' });
+        try {
+          return await attempt('wasm', 'q8');
+        } catch (e2: any) {
+          whisperPromise = null;
+          onProgress?.({ status: 'error', message: e2?.message ?? 'Failed to load Whisper.' });
+          throw e2;
+        }
+      }
       console.error('[BurnSub Whisper] Load failed:', e);
       whisperPromise = null;
       onProgress?.({ status: 'error', message: e?.message ?? 'Failed to load Whisper.' });

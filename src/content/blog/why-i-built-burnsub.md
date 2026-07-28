@@ -68,11 +68,11 @@ Browser support as of 2026:
 
 For older browsers, WebCodecs is not available — that is the cost of building on this API.
 
-### WebGPU + transformers.js + Whisper-Turbo
+### WebGPU + transformers.js + Whisper
 
-OpenAI's [Whisper](https://github.com/openai/whisper) speech-recognition model exists in several sizes. The smallest variant, Whisper-Turbo, is compact enough to ship to a browser, load via the [transformers.js](https://huggingface.co/docs/transformers.js/index) runtime, and run on the user's GPU through [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API).
+OpenAI's [Whisper](https://github.com/openai/whisper) speech-recognition model exists in several sizes. The smallest variant, Whisper, is compact enough to ship to a browser, load via the [transformers.js](https://huggingface.co/docs/transformers.js/index) runtime, and run on the user's GPU through [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API).
 
-This is the part that unlocks auto-captioning without a server. Before Whisper-Turbo could run in the browser, every tool that offered "auto-generate captions from speech" had to send the audio to a server (OpenAI's API, a self-hosted Whisper instance, or a competing service). Once the model became browser-runnable, that requirement evaporated.
+This is the part that unlocks auto-captioning without a server. Before Whisper could run in the browser, every tool that offered "auto-generate captions from speech" had to send the audio to a server (OpenAI's API, a self-hosted Whisper instance, or a competing service). Once the model became browser-runnable, that requirement evaporated.
 
 The implication is structural. A tool that auto-captions and burns subtitles can now exist entirely client-side. There is no architectural reason for the upload step anymore.
 
@@ -105,7 +105,7 @@ To verify it on BurnSub:
 3. Drop a video file into the dropzone.
 4. Watch the requests as the tool processes the video.
 
-What you should see: the initial page load (HTML, CSS, JavaScript), then the Whisper-Turbo model file (about 200 MB, cached after first load), then nothing. No outgoing request that contains video bytes. No POST to an API endpoint with the video as a payload.
+What you should see: the initial page load (HTML, CSS, JavaScript), then the Whisper model file (about 200 MB, cached after first load), then nothing. No outgoing request that contains video bytes. No POST to an API endpoint with the video as a payload.
 
 What you should not see: any large POST request to a domain controlled by BurnSub or anyone else.
 

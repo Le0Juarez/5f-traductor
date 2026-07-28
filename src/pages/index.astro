@@ -22,7 +22,7 @@ const howToSchema = {
   tool: { '@type': 'HowToTool', name: 'BurnSub (burnsub.com)' },
   step: [
     { '@type': 'HowToStep', position: 1, name: 'Drop your video', text: 'Open burnsub.com and drop your video file (MP4, MOV, WebM, MKV — up to 4K). The file stays in your browser.' },
-    { '@type': 'HowToStep', position: 2, name: 'Auto-generate captions', text: 'Whisper-Turbo runs locally on your GPU via WebGPU and transcribes your audio into timed captions.' },
+    { '@type': 'HowToStep', position: 2, name: 'Auto-generate captions', text: 'Whisper runs locally on your GPU via WebGPU and transcribes your audio into timed captions.' },
     { '@type': 'HowToStep', position: 3, name: 'Pick a style', text: 'Choose from 30+ presets — TikTok, Reels, Shorts, MrBeast, Hormozi, and more. Customize font, color, position.' },
     { '@type': 'HowToStep', position: 4, name: 'Burn and download', text: 'Click Burn — WebCodecs hardware encoding burns the captions in at up to 12× realtime speed, fully on your device. The file downloads directly, no upload at any step.' }
   ]
@@ -55,7 +55,7 @@ const howToSchema = {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
           Start Burning
         </a>
-        <a href="/styles" class="btn-ghost">
+        <a href="/styles/" class="btn-ghost">
           Browse 30+ Styles
         </a>
       </div>
@@ -149,7 +149,7 @@ const howToSchema = {
       <div class="grid md:grid-cols-4 gap-6">
         {[
           { n: '1', t: 'Drop video', d: 'MP4, MOV, WebM, MKV. Up to 4K. Stays in browser.' },
-          { n: '2', t: 'Auto-caption', d: 'Whisper-Turbo runs locally on your GPU via WebGPU.' },
+          { n: '2', t: 'Auto-caption', d: 'Whisper runs locally on your GPU via WebGPU.' },
           { n: '3', t: 'Pick a style', d: '30+ presets — TikTok, Reels, Shorts, MrBeast, Hormozi.' },
           { n: '4', t: 'Burn + download', d: 'WebCodecs hardware encoding — ~12× faster than realtime. Saves directly.' }
         ].map((s) => (

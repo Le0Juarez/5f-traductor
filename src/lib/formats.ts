@@ -73,7 +73,7 @@ export const FORMATS: Format[] = [
     techNote: 'No server upload · No watermark · Up to 4K · WebCodecs H.264 + WebGPU rendering',
     steps: [
       { name: 'Drop your MP4 into BurnSub', text: 'Open burnsub.com and drop your video. Everything happens in your browser tab — no upload bar, no waiting room.' },
-      { name: 'Auto-generate captions or import SRT', text: 'Either let Whisper-Turbo transcribe locally on your GPU, or paste/upload an existing SRT or VTT file.' },
+      { name: 'Auto-generate captions or import SRT', text: 'Either let Whisper transcribe locally on your GPU, or paste/upload an existing SRT or VTT file.' },
       { name: 'Style the captions', text: 'Pick from 30+ named presets (TikTok-neon, MrBeast-yellow, Hormozi-bold, anime, cinema, podcast, gaming, kids-cartoon). All settings are previewed live.' },
       { name: 'Burn into the video', text: 'BurnSub renders captions frame by frame into your MP4 using WebCodecs. The output is a new MP4 with subtitles permanently embedded.' },
       { name: 'Download — file never left your device', text: 'Save the result locally. No upload happened at any step. Confirm in DevTools → Network tab if you are unsure.' }
@@ -165,7 +165,7 @@ export const FORMATS: Format[] = [
     steps: [
       { name: 'Open BurnSub', text: 'Go to burnsub.com — works in Chrome, Edge, Firefox 147+, and Safari 17+.' },
       { name: 'Drop your WebM file', text: 'BurnSub decodes the VP9 or AV1 track using the browser\'s native codec.' },
-      { name: 'Import or auto-generate captions', text: 'Use Whisper-Turbo for local transcription or import your existing SRT/VTT.' },
+      { name: 'Import or auto-generate captions', text: 'Use Whisper for local transcription or import your existing SRT/VTT.' },
       { name: 'Pick a style', text: 'Choose one of 30+ named presets or build your own. Live preview reflects every setting.' },
       { name: 'Burn and export', text: 'Choose output: keep WebM (VP9) for the open web, or export MP4 (H.264) for maximum platform compatibility.' }
     ],

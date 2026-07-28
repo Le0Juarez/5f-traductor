@@ -52,7 +52,7 @@ const articleSchema = {
     '@type': 'Thing',
     name: 'Subtitle preset for video captioning'
   },
-  url: `${SITE}/styles/${data.slug}`,
+  url: `${SITE}/styles/${data.slug}/`,
   isAccessibleForFree: true
 };
 ---
@@ -63,7 +63,7 @@ const articleSchema = {
 
   <section class="px-4 pt-10 pb-6 max-w-5xl mx-auto">
     <nav class="text-sm text-slate-500 mb-4">
-      <a href="/styles" class="hover:text-brand">Styles</a>
+      <a href="/styles/" class="hover:text-brand">Styles</a>
       <span class="mx-2">/</span>
       <span class="text-slate-300">{data.name}</span>
     </nav>
@@ -92,7 +92,7 @@ const articleSchema = {
     <div class="flex flex-wrap gap-3 mb-12">
       <a href={openUrl} class="btn-burn">🔥 Use this style in BurnSub</a>
       <button id="copy-link" class="btn-ghost" data-link={`${SITE}/?s=${permalink}#tool`}>📋 Copy share link</button>
-      <a href="/styles" class="btn-ghost">← All styles</a>
+      <a href="/styles/" class="btn-ghost">← All styles</a>
     </div>
 
     <!-- SPEC TABLE -->
@@ -125,7 +125,7 @@ const articleSchema = {
       <h3>How to apply in BurnSub</h3>
       <ol>
         <li>Click <strong>"Use this style in BurnSub"</strong> above. Your editor opens with this preset pre-loaded.</li>
-        <li>Drop your video file in the dropzone. Whisper-Turbo auto-generates captions in 30–60 seconds.</li>
+        <li>Drop your video file in the dropzone. Whisper auto-generates captions in 30–60 seconds.</li>
         <li>Tweak any setting (color, position, font size) — the live preview updates instantly.</li>
         <li>Click <strong>Burn + Download</strong>. Your video stays on your device the entire time.</li>
       </ol>

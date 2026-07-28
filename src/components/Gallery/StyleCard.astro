@@ -11,7 +11,7 @@ export interface Props {
   href?: string;
 }
 
-const { slug, name, sample, tags, style, href = `/styles/${slug}` } = Astro.props;
+const { slug, name, sample, tags, style, href = `/styles/${slug}/` } = Astro.props;
 
 // Generate inline preview CSS (preview height is the card thumbnail height in px)
 const previewHeight = 220;

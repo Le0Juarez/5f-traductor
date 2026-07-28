@@ -33,7 +33,9 @@ const SITE = 'https://burnsub.com';
 const fullTitle = title.includes('BurnSub') ? title : `${title} — BurnSub`;
 const canonicalUrl = new URL(Astro.url.pathname, SITE).toString();
 const ogImageUrl = ogImage || `${SITE}/og-default.png`;
-const dateModified = '2026-05-19';
+// Stamped at build time. Was pinned to 2026-05-19, so every page kept claiming it had
+// not changed since — through the WebCodecs, karaoke and sample-video releases.
+const dateModified = new Date().toISOString().split('T')[0];
 const datePublished = '2026-04-27';
 
 // Auto-generate breadcrumbs from URL pathname for every page
@@ -98,15 +100,18 @@ const baseSchema = {
       applicationCategory: 'MultimediaApplication',
       applicationSubCategory: 'Video Subtitle Editor',
       operatingSystem: 'Any (browser-based)',
-      description,
+      // Must NOT be the per-page description: this is the global product entity, and
+      // inheriting a comparison page's description made every subpage publish a
+      // different (sometimes nonsensical) definition of what BurnSub is.
+      description: 'Browser-based subtitle tool that auto-generates captions with a local Whisper model and burns them into video using WebCodecs — no upload, no watermark, no signup.',
       browserRequirements: 'Requires WebCodecs + WebGPU (Chrome 113+, Edge 113+, Firefox 147+, Safari 17+)',
       featureList: [
-        'Auto-generate subtitles via local Whisper-Turbo (WebGPU)',
+        'Auto-generate subtitles via local Whisper (WebGPU)',
         'Burn captions into video using WebCodecs H.264',
         'Style editor with TikTok / Reels / Shorts / YouTube presets',
         '100% browser-based — no upload, no server',
         'No watermark, no signup, no paywall',
-        'Support for MP4, MOV, WebM, MKV',
+        'Support for MP4, MOV and WebM input',
         'Up to 4K input resolution',
         'Multiple subtitle languages via Whisper',
         'Shareable style permalinks',
@@ -132,7 +137,7 @@ const baseSchema = {
       url: 'https://toololis.com/atilla/',
       sameAs: [
         'https://www.linkedin.com/in/atilla-k-2b28b32a3/',
-        'https://github.com/atillakuruk',
+        'https://github.com/Xley9',
         'https://toololis.com/atilla/'
       ],
       jobTitle: 'Solo software builder',
@@ -165,15 +170,9 @@ const baseSchema = {
       name: 'BurnSub',
       description: 'Burn subtitles into video. Locally. No upload, no watermark.',
       publisher: { '@id': `${SITE}#org` },
-      inLanguage: 'en-US',
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: {
-          '@type': 'EntryPoint',
-          urlTemplate: `${SITE}/styles?q={search_term_string}`
-        },
-        'query-input': 'required name=search_term_string'
-      }
+      inLanguage: 'en-US'
+      // No SearchAction: the site has no search endpoint (the old target redirected and
+      // ignored ?q=), and Google retired the sitelinks searchbox at the end of 2024.
     },
     {
       '@type': 'WebPage',
