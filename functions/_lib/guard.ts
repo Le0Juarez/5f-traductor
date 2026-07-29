@@ -9,16 +9,29 @@
 
 const ALLOWED_HOSTS = ['burnsub.com', 'www.burnsub.com', 'localhost', '127.0.0.1'];
 
-/** True when the request plausibly came from our own pages. */
-export function sameOrigin(request: Request): boolean {
-  const raw = request.headers.get('Origin') || request.headers.get('Referer');
-  if (!raw) return false; // browsers always send one of these on a fetch POST
+function hostAllowed(raw: string | null): boolean {
+  if (!raw) return false;
   try {
     const host = new URL(raw).hostname;
     return ALLOWED_HOSTS.includes(host) || host.endsWith('.burnsub.pages.dev');
   } catch {
     return false;
   }
+}
+
+/**
+ * True when the request plausibly came from our own pages.
+ *
+ * Sec-Fetch-Site is the primary signal: browsers set it themselves and page scripts
+ * cannot forge it, and unlike Referer it survives privacy extensions and strict
+ * referrer policies — which matters here, because this audience blocks things by
+ * construction and losing their telemetry would defeat the purpose of collecting it.
+ * Origin and Referer are kept as fallbacks for older browsers.
+ */
+export function sameOrigin(request: Request): boolean {
+  const site = request.headers.get('Sec-Fetch-Site');
+  if (site) return site === 'same-origin' || site === 'same-site';
+  return hostAllowed(request.headers.get('Origin')) || hostAllowed(request.headers.get('Referer'));
 }
 
 /** Stable, non-reversible bucket key for an IP. Never stored alongside event rows. */
