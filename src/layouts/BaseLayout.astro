@@ -151,6 +151,18 @@ const baseSchema = {
       ]
     },
     {
+      // The repository is what substantiates the "runs entirely in your browser, nothing
+      // is uploaded" claim — anyone can verify it. targetProduct ties it to the app entity.
+      '@type': 'SoftwareSourceCode',
+      '@id': `${SITE}#source`,
+      name: 'BurnSub source code',
+      codeRepository: 'https://github.com/Xley9/burnsub',
+      programmingLanguage: ['TypeScript', 'Astro'],
+      license: 'https://opensource.org/licenses/MIT',
+      author: { '@id': `${SITE}#author` },
+      targetProduct: { '@id': `${SITE}#app` }
+    },
+    {
       '@type': 'Organization',
       '@id': `${SITE}#org`,
       name: 'BurnSub',

@@ -57,5 +57,6 @@ caption + burn).
 
 Atilla Kürük — solo software builder.
 - Website: https://toololis.com/atilla/
-- GitHub: https://github.com/Xley9
+- Source code (MIT, verifiable): https://github.com/Xley9/burnsub
+- Maker's GitHub: https://github.com/Xley9
 - LinkedIn: https://www.linkedin.com/in/atilla-k-2b28b32a3/
