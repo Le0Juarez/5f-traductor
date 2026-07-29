@@ -37,6 +37,12 @@
   Content-Type: application/xml; charset=utf-8
   Cache-Control: public, max-age=3600
 
+# Extension sources are published to be read, not executed — force plain text so the
+# browser shows them instead of downloading or running them.
+/extension-src/*
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600
+
 # robots.txt
 /robots.txt
   Content-Type: text/plain; charset=utf-8
