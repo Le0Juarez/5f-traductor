@@ -6,6 +6,8 @@ Live: **[burnsub.com](https://burnsub.com)**
 
 Drop a video, generate captions with a Whisper model running on your own GPU, pick a style, and burn them in with hardware video encoding. The file never leaves your machine — there is no server-side video processing anywhere in this project, because there is no server.
 
+![The BurnSub editor: a video preview with karaoke-style captions burning in, and the style panel on the right](docs/editor.png)
+
 ---
 
 ## Why this exists

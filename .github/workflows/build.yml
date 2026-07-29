@@ -1,0 +1,54 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Type-check
+        run: npx astro check --minimumSeverity error
+        continue-on-error: true
+
+      - name: Build
+        run: npx astro build
+
+      # The site is 200+ pages; a template error can silently drop a whole route
+      # group without failing the build, so assert the shape of the output.
+      - name: Verify output
+        run: |
+          pages=$(find dist -name '*.html' | wc -l)
+          echo "Built $pages HTML pages"
+          test "$pages" -ge 200 || { echo "::error::Expected at least 200 pages, got $pages"; exit 1; }
+          test -f dist/sitemap.xml || { echo "::error::sitemap.xml missing"; exit 1; }
+          test -f dist/404.html || { echo "::error::404.html missing"; exit 1; }
+
+      - name: No internal links missing a trailing slash
+        run: |
+          # Slashless internal links each cost a 308 redirect on Cloudflare Pages.
+          hits=$(grep -rhoE 'href="/[a-z0-9][a-z0-9/-]*"' dist --include='*.html' \
+                 | grep -vE '/"$' | sort -u | wc -l)
+          if [ "$hits" -ne 0 ]; then
+            echo "::error::$hits internal link pattern(s) missing a trailing slash:"
+            grep -rhoE 'href="/[a-z0-9][a-z0-9/-]*"' dist --include='*.html' \
+              | grep -vE '/"$' | sort -u | head -20
+            exit 1
+          fi
+
+      - name: Sitemap lists only canonical URLs
+        run: |
+          bad=$(grep -oE '<loc>[^<]+</loc>' dist/sitemap.xml | grep -vE '/</loc>$' | wc -l)
+          test "$bad" -eq 0 || { echo "::error::$bad sitemap URL(s) are not trailing-slash canonical"; exit 1; }
