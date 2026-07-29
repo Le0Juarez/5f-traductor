@@ -88,12 +88,16 @@ const stylesData = styles.map(s => s.data);
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
                 Auto-caption
               </button>
+              <button id="import-subs-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Already have subtitles? Load an .srt or .vtt file — no model download needed">↑ Import SRT/VTT</button>
+              <input id="subs-file-input" type="file" accept=".srt,.vtt,text/vtt,application/x-subrip" class="hidden" />
               <button id="add-line-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Add an empty caption line you can fill in by hand">+ Add line</button>
               <button id="export-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Download captions as .srt (works in any video player and editor)">↓ SRT</button>
               <button id="export-vtt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Download captions as .vtt (web-standard format for HTML5 video)">↓ VTT</button>
             </div>
             <p class="mt-3 text-xs text-slate-500">
-              Tip: First run downloads the Whisper model (~460 MB on GPU, ~250 MB on CPU) — cached for instant reload. Long videos take longer; expect ~10–30 s per minute of audio on a modern GPU.
+              Already have subtitles? <strong class="text-slate-400">Import SRT/VTT</strong> skips the model download entirely.
+              Otherwise the first auto-caption downloads the Whisper model (~460 MB on GPU, ~250 MB on CPU) — cached for instant reload,
+              then roughly 10–30 s per minute of audio on a modern GPU.
             </p>
           </div>
         </div>
@@ -339,12 +343,13 @@ const stylesData = styles.map(s => s.data);
 <script>
   import { checkCapabilities } from '../../lib/editor/compat';
   import { loadVideoFile, extractAudioForWhisper, fmtTime, fmtSize, revokeLoaded, type LoadedVideo } from '../../lib/editor/videoLoader';
-  import { loadWhisper, transcribe, type CaptionLine } from '../../lib/editor/whisper';
+  import { loadWhisper, transcribe, getActiveDevice, modelDownloadMb, type CaptionLine } from '../../lib/editor/whisper';
   import { renderCaption, captionAt } from '../../lib/editor/subtitleRenderer';
   import { burnVideo, pickMimeType, extensionForMime, type BurnProgress, type BurnResult } from '../../lib/editor/burner';
   import { fastBurnVideo, fastPathAvailable } from '../../lib/editor/fastBurner';
+  import { importSubtitleFile } from '../../lib/editor/subtitleImport';
   import { captionsToSrt, captionsToVtt, downloadFile, downloadBlob } from '../../lib/editor/srtExport';
-  import { trackBurn } from '../../lib/editor/trackEvent';
+  import { trackBurn, trackStep } from '../../lib/editor/trackEvent';
   import { DEFAULT_STYLE, encodeStyle, decodeStyle, type SubtitleStyle } from '../../lib/styleSerializer';
 
   // ── Compat check ────────────────────────────────────────────────
@@ -374,6 +379,14 @@ const stylesData = styles.map(s => s.data);
     }
     console.log(`[BurnSub] Burn output target: ${m} (.${ext})`);
   } catch {}
+
+  // Funnel baseline. Every later step is measured against this, so we finally see
+  // how far people actually get instead of only counting finished burns.
+  trackStep('page_view', {
+    webgpu: 'gpu' in navigator,
+    webcodecs: typeof VideoEncoder !== 'undefined',
+    blocked: compat.blockers.length > 0
+  });
 
   // ── State ───────────────────────────────────────────────────────
   let style: SubtitleStyle = DEFAULT_STYLE;
@@ -457,6 +470,7 @@ const stylesData = styles.map(s => s.data);
   // experience the full flow (style, preview, burn) without their own file.
   const trySampleBtn = document.getElementById('try-sample') as HTMLButtonElement | null;
   trySampleBtn?.addEventListener('click', async () => {
+    trackStep('sample_clicked');
     const origHtml = trySampleBtn.innerHTML;
     trySampleBtn.disabled = true;
     trySampleBtn.textContent = 'Loading sample…';
@@ -498,8 +512,10 @@ const stylesData = styles.map(s => s.data);
   });
 
   async function handleFile(file: File) {
+    trackStep('file_selected', { ext: (file.name.split('.').pop() || '').toLowerCase().slice(0, 6), mb: Math.round(file.size / 1024 / 1024) });
     if (compat.blockers.length) {
       alert('Your browser is missing required features. Try Chrome 113+, Edge, or Safari 17+.');
+      trackStep('video_load_failed', { reason: 'compat_blocked' });
       return;
     }
     showStatus('Loading video…');
@@ -507,9 +523,11 @@ const stylesData = styles.map(s => s.data);
       loadedVideo = await loadVideoFile(file, p => showStatus(`Loading… ${p.percent ?? ''}%`));
     } catch (e: any) {
       alert(e?.message || 'Could not load video');
+      trackStep('video_load_failed', { error: String(e?.message || 'unknown').slice(0, 80) });
       hideStatus();
       return;
     }
+    trackStep('video_loaded', { w: loadedVideo.width, h: loadedVideo.height, sec: Math.round(loadedVideo.durationSec), portrait: loadedVideo.height > loadedVideo.width });
     fileName.textContent = file.name;
     fileMeta.textContent = `${loadedVideo.width}×${loadedVideo.height} · ${fmtTime(loadedVideo.durationSec)} · ${fmtSize(file.size)}`;
     previewCanvas.width = loadedVideo.width;
@@ -651,6 +669,7 @@ const stylesData = styles.map(s => s.data);
   // Auto-caption
   captionBtn.addEventListener('click', async () => {
     if (!loadedVideo) return;
+    trackStep('caption_clicked', { sec: Math.round(loadedVideo.durationSec), mb: modelDownloadMb() });
     captionBtn.disabled = true;
     captionProgress.classList.remove('hidden');
     const setBar = (pct: number) => { captionBar.style.width = `${Math.max(0, Math.min(100, pct))}%`; };
@@ -677,6 +696,9 @@ const stylesData = styles.map(s => s.data);
 
       captionStatus.textContent = 'Loading Whisper model…';
       setBar(10);
+      // The model download is the single biggest suspected drop-off point, so both
+      // ends of it are measured separately.
+      trackStep('model_download_start', { mb: modelDownloadMb() });
       await loadWhisper(p => {
         if (p.status === 'downloading') {
           captionStatus.textContent = `Downloading model: ${Math.round((p.percent ?? 0))}%`;
@@ -688,6 +710,7 @@ const stylesData = styles.map(s => s.data);
           throw new Error(p.message ?? 'Whisper load error');
         }
       });
+      trackStep('model_download_done', { device: getActiveDevice() || 'unknown' });
 
       const lines = await transcribe(audio, ctlLanguage.value, p => {
         captionStatus.textContent = p.message ?? `${p.stage}…`;
@@ -697,6 +720,7 @@ const stylesData = styles.map(s => s.data);
       setBar(100);
       captions = lines;
       renderCaptionsList();
+      trackStep('transcribe_done', { lines: lines.length, lang: ctlLanguage.value, device: getActiveDevice() || 'unknown' });
       captionStatus.textContent = `✓ ${lines.length} caption lines generated`;
       burnBtn.disabled = false;
       const _bd = document.getElementById('burn-discord-btn') as HTMLButtonElement | null;
@@ -707,6 +731,7 @@ const stylesData = styles.map(s => s.data);
       setTimeout(() => captionProgress.classList.add('hidden'), 1500);
     } catch (e: any) {
       console.error('[BurnSub] Auto-caption error:', e);
+      trackStep('transcribe_failed', { error: String(e?.message || 'unknown').slice(0, 80), device: getActiveDevice() || 'unknown' });
       alert('Auto-caption failed: ' + (e?.message || 'unknown error — check console'));
       captionStatus.textContent = '❌ Failed — see console for details';
       captionProgress.classList.add('hidden');
@@ -723,6 +748,42 @@ const stylesData = styles.map(s => s.data);
     burnBtn.disabled = captions.length === 0;
     const burnHint = document.getElementById('burn-hint');
     if (burnHint && !burnBtn.disabled) burnHint.textContent = 'Ready to burn — click above.';
+  });
+
+  // ── Import existing subtitles (skips Whisper entirely) ──────────
+  const importSubsBtn = document.getElementById('import-subs-btn') as HTMLButtonElement | null;
+  const subsFileInput = document.getElementById('subs-file-input') as HTMLInputElement | null;
+  importSubsBtn?.addEventListener('click', () => subsFileInput?.click());
+  subsFileInput?.addEventListener('change', async () => {
+    const file = subsFileInput.files?.[0];
+    if (!file) return;
+    subsFileInput.value = ''; // allow re-picking the same file
+    try {
+      const result = await importSubtitleFile(file);
+      if (captions.length > 0 && !confirm(`Replace the ${captions.length} caption line(s) currently loaded with ${result.captions.length} from ${file.name}?`)) {
+        return;
+      }
+      captions = result.captions;
+      renderCaptionsList();
+      syncBurnButtonsState();
+      const burnHint = document.getElementById('burn-hint');
+      if (burnHint) burnHint.textContent = 'Ready to burn — click above.';
+      const last = captions[captions.length - 1];
+      if (loadedVideo && last && last.end > loadedVideo.durationSec + 1) {
+        result.warnings.push(`Subtitles run to ${fmtTime(last.end)} but the video is ${fmtTime(loadedVideo.durationSec)} long — later lines won't appear.`);
+      }
+      captionStatus.textContent = `✓ ${captions.length} lines from ${result.format.toUpperCase()}`;
+      trackStep('subtitles_imported', { format: result.format, lines: captions.length });
+      if (result.warnings.length) {
+        console.warn('[BurnSub] Subtitle import warnings:', result.warnings);
+        alert(`Imported ${captions.length} caption lines.\n\nNote:\n• ${result.warnings.join('\n• ')}`);
+      }
+      drawPreview(hiddenVideo.currentTime);
+    } catch (e: any) {
+      console.error('[BurnSub] Subtitle import failed:', e);
+      trackStep('subtitles_import_failed', { error: String(e?.message || 'unknown').slice(0, 80) });
+      alert('Could not import subtitles: ' + (e?.message || 'unknown error'));
+    }
   });
 
   exportSrtBtn.addEventListener('click', () => {
@@ -892,6 +953,7 @@ const stylesData = styles.map(s => s.data);
   // ── Burn ────────────────────────────────────────────────────────
   burnBtn.addEventListener('click', async () => {
     if (!loadedVideo || captions.length === 0) return;
+    trackStep('burn_clicked', { sec: Math.round(loadedVideo.durationSec), lines: captions.length, preset: style.preset || 'custom' });
     burnBtn.disabled = true;
     burnProgress.classList.remove('hidden');
     burnStage.textContent = 'Preparing…';
@@ -916,7 +978,8 @@ const stylesData = styles.map(s => s.data);
       const baseName = (loadedVideo.file.name || 'video').replace(/\.[^.]+$/, '');
       const filename = `${baseName}-burned.${result.extension}`;
       downloadBlob(result.blob, filename);
-      trackBurn(style, loadedVideo.durationSec);
+      trackBurn(style, loadedVideo.durationSec, { encodePath: fast ? 'fast' : 'realtime', preset: style.preset });
+      trackStep('burn_done', { fast, ext: result.extension, mb: Math.round(result.blob.size / 1024 / 1024) });
       burnStage.textContent = `✓ Done — ${result.extension.toUpperCase()}`;
       burnEta.textContent = `Saved as ${filename} (${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`;
       console.log(`[BurnSub] Burn complete: ${filename} (${result.mimeType}, ${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`);
@@ -930,6 +993,7 @@ const stylesData = styles.map(s => s.data);
       }
     } catch (e: any) {
       console.error('[BurnSub] Burn error:', e);
+      trackStep('burn_failed', { error: String(e?.message || 'unknown').slice(0, 80) });
       alert('Burn failed: ' + (e?.message || 'unknown — check console'));
       burnStage.textContent = '❌ Failed';
       burnEta.textContent = e?.message || '';
@@ -1060,7 +1124,7 @@ const stylesData = styles.map(s => s.data);
       const data = await r.json();
       if (!r.ok) throw new Error(data?.error || 'Submission failed');
       showcaseModalEl?.classList.add('hidden');
-      alert(`✓ Added to showcase! It will appear at /showcase shortly.`);
+      alert('✓ Submitted — it appears on /showcase once reviewed. Thanks!');
     } catch (e: any) {
       alert('Could not submit: ' + (e?.message || 'unknown'));
     } finally {

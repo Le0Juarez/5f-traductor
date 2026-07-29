@@ -1,9 +1,16 @@
-// Anonymous, fire-and-forget telemetry for the /trends page aggregation.
-// No user identifier, no video content, no captions. Only style metadata.
+// Anonymous, fire-and-forget telemetry.
+//
+// Two separate things live here:
+//   trackBurn — one row per completed burn, feeds /trends and the public counter.
+//   trackStep — funnel steps, so we can see WHERE people drop off instead of only
+//               that they did. Between landing and burning we were previously blind.
+//
+// No user identifier, no video content, no caption text. The session id is a random
+// value in sessionStorage: it dies with the tab and cannot link two visits.
 
 import type { SubtitleStyle } from '../styleSerializer';
 
-export function trackBurn(style: SubtitleStyle, durationSec: number): void {
+export function trackBurn(style: SubtitleStyle, durationSec: number, extra?: { encodePath?: 'fast' | 'realtime'; preset?: string }): void {
   try {
     fetch('/api/stats', {
       method: 'POST',
@@ -12,8 +19,59 @@ export function trackBurn(style: SubtitleStyle, durationSec: number): void {
         font: style.font,
         color: style.color,
         animation: style.animation || 'none',
-        duration_seconds: Math.round(durationSec)
+        duration_seconds: Math.round(durationSec),
+        encode_path: extra?.encodePath || '',
+        preset: extra?.preset || style.preset || ''
       }),
+      keepalive: true
+    }).catch(() => {});
+  } catch { /* ignore */ }
+}
+
+const SESSION_KEY = 'burnsub_sid';
+
+function sessionId(): string {
+  try {
+    let sid = sessionStorage.getItem(SESSION_KEY);
+    if (!sid) {
+      sid = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
+      sessionStorage.setItem(SESSION_KEY, sid);
+    }
+    return sid;
+  } catch {
+    return 'nostorage';
+  }
+}
+
+// Each step is reported at most once per tab. The funnel question is "how many
+// sessions reached this step", not "how many times did someone click".
+const seen = new Set<string>();
+
+export type FunnelStep =
+  | 'page_view'
+  | 'file_selected'
+  | 'sample_clicked'
+  | 'video_loaded'
+  | 'video_load_failed'
+  | 'subtitles_imported'
+  | 'subtitles_import_failed'
+  | 'caption_clicked'
+  | 'model_download_start'
+  | 'model_download_done'
+  | 'transcribe_done'
+  | 'transcribe_failed'
+  | 'burn_clicked'
+  | 'burn_done'
+  | 'burn_failed';
+
+export function trackStep(step: FunnelStep, meta?: Record<string, unknown>): void {
+  try {
+    if (seen.has(step)) return;
+    seen.add(step);
+    fetch('/api/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step, session: sessionId(), meta: meta ?? {} }),
       keepalive: true
     }).catch(() => {});
   } catch { /* ignore */ }

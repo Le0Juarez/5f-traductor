@@ -2,6 +2,8 @@
 // POST  → submit a style + sample text + optional handle.  Returns { id }.
 // GET   → list approved entries (most recent 60).
 
+import { sameOrigin, clientKey, withinRateLimit } from '../_lib/guard';
+
 interface Env {
   DB: D1Database;
 }
@@ -19,6 +21,19 @@ function sanitize(s: any, maxLen: number): string {
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   try {
+    // A handle plus 80 characters of free text landing straight on a public page was
+    // a one-liner to abuse. Same-origin + a per-IP cap, and entries now wait for review.
+    if (!sameOrigin(request)) {
+      return new Response(JSON.stringify({ error: 'forbidden' }), {
+        status: 403, headers: { 'Content-Type': 'application/json' }
+      });
+    }
+    if (!(await withinRateLimit(env, await clientKey(request), 'showcase', 5))) {
+      return new Response(JSON.stringify({ error: 'too many submissions — try again later' }), {
+        status: 429, headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     const body = await request.json() as {
       style_payload?: string;
       handle?: string;
@@ -39,13 +54,14 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const color = sanitize(body.color, 16);
 
     const id = generateId();
-    // v0.1: auto-approve (no clip uploads, just style metadata — abuse surface tiny)
+    // approved = 0: submissions are held for review rather than published instantly.
+    // Approve with: wrangler d1 execute burnsub-db --remote --command "UPDATE showcase SET approved=1 WHERE id='…'"
     await env.DB.prepare(
-      'INSERT INTO showcase (id, style_id, clip_url, creator, caption_sample, approved) VALUES (?, ?, ?, ?, ?, 1)'
+      'INSERT INTO showcase (id, style_id, clip_url, creator, caption_sample, approved) VALUES (?, ?, ?, ?, ?, 0)'
     ).bind(id, stylePayload, null, handle || null, sampleText).run();
 
-    return new Response(JSON.stringify({ id, url: `/showcase/${id}` }), {
-      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
+    return new Response(JSON.stringify({ id, url: `/showcase/${id}`, pending: true }), {
+      headers: { 'Content-Type': 'application/json' }
     });
   } catch (err: any) {
     return new Response(JSON.stringify({ error: 'server error' }), {
