@@ -24,13 +24,13 @@ const keywords = 'burnsub chrome extension, video subtitle extension, right-clic
     <div class="grid md:grid-cols-3 gap-4 mb-12">
       <div class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-5 text-center">
         <div class="text-3xl mb-2">🖱️</div>
-        <h3 class="text-white font-semibold mb-1">Right-click any video</h3>
-        <p class="text-slate-400 text-sm">Works on YouTube, Vimeo, Twitter, your own pages — anywhere there's an HTML5 video element.</p>
+        <h3 class="text-white font-semibold mb-1">Right-click a video</h3>
+        <p class="text-slate-400 text-sm">Adds a menu item to any HTML5 video. Direct video files load straight into the editor when the host allows it.</p>
       </div>
       <div class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-5 text-center">
         <div class="text-3xl mb-2">⚡</div>
-        <h3 class="text-white font-semibold mb-1">Instant editor</h3>
-        <p class="text-slate-400 text-sm">Opens BurnSub in a new tab, ready to caption. Drop your local file or use the source URL.</p>
+        <h3 class="text-white font-semibold mb-1">Shortcut to the editor</h3>
+        <p class="text-slate-400 text-sm">Opens BurnSub in a new tab, ready to caption — with the video already loading, or an empty drop zone.</p>
       </div>
       <div class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-5 text-center">
         <div class="text-3xl mb-2">🔒</div>
@@ -49,8 +49,8 @@ const keywords = 'burnsub chrome extension, video subtitle extension, right-clic
         <li>Click <strong>Load unpacked</strong> → select the <code class="text-orange-300 bg-slate-800 px-1.5 py-0.5 rounded">extension/</code> folder</li>
         <li>The 🔥 BurnSub icon appears in your toolbar — done</li>
       </ol>
-      <div class="mt-5 px-4 py-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 text-sm">
-        <strong>Web Store listing coming soon.</strong> Awaiting Chrome Web Store review (~$5 dev-account fee + 1–3 day review). Once approved, you'll be able to install with one click.
+      <div class="mt-5 px-4 py-3 rounded-lg bg-slate-500/10 border border-slate-500/20 text-slate-300 text-sm">
+        <strong>Not on the Chrome Web Store yet.</strong> Developer mode is the only way to install it today. The zip above is the whole extension — three files and four icons.
       </div>
     </div>
 
@@ -79,6 +79,23 @@ const keywords = 'burnsub chrome extension, video subtitle extension, right-clic
         <li>Inject scripts into any page</li>
         <li>Send any data anywhere — it just opens a BurnSub URL with a query param</li>
       </ul>
+      <p>
+        It requests exactly one permission: <code>contextMenus</code>. No host access, no
+        <code>activeTab</code> — it never needs to look at the page you are on.
+      </p>
+
+      <h2>Where it can't help</h2>
+      <p>
+        Streaming players on YouTube, Vimeo, X and most large video sites feed the browser
+        through Media Source Extensions, so the video element's source is a
+        <code>blob:</code> URL that only exists inside that page. No extension can hand that
+        to another site — it is not a limitation we can engineer around. The same applies when
+        a host blocks cross-origin reads of its files.
+      </p>
+      <p>
+        In those cases BurnSub says so instead of failing silently, and you can save the video
+        and drop it in. Direct video files, self-hosted clips and your own pages generally work.
+      </p>
     </div>
 
     <div class="text-center mt-12">

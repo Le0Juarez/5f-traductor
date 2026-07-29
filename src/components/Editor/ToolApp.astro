@@ -466,6 +466,50 @@ const stylesData = styles.map(s => s.data);
     if (f) handleFile(f);
   });
 
+  // ── Extension handoff (?from=<video url>) ───────────────────────
+  // The browser extension opens burnsub.com/?ext=1&from=<srcUrl>. Whether that URL is
+  // usable depends entirely on the source page:
+  //   • a direct file (…/clip.mp4) works when the host allows cross-origin reads
+  //   • MSE players (YouTube, Vimeo, X, most streaming sites) hand out a blob: URL that
+  //     is scoped to their own document and is meaningless here — no workaround exists
+  // Rather than failing silently, say which case the user is in.
+  async function loadFromUrl(rawUrl: string) {
+    let name = 'video.mp4';
+    try {
+      const u = new URL(rawUrl);
+      name = decodeURIComponent(u.pathname.split('/').pop() || 'video.mp4');
+      if (!/\.[a-z0-9]{2,4}$/i.test(name)) name = 'video.mp4';
+    } catch { /* keep default */ }
+
+    if (/^blob:|^data:/i.test(rawUrl)) {
+      showStatus('That player streams protected video — save the file first, then drop it here.');
+      trackStep('video_load_failed', { reason: 'blob_url' });
+      setTimeout(hideStatus, 6000);
+      return;
+    }
+
+    showStatus('Fetching video from the page…');
+    try {
+      const resp = await fetch(rawUrl, { mode: 'cors', credentials: 'omit' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const blob = await resp.blob();
+      if (!blob.size) throw new Error('empty response');
+      hideStatus();
+      await handleFile(new File([blob], name, { type: blob.type || 'video/mp4' }));
+    } catch (e: any) {
+      // Almost always CORS: the site does not permit another origin to read the file.
+      console.warn('[BurnSub] Extension handoff fetch failed:', e);
+      trackStep('video_load_failed', { reason: 'cors_or_fetch', error: String(e?.message || '').slice(0, 60) });
+      showStatus("That site doesn't allow direct access to its video. Save it, then drop it here.");
+      setTimeout(hideStatus, 6000);
+    }
+  }
+
+  // Extension traffic is identifiable in the funnel through the two failure reasons
+  // below; page_view has already fired by now and is deduped per tab.
+  const urlFrom = urlParams.get('from');
+  if (urlFrom) loadFromUrl(urlFrom);
+
   // Sample video: bundled 8s clip + ready-made captions, so visitors can
   // experience the full flow (style, preview, burn) without their own file.
   const trySampleBtn = document.getElementById('try-sample') as HTMLButtonElement | null;

@@ -3,15 +3,11 @@
   "name": "BurnSub — Burn subtitles into video",
   "short_name": "BurnSub",
   "version": "0.1.0",
-  "description": "Right-click any video on the web → open it in BurnSub to auto-caption and burn subtitles. 100% browser-based, no upload, no watermark.",
+  "description": "Right-click a video to open it in BurnSub and burn captions in. Browser-based, no upload, no watermark, free.",
   "author": "Atilla Kürük",
   "homepage_url": "https://burnsub.com",
   "permissions": [
-    "contextMenus",
-    "activeTab"
-  ],
-  "host_permissions": [
-    "<all_urls>"
+    "contextMenus"
   ],
   "background": {
     "service_worker": "background.js",
