@@ -27,3 +27,6 @@ Thumbs.db
 
 # Wrangler
 .wrangler/
+
+# Interne Arbeitsunterlage, gehoert nicht ins oeffentliche Repo
+LISTING-PLAYBOOK.md
