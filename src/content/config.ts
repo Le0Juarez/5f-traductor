@@ -30,7 +30,8 @@ const styles = defineCollection({
       position: z.enum(['top', 'center', 'bottom']),
       offsetY: z.number(),
       align: z.enum(['left', 'center', 'right']),
-      animation: z.enum(['none', 'fade', 'pop', 'bounce', 'typewriter', 'wipe']).optional().default('fade'),
+      animation: z.enum(['none', 'fade', 'pop', 'bounce', 'typewriter', 'wipe', 'karaoke']).optional().default('fade'),
+      highlightColor: z.string().optional(),
       shadow: z.enum(['soft', 'hard', 'none']).optional().default('soft'),
       uppercase: z.boolean().optional().default(false),
       maxLineChars: z.number().optional().default(32)
@@ -42,6 +43,9 @@ const blog = defineCollection({
   type: 'content',
   schema: z.object({
     title: z.string(),
+    /** Shorter title for the <title> tag — the display title plus the auto " — BurnSub"
+     *  suffix truncates in SERPs for the longer posts. */
+    seoTitle: z.string().optional(),
     description: z.string(),
     pubDate: z.date(),
     updatedDate: z.date().optional(),

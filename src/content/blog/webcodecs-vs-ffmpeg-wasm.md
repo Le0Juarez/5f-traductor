@@ -1,5 +1,6 @@
 ---
 title: "WebCodecs vs ffmpeg.wasm: how browser-local video encoding actually works"
+seoTitle: 'WebCodecs vs ffmpeg.wasm — browser video encoding'
 description: "A technical breakdown of the two ways to process video in the browser — what each does, where each fails, and how a narrow-scope tool like BurnSub uses WebCodecs to avoid the upload step entirely."
 pubDate: 2026-05-19
 author: "Atilla Kürük"

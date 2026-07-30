@@ -1,5 +1,6 @@
 ---
 title: "Why BurnSub exists: building a subtitle tool that never uploads your video"
+seoTitle: 'Why BurnSub never uploads your video'
 description: "The crowded subtitle-tool market has one thing in common — every option uploads your video to a server. Here is the case for the opposite approach, and how the modern browser makes it possible."
 pubDate: 2026-05-19
 author: "Atilla Kürük"

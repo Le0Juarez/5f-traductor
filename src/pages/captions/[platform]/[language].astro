@@ -24,7 +24,9 @@ const recommended = (platform as any).recommendedStyles
   .map((slug: string) => allStyles.find((s: any) => s.data.slug === slug))
   .filter(Boolean);
 
-const title = `Add ${language.name} subtitles to ${platform.name} videos — free, no upload`;
+// Longest combination ("Add Vietnamese subtitles to Instagram Reels — free") is 50 chars,
+// so with the automatic " — BurnSub" suffix every cell stays at or under 60.
+const title = `Add ${language.name} subtitles to ${platform.name} — free`;
 const description = `Auto-generate ${language.name} captions and burn them into ${platform.name} videos (${platform.aspect}). 100% browser-based with Whisper. No upload, no watermark, no signup.`;
 const keywords = [
   `add ${language.name.toLowerCase()} subtitles to ${platform.name.toLowerCase()}`,

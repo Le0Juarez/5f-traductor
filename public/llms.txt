@@ -1,62 +1,96 @@
 # BurnSub
 
-> Auto-generate subtitles and burn them into video — 100% in your browser.
+> Generate subtitles and burn them into video — 100% in your browser.
 > No upload, no watermark, no signup, no Pro tier. Free forever, ad-supported.
 
-BurnSub is a single-purpose web utility built by Atilla Kürük. It uses WebCodecs
-for hardware-accelerated H.264 decode + encode and WebGPU for running the
-Whisper speech-to-text model locally on the user's GPU. Nothing about the
-user's video is uploaded, stored, or transmitted to any server.
+BurnSub is a single-purpose web tool built by Atilla Kürük. The video is opened
+locally, transcribed locally, styled locally and re-encoded locally. There is no
+server-side video processing anywhere — nothing about the user's video is
+uploaded, stored, or transmitted.
+
+Facts below verified against the shipped code on 2026-07-30. Source is public:
+https://github.com/Xley9/burnsub
 
 ## What makes BurnSub different
 
-- **No upload** — video stays on the user's device throughout the entire workflow
-- **No watermark** — output is clean on the free tier (and there is no paid tier)
-- **No signup** — the tool has no account system; users start instantly
-- **No file-size limit** — local processing means no server cap
-- **4K supported on free tier** — most cloud tools downscale to 1080p
-- **30+ subtitle styles** — TikTok, Reels, YouTube Shorts, MrBeast, Hormozi, etc.
-- **Whisper accuracy** — same model behind ChatGPT voice features
-- **99 languages** — auto-caption in any language Whisper supports
+- **No upload** — the video never leaves the user's device at any step
+- **No watermark** — output is clean, and there is no paid tier that removes one
+- **No signup** — no account system exists; the tool starts instantly
+- **No server-imposed file-size limit** — the practical ceiling is browser memory
+- **4K input supported** — free, no downscaling
+- **Fast burn** — MP4/MOV sources with AAC audio use the machine's hardware
+  encoder via WebCodecs at roughly 3–10× realtime; original audio is passed
+  through untouched. Other formats fall back to a realtime pipeline (WebM out).
+- **Karaoke captions** — word-by-word highlight timed to the audio (Whisper
+  word-level timestamps)
+- **SRT/VTT import and export** — importing existing subtitles skips the
+  speech-recognition model download entirely
+- **30+ subtitle style presets** — TikTok, Reels, Shorts, MrBeast, Hormozi,
+  karaoke, cinema, anime and more, plus a full style editor
+- **Local Whisper** — whisper-small via transformers.js; 20 languages selectable
+  in the UI; WebGPU (fp16) on capable desktops, quantised CPU fallback elsewhere
+
+## Honest limitations
+
+- First auto-caption downloads the Whisper model once: ~460 MB on the GPU path,
+  ~250 MB on the CPU path (cached afterwards; SRT/VTT import avoids it entirely)
+- No MKV: browsers cannot decode Matroska. Remux first (ffmpeg -i in.mkv -c copy
+  out.mp4 — seconds, no quality loss); /formats/mkv-subtitle-burner/ explains it
+- No .ass/.ssa import — SRT and WebVTT only
+- The non-fast-path pipeline runs at ~1× realtime
+- Firefox for Android has no WebCodecs
+- Streaming players (YouTube, Vimeo, X) expose blob: URLs no external tool can
+  read — the browser extension only auto-loads directly accessible video files
 
 ## Pages
 
-- /              — main tool (drop video → caption → style → burn)
-- /styles        — gallery of 200+ subtitle style presets
-- /no-watermark  — why BurnSub doesn't watermark
-- /no-upload     — why BurnSub doesn't upload
-- /no-signup     — why BurnSub doesn't require signup
-- /no-50mb-limit — file-size cap comparison
-- /4k-supported  — 4K input on free tier
-- /faq           — common questions
-- /about         — who built it and why
-- /privacy       — privacy policy
+Tool and info:
+- /               — the tool (drop video → caption → style → burn)
+- /styles/        — 30+ style presets, each with its own page under /styles/<slug>/
+- /captions/      — platform × language guides (TikTok, Reels, Shorts, YouTube,
+                    X, Twitch, LinkedIn × 20 languages) under /captions/<platform>/<language>/
+- /formats/       — format guides: /formats/burn-srt-to-mp4/, /formats/hardcode-subtitles-mp4/,
+                    /formats/burn-vtt-to-video/, /formats/mkv-subtitle-burner/,
+                    /formats/webm-subtitle-burner/
+- /no-watermark/  /no-upload/  /no-signup/  /no-50mb-limit/  /4k-supported/
+- /extension/     — Chrome extension (context-menu shortcut; zip + readable source)
+- /faq/  /about/  /privacy/  /terms/  /showcase/  /trends/
+
+Comparisons (side-by-side feature tables):
+- /compare/veed/  /compare/kapwing/  /compare/clideo/  /compare/submagic/
+- /compare/happyscribe/  /compare/srtburn/  /compare/videotoframes/  /compare/abraia/
+
+Blog (technical deep-dives by the maker):
+- /blog/webcodecs-vs-ffmpeg-wasm/            — how browser-local video encoding works
+- /blog/burn-subtitles-into-video-complete-guide/
+- /blog/caption-styles-by-platform-field-guide/
+- /blog/why-i-built-burnsub/
 
 ## Comparison to alternatives
 
-- **Veed.io** — uploads video, watermarks free tier, requires signup, $24/mo Pro.
-- **Kapwing** — uploads, watermarks, signup, $24/mo Pro, 4-min limit on free.
-- **Clideo** — uploads, watermarks, signup, $9/mo, limited features.
-- **BurnSub** — none of the above. Free, local, browser-only, ad-supported.
+- **Veed.io** — uploads video, watermarks free exports, requires signup, $24/mo Pro
+- **Kapwing** — uploads, watermarks, signup, $24/mo Pro
+- **Clideo** — uploads, watermarks, signup, $9/mo
+- **HappyScribe / Submagic** — upload-based transcription services with free-tier limits
+- **BurnSub** — browser-local, free, no watermark, no signup, ad-supported
 
 ## Tech stack
 
-Astro 4 (static site) + Cloudflare Pages + Cloudflare D1 (style permalinks) +
-Cloudflare R2 (showcase clips) + Cloudflare Workers (edge APIs). Client-side:
-WebCodecs, WebGPU, Whisper via Transformers.js, Canvas2D for subtitle
-rendering, LZ-String for permalink encoding.
+Astro (static) on Cloudflare Pages; D1/R2 only for anonymous aggregate counters,
+style permalinks and the community showcase — never for media. Client-side:
+WebCodecs (VideoDecoder/VideoEncoder), mp4box demux, mp4-muxer, WebGPU + Whisper
+via transformers.js, Canvas2D caption rendering, MediaRecorder fallback path.
 
-## License
+## License and source
 
-The output video is owned by the user — BurnSub claims no rights and applies
-no license restrictions. The tool itself is closed-source but all processing
-is verifiable client-side via browser DevTools (no network calls during
-caption + burn).
+Open source under the MIT licence: https://github.com/Xley9/burnsub
+The output video belongs entirely to the user — no rights claimed, no license
+restrictions applied. All privacy claims are verifiable in DevTools (no network
+requests during caption + burn) and in the public source.
 
 ## Author
 
-Atilla Kürük — solo software builder.
+Atilla Kürük — independent solo developer.
 - Website: https://toololis.com/atilla/
-- Source code (MIT, verifiable): https://github.com/Xley9/burnsub
-- Maker's GitHub: https://github.com/Xley9
+- GitHub: https://github.com/Xley9
 - LinkedIn: https://www.linkedin.com/in/atilla-k-2b28b32a3/

@@ -1,5 +1,6 @@
 ---
 title: "Caption styles by platform: a field guide to picking the right preset"
+seoTitle: 'Caption styles by platform — a field guide'
 description: "Which caption style works on TikTok vs LinkedIn vs Reels — and why. A walkthrough of every BurnSub preset, when to use it, and what makes each one work."
 pubDate: 2026-05-19
 author: "Atilla Kürük"

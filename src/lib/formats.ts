@@ -26,7 +26,7 @@ export interface Format {
 export const FORMATS: Format[] = [
   {
     slug: 'burn-srt-to-mp4',
-    title: 'Burn SRT subtitles into MP4 — free, in your browser',
+    title: 'Burn SRT subtitles into MP4 — free, in-browser',
     description: 'Hardcode an SRT subtitle file into your MP4 video. 100% browser-based — no upload, no watermark, no signup. Free forever.',
     input: 'SRT',
     output: 'MP4',
@@ -43,7 +43,7 @@ export const FORMATS: Format[] = [
     steps: [
       { name: 'Open BurnSub', text: 'Visit burnsub.com — no signup, no install, no app store.' },
       { name: 'Drop your MP4', text: 'Drag the MP4 onto the dropzone. Files up to 4K are supported with no size cap because everything stays on your device.' },
-      { name: 'Import your SRT', text: 'Click "Import subtitles" and select your .srt file. BurnSub parses the timecodes and shows them on the timeline.' },
+      { name: 'Import your SRT', text: 'Click "Import SRT/VTT" and select your .srt file. BurnSub parses the timecodes and shows them on the timeline.' },
       { name: 'Pick a caption style', text: 'Choose one of 30+ named presets (TikTok, MrBeast-Yellow, Hormozi-Bold, cinema-letterbox, anime, etc.) or customize fonts, colors, and animations.' },
       { name: 'Burn and download', text: 'Click "Burn + Download". WebCodecs encodes the new MP4 with hardcoded subtitles locally on your GPU. Save the file — no upload happened.' }
     ],
@@ -57,7 +57,7 @@ export const FORMATS: Format[] = [
   },
   {
     slug: 'hardcode-subtitles-mp4',
-    title: 'Hardcode subtitles into MP4 video — no upload, no watermark',
+    title: 'Hardcode subtitles into MP4 — no upload, free',
     description: 'Permanently bake subtitles into your MP4 video. Runs 100% in your browser with WebCodecs. No upload, no signup, no watermark. Free.',
     input: 'SRT / VTT / auto-generated',
     output: 'MP4',
@@ -88,7 +88,7 @@ export const FORMATS: Format[] = [
   },
   {
     slug: 'burn-vtt-to-video',
-    title: 'Burn VTT subtitles into video — browser-based, free',
+    title: 'Burn VTT subtitles into video — free, in-browser',
     description: 'Hardcode a WebVTT subtitle file into your video. Works with MP4, WebM, MOV. 100% in your browser with no upload, no watermark, no signup.',
     input: 'VTT (WebVTT)',
     output: 'MP4 / WebM / MOV',
@@ -104,8 +104,8 @@ export const FORMATS: Format[] = [
     techNote: 'Preserves VTT positioning cues · Works with MP4, WebM, MOV inputs · 100% local browser processing',
     steps: [
       { name: 'Open BurnSub in your browser', text: 'Go to burnsub.com — no installer, no app, no signup.' },
-      { name: 'Drop your video', text: 'BurnSub accepts MP4, WebM, MOV, and MKV input — all up to 4K. The file stays on your device.' },
-      { name: 'Import your .vtt file', text: 'Click "Import subtitles" and choose your VTT. BurnSub parses the cues including any positioning hints.' },
+      { name: 'Drop your video', text: 'BurnSub accepts MP4, MOV and WebM input (MKV: remux to MP4 first) — all up to 4K. The file stays on your device.' },
+      { name: 'Import your .vtt file', text: 'Click "Import SRT/VTT" and choose your VTT. BurnSub parses the cues including any positioning hints.' },
       { name: 'Choose a style', text: 'Pick a preset (30+ available) or tune fonts, colors, weights, outline, and animations. Live preview updates instantly.' },
       { name: 'Burn and download', text: 'Click "Burn + Download". The output video has the VTT captions baked in as pixels — visible on every device, every platform.' }
     ],
@@ -119,37 +119,37 @@ export const FORMATS: Format[] = [
   },
   {
     slug: 'mkv-subtitle-burner',
-    title: 'Burn subtitles into MKV — and export to MP4 in your browser',
-    description: 'Burn captions into an MKV video and export to MP4. Local browser processing with no upload, no watermark, no signup. Free forever.',
-    input: 'MKV (with or without embedded subs)',
+    title: 'MKV subtitles — remux to MP4, then burn them in',
+    description: 'Browsers cannot decode MKV — but a one-line remux converts it to MP4 in seconds without re-encoding. Then burn your subtitles in, free, in your browser.',
+    input: 'MKV → MP4 (one-line remux), plus SRT/VTT',
     output: 'MP4',
     keywords: [
       'mkv subtitle burner',
       'mkv to mp4 hardcode subtitles',
-      'burn subtitles mkv online',
-      'mkv hardcode subtitles browser',
-      'mkv subtitle merge free'
+      'burn subtitles mkv',
+      'mkv subtitles browser',
+      'mkv remux mp4 subtitles'
     ],
-    intro: 'MKV files often ship with multiple subtitle tracks already embedded — perfect for archival but a problem for social-media upload, since most platforms strip or ignore MKV subtitle tracks. BurnSub extracts subtitles from your MKV (or accepts an external SRT/VTT) and hardcodes them into a new MP4 file, ready for TikTok, Reels, YouTube, or any modern player.',
-    techNote: 'Container conversion MKV → MP4 · WebCodecs H.264 · subtitle track extraction supported · 100% browser-local',
+    intro: 'Honest answer first: no browser can decode MKV, so no browser tool — BurnSub included — can burn subtitles into one directly. What actually works, and takes about ten seconds, is remuxing: copying the video and audio streams unchanged into an MP4 container. No re-encode, no quality loss, no upload. After that, BurnSub handles everything locally: generate captions with Whisper or import the SRT/VTT you already have, style them, and burn them in.',
+    techNote: 'Remux is a stream copy, not a re-encode — a 2 GB MKV converts in seconds · burning then runs 100% browser-local',
     steps: [
-      { name: 'Drop your MKV file', text: 'Open burnsub.com and drop the MKV. BurnSub parses the container and lists all available subtitle tracks.' },
-      { name: 'Pick the subtitle track', text: 'Choose which embedded track to burn (e.g., English forced, Japanese full, Spanish), or import an external SRT/VTT file.' },
+      { name: 'Remux the MKV to MP4', text: 'One line with the free ffmpeg tool: ffmpeg -i input.mkv -c copy output.mp4 — it copies the streams without re-encoding, so it finishes in seconds and loses no quality. (If the MKV has an embedded subtitle track you want, export it too: ffmpeg -i input.mkv -map 0:s:0 subs.srt)' },
+      { name: 'Drop the MP4 into BurnSub', text: 'Open burnsub.com and drop the new MP4. It stays on your device.' },
+      { name: 'Add your captions', text: 'Click "Import SRT/VTT" to load the exported track or any subtitle file — or let Whisper auto-generate captions locally.' },
       { name: 'Style the captions', text: 'Apply a preset (anime-katakana-vibe, cinema-letterbox, gaming-neon, etc.) or customize manually.' },
-      { name: 'Burn and convert to MP4', text: 'BurnSub renders captions into the frames and packages everything into a new MP4 — playable everywhere.' },
-      { name: 'Download the MP4', text: 'Save the result locally. Original MKV is untouched. No upload happened.' }
+      { name: 'Burn and download', text: 'Captions are rendered into the frames and the MP4 downloads directly. Your original MKV is untouched, and nothing was uploaded at any step.' }
     ],
     faq: [
-      { q: 'Why convert MKV to MP4 with burned subtitles?', a: 'MKV is great for desktop playback but most social platforms reject it or strip the subtitle tracks. Burning subtitles into an MP4 makes the captions visible everywhere, no MKV support needed.' },
-      { q: 'Can BurnSub read embedded subtitle tracks from MKV?', a: 'Yes — text-based subtitle tracks (SubRip, ASS, SSA) are parsed and made selectable. Image-based tracks (PGS, VobSub) are not directly supported; export them as SRT first using a tool like SubtitleEdit.' },
-      { q: 'Does it support multiple audio tracks?', a: 'BurnSub keeps the first audio track by default. Multi-audio export is on the roadmap.' },
-      { q: 'Will my MKV with HEVC/H.265 work?', a: 'Yes for browsers that support HEVC decoding (Safari, recent Edge/Chrome with hardware support). Output is H.264 MP4 for maximum compatibility.' },
-      { q: 'Is the MKV uploaded to your server?', a: 'No. Everything is local-browser. BurnSub has no servers that touch your media.' }
+      { q: 'Why can\'t browsers open MKV files?', a: 'Matroska (MKV) is a container format that browser <video> elements do not demux. The codecs inside (H.264, AAC…) are usually supported — which is exactly why a remux to MP4 works without re-encoding.' },
+      { q: 'Does remuxing lose quality?', a: 'No. A remux (-c copy) copies the compressed video and audio streams bit-for-bit into a new container. Nothing is decoded or re-encoded.' },
+      { q: 'Can BurnSub read subtitle tracks embedded in the MKV?', a: 'Not directly — there is no Matroska parser in the browser. Export the track with ffmpeg (-map 0:s:0 subs.srt) or a tool like SubtitleEdit, then use Import SRT/VTT. Image-based tracks (PGS, VobSub) need OCR first.' },
+      { q: 'What if I drop an MKV into BurnSub anyway?', a: 'You get a clear message with the exact remux command instead of a cryptic codec error.' },
+      { q: 'Is anything uploaded?', a: 'No. The remux happens on your machine with ffmpeg, and BurnSub processes the MP4 entirely in your browser.' }
     ]
   },
   {
     slug: 'webm-subtitle-burner',
-    title: 'Burn subtitles into WebM video — browser-based, free',
+    title: 'Burn subtitles into WebM — free, in-browser',
     description: 'Hardcode subtitles into a WebM video locally in your browser. No upload, no watermark, no signup. Works with VP9 and AV1 encoded WebM.',
     input: 'SRT / VTT',
     output: 'WebM / MP4',

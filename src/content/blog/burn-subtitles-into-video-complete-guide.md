@@ -1,5 +1,6 @@
 ---
 title: "Burn subtitles into video: the 2026 reference guide"
+seoTitle: 'Burn subtitles into video — the 2026 guide'
 description: "Everything you need to decide how to add permanent captions to your video — formats, methods, quality, platform requirements. Vendor-neutral, fact-checked, no tool ads."
 pubDate: 2026-05-19
 author: "Atilla Kürük"

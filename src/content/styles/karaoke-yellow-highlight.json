@@ -15,7 +15,8 @@
     "size": 0.065,
     "tracking": -0.01,
     "leading": 1.15,
-    "color": "#FFE500",
+    "color": "#FFFFFF",
+    "highlightColor": "#FFE500",
     "stroke": "#000000",
     "strokeWidth": 0.07,
     "bg": "",
@@ -23,7 +24,7 @@
     "position": "center",
     "offsetY": 0.05,
     "align": "center",
-    "animation": "wipe",
+    "animation": "karaoke",
     "shadow": "hard",
     "uppercase": true,
     "maxLineChars": 22
