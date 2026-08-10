@@ -21,8 +21,9 @@ https://github.com/Xley9/burnsub
 - **Fast burn** — MP4/MOV sources with AAC audio use the machine's hardware
   encoder via WebCodecs at roughly 3–10× realtime; original audio is passed
   through untouched. Other formats fall back to a realtime pipeline (WebM out).
-- **Karaoke captions** — word-by-word highlight timed to the audio (Whisper
-  word-level timestamps)
+- **Karaoke captions** — word-by-word highlight. Each word's share of its caption
+  is derived from word length, so the highlight tracks the caption's own timing
+  rather than exact per-word audio alignment
 - **SRT/VTT import and export** — importing existing subtitles skips the
   speech-recognition model download entirely
 - **30+ subtitle style presets** — TikTok, Reels, Shorts, MrBeast, Hormozi,

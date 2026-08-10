@@ -11,7 +11,8 @@ env.allowRemoteModels = true;
 // Model sizing trade-off for transformers.js / WebGPU:
 //   whisper-tiny    ~40 MB  — fast but inaccurate, prone to hallucination
 //   whisper-base   ~150 MB  — was default, still hallucinates on unclear speech
-//   whisper-small  ~250 MB  — noticeably more accurate, current default
+//   whisper-small          — noticeably more accurate, current default
+//                             (463 MB as fp16 on WebGPU, 286 MB as q4 on CPU)
 //   whisper-medium ~770 MB  — best balance for accuracy, but big download
 // We upgraded from base → small after seeing real-world hallucination on clear-speech videos.
 const MODEL_ID = 'onnx-community/whisper-small';
@@ -36,15 +37,28 @@ function isTouchDevice(): boolean {
   try { return window.matchMedia('(pointer: coarse)').matches; } catch { return false; }
 }
 
+/** The CPU/WASM quantisation. NOT q8 or int8: both ship a malformed QDQ graph for
+ *  this model and onnxruntime-web refuses to build a session from them —
+ *  "qdq_actions.cc:137 TransposeDQWeightsForMatMulNBits Missing required scale".
+ *  That failure happens *after* the full download, so users paid for the weights and
+ *  got an error. Measured: q4 builds a session and transcribes; q8 and int8 do not. */
+const CPU_DTYPE = 'q4';
+
+/** True only for model exports that carry cross-attentions. The plain whisper-small
+ *  export does not, so asking for word timestamps costs a full wasted inference pass
+ *  and then throws. Flip this together with MODEL_ID if we move to a _timestamped
+ *  export. */
+const MODEL_SUPPORTS_WORD_TIMESTAMPS = false;
+
 /** Approximate download size in MB for the weights we are about to fetch. */
 export function modelDownloadMb(): number {
-  return ('gpu' in navigator) && !isTouchDevice() ? 463 : 250;
+  return ('gpu' in navigator) && !isTouchDevice() ? 463 : 286;
 }
 
 export function loadWhisper(onProgress?: (p: LoadProgress) => void): Promise<AutomaticSpeechRecognitionPipeline> {
   if (whisperPromise) return whisperPromise;
   whisperPromise = (async () => {
-    const attempt = async (device: 'webgpu' | 'wasm', dtype: 'fp16' | 'q8') => {
+    const attempt = async (device: 'webgpu' | 'wasm', dtype: 'fp16' | 'q4') => {
       activeDevice = device;
       console.log(`[BurnSub Whisper] Loading on device: ${device} (${dtype})`);
       const transcriber = await pipeline('automatic-speech-recognition', MODEL_ID, {
@@ -65,7 +79,7 @@ export function loadWhisper(onProgress?: (p: LoadProgress) => void): Promise<Aut
 
     const useGpu = ('gpu' in navigator) && !isTouchDevice();
     try {
-      return await attempt(useGpu ? 'webgpu' : 'wasm', useGpu ? 'fp16' : 'q8');
+      return await attempt(useGpu ? 'webgpu' : 'wasm', useGpu ? 'fp16' : CPU_DTYPE);
     } catch (e: any) {
       // A WebGPU failure used to be terminal — the user had already paid the whole
       // download and got nothing. Retry once on the CPU backend before giving up.
@@ -73,7 +87,7 @@ export function loadWhisper(onProgress?: (p: LoadProgress) => void): Promise<Aut
         console.warn('[BurnSub Whisper] WebGPU load failed, retrying on WASM:', e);
         onProgress?.({ status: 'downloading', percent: 0, message: 'GPU unavailable — falling back to CPU…' });
         try {
-          return await attempt('wasm', 'q8');
+          return await attempt('wasm', CPU_DTYPE);
         } catch (e2: any) {
           whisperPromise = null;
           onProgress?.({ status: 'error', message: e2?.message ?? 'Failed to load Whisper.' });
@@ -115,10 +129,23 @@ export async function transcribe(
   onProgress?: (p: TranscribeProgress) => void
 ): Promise<CaptionLine[]> {
   onProgress?.({ stage: 'preparing', percent: 5, message: 'Preparing audio for Whisper…' });
+
+  // Silent input makes the model emit no tokens, and the tokenizer then fails with
+  // "token_ids must be a non-empty array of integers" — a cryptic error for what is
+  // really "this video has no audible speech". Catch it before the download/inference.
+  let peak = 0;
+  for (let i = 0; i < audio.length; i += 16) {
+    const a = Math.abs(audio[i]);
+    if (a > peak) peak = a;
+  }
+  if (audio.length === 0 || peak < 0.002) {
+    throw new Error('No audible speech in this video — the audio track is silent or missing. Add caption lines by hand, or import an .srt/.vtt file.');
+  }
+
   const transcriber = await loadWhisper();
   const audioSec = audio.length / 16000;
-  // Realistic estimate: WebGPU does ~5–10× realtime for whisper-base. WASM does ~0.3× realtime.
-  const speedMultiplier = activeDevice === 'webgpu' ? 7 : 0.4;
+  // WASM figure is measured: 12.5 s of inference for 3 s of audio with q4 weights.
+  const speedMultiplier = activeDevice === 'webgpu' ? 7 : 0.24;
   const estSec = Math.round(audioSec / speedMultiplier);
   onProgress?.({ stage: 'inferring', percent: 10, message: `Transcribing on ${(activeDevice || '').toUpperCase()} — about ${estSec}s for ${Math.round(audioSec)}s of audio. Don't close the tab.` });
 
@@ -158,13 +185,18 @@ export async function transcribe(
   let result: any;
   let wordLines: CaptionLine[] | null = null;
   try {
-    // Preferred: word-level timestamps (enables karaoke rendering + tighter cues).
-    // Falls back to sentence-level below if the model/backend can't do alignment.
+    // Word-level timestamps need a model exported with cross-attentions. The plain
+    // whisper-small export has none, so this always throws
+    // ("Model outputs must contain cross attentions") and we fall through to
+    // sentence mode — karaoke then estimates word timings from word length.
+    // Skipping the attempt avoids a wasted full inference pass per transcription.
     try {
-      const wordResult = await transcriber(audio, { ...commonOpts, return_timestamps: 'word' } as any);
-      wordLines = buildCuesFromWords((wordResult as any)?.chunks ?? []);
-      if (!wordLines || wordLines.length === 0) wordLines = null;
-      if (wordLines) result = wordResult;
+      if (MODEL_SUPPORTS_WORD_TIMESTAMPS) {
+        const wordResult = await transcriber(audio, { ...commonOpts, return_timestamps: 'word' } as any);
+        wordLines = buildCuesFromWords((wordResult as any)?.chunks ?? []);
+        if (!wordLines || wordLines.length === 0) wordLines = null;
+        if (wordLines) result = wordResult;
+      }
     } catch (e) {
       console.warn('[BurnSub Whisper] Word-level timestamps unavailable, using sentence mode:', e);
       wordLines = null;
