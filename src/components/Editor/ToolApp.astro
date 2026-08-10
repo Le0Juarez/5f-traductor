@@ -98,7 +98,7 @@ const stylesData = styles.map(s => s.data);
             <p class="mt-3 text-xs text-slate-500">
               Already have subtitles? <strong class="text-slate-400">Import SRT/VTT</strong> skips the model download entirely.
               Otherwise the first auto-caption downloads the Whisper model once — ~460 MB with a GPU, ~286 MB without — and caches it.
-              Transcription then takes roughly 10–30 s per minute of audio on a GPU, but around 4× the clip length on CPU only.
+              Transcription then takes roughly 10–30 s per minute of audio on a GPU, or a little longer than the clip itself without one.
             </p>
           </div>
         </div>

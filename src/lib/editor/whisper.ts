@@ -15,7 +15,11 @@ env.allowRemoteModels = true;
 //                             (463 MB as fp16 on WebGPU, 286 MB as q4 on CPU)
 //   whisper-medium ~770 MB  — best balance for accuracy, but big download
 // We upgraded from base → small after seeing real-world hallucination on clear-speech videos.
-const MODEL_ID = 'onnx-community/whisper-small';
+// The _timestamped export is the same whisper-small weights re-exported with
+// cross-attentions, which is what word-level alignment needs. Measured side by side
+// on 18.6 s of speech (q4/WASM): identical transcript, identical 4.9% word error
+// rate, same download size, and word mode works where the plain export throws.
+const MODEL_ID = 'onnx-community/whisper-small_timestamped';
 
 let whisperPromise: Promise<AutomaticSpeechRecognitionPipeline> | null = null;
 let activeDevice: 'webgpu' | 'wasm' | null = null;
@@ -44,11 +48,9 @@ function isTouchDevice(): boolean {
  *  got an error. Measured: q4 builds a session and transcribes; q8 and int8 do not. */
 const CPU_DTYPE = 'q4';
 
-/** True only for model exports that carry cross-attentions. The plain whisper-small
- *  export does not, so asking for word timestamps costs a full wasted inference pass
- *  and then throws. Flip this together with MODEL_ID if we move to a _timestamped
- *  export. */
-const MODEL_SUPPORTS_WORD_TIMESTAMPS = false;
+/** Only true for exports carrying cross-attentions — keep in sync with MODEL_ID.
+ *  Measured overhead of the word-level pass: 25.9 s vs 25.1 s for the same clip. */
+const MODEL_SUPPORTS_WORD_TIMESTAMPS = true;
 
 /** Approximate download size in MB for the weights we are about to fetch. */
 export function modelDownloadMb(): number {
@@ -144,8 +146,11 @@ export async function transcribe(
 
   const transcriber = await loadWhisper();
   const audioSec = audio.length / 16000;
-  // WASM figure is measured: 12.5 s of inference for 3 s of audio with q4 weights.
-  const speedMultiplier = activeDevice === 'webgpu' ? 7 : 0.24;
+  // Measured on 18.6 s of real speech, q4 on WASM: 26.2 s of inference, i.e. 0.71x
+  // realtime. Decode cost scales with the number of spoken words rather than clip
+  // length, so this is a mid-range figure — dense speech is slower, sparse faster.
+  // (An earlier 0.24x came from a near-silent 3 s clip and was mostly warm-up.)
+  const speedMultiplier = activeDevice === 'webgpu' ? 7 : 0.7;
   const estSec = Math.round(audioSec / speedMultiplier);
   onProgress?.({ stage: 'inferring', percent: 10, message: `Transcribing on ${(activeDevice || '').toUpperCase()} — about ${estSec}s for ${Math.round(audioSec)}s of audio. Don't close the tab.` });
 
