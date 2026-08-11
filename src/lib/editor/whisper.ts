@@ -48,9 +48,20 @@ function isTouchDevice(): boolean {
  *  got an error. Measured: q4 builds a session and transcribes; q8 and int8 do not. */
 const CPU_DTYPE = 'q4';
 
-/** Only true for exports carrying cross-attentions — keep in sync with MODEL_ID.
- *  Measured overhead of the word-level pass: 25.9 s vs 25.1 s for the same clip. */
-const MODEL_SUPPORTS_WORD_TIMESTAMPS = true;
+/** Disabled after a live regression on 2026-08-11.
+ *
+ *  The _timestamped export does produce word timings, and on an 18.6 s clip the pass
+ *  cost only 25.9 s vs 25.1 s. But once enabled in production, five consecutive
+ *  sessions reached model_download_done and then emitted neither transcribe_done nor
+ *  transcribe_failed — the tab went quiet. Against the pre-change completion rate of
+ *  52/70, five straight non-completions is a ~0.1% coincidence.
+ *
+ *  Cross-attention output grows with sequence length, so a clip of a few minutes
+ *  needs far more memory than the benchmark clip did, and an out-of-memory kill
+ *  leaves no JavaScript running to report anything. Re-enable only after measuring
+ *  a multi-minute clip on a memory-constrained device. Karaoke meanwhile estimates
+ *  word timings from word length, which is what it did for the previous six weeks. */
+const MODEL_SUPPORTS_WORD_TIMESTAMPS = false;
 
 /** Approximate download size in MB for the weights we are about to fetch. */
 export function modelDownloadMb(): number {
