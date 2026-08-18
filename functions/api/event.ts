@@ -27,6 +27,7 @@ const STEPS = new Set([
   'caption_clicked',
   'model_download_start',
   'model_download_done',
+  'transcribe_start',
   'transcribe_done',
   'transcribe_failed',
   'burn_clicked',
@@ -43,18 +44,27 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     // per hour from one IP (shared NATs are common in our top countries).
     if (!(await withinRateLimit(env, key, 'event', 300))) return silentOk();
 
-    const body = await request.json() as { step?: string; session?: string; meta?: Record<string, unknown> };
+    const body = await request.json() as { step?: string; session?: string; ref?: string; meta?: Record<string, unknown> };
     const step = String(body.step || '');
     if (!STEPS.has(step)) return silentOk();
 
     const session = String(body.session || '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
     const country = (request.headers.get('CF-IPCountry') || 'XX').slice(0, 3);
 
-    let referrerHost = '';
-    try {
-      const ref = request.headers.get('Referer');
-      if (ref) referrerHost = new URL(ref).hostname.slice(0, 64);
-    } catch { /* ignore */ }
+    // The traffic source, supplied by the client from document.referrer on the tab's
+    // first page load. It is NOT taken from this request's Referer header: that header
+    // is the page performing the fetch, so it always said "burnsub.com" and every row
+    // between 2026-07-29 and 2026-08-18 carries that useless value. Rows written from
+    // here on hold the real external host, or '' for direct traffic.
+    //
+    // Client-supplied and therefore untrusted. Anything that is not a well-formed
+    // hostname is stored as '' rather than sanitised into a fragment: this column is
+    // grouped over for attribution, and a mangled leftover would show up as its own
+    // bogus traffic source.
+    const claimedRef = String(body.ref || '').toLowerCase().slice(0, 64);
+    const referrerHost = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(claimedRef)
+      ? claimedRef
+      : '';
 
     const ua = request.headers.get('User-Agent') || '';
     const device = /Mobi|Android|iPhone|iPad|iPod/i.test(ua) ? 'mobile' : 'desktop';

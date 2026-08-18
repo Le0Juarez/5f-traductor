@@ -48,20 +48,51 @@ function isTouchDevice(): boolean {
  *  got an error. Measured: q4 builds a session and transcribes; q8 and int8 do not. */
 const CPU_DTYPE = 'q4';
 
-/** Disabled after a live regression on 2026-08-11.
+/** Disabled on 2026-08-11 after production sessions went quiet. Still disabled, but the
+ *  original explanation did NOT survive measurement — do not repeat it.
  *
- *  The _timestamped export does produce word timings, and on an 18.6 s clip the pass
- *  cost only 25.9 s vs 25.1 s. But once enabled in production, five consecutive
- *  sessions reached model_download_done and then emitted neither transcribe_done nor
- *  transcribe_failed — the tab went quiet. Against the pre-change completion rate of
- *  52/70, five straight non-completions is a ~0.1% coincidence.
+ *  The suspicion was that cross-attention output accumulates across a whole clip, so a
+ *  multi-minute video would need far more memory than the 18.6 s benchmark and get
+ *  OOM-killed (which leaves no JavaScript running to report anything). Measured on
+ *  2026-08-14, q4/WASM, 30/60/120/240 s of dense continuous speech, sampling the browser's
+ *  working set from outside the tab:
  *
- *  Cross-attention output grows with sequence length, so a clip of a few minutes
- *  needs far more memory than the benchmark clip did, and an out-of-memory kill
- *  leaves no JavaScript running to report anything. Re-enable only after measuring
- *  a multi-minute clip on a memory-constrained device. Karaoke meanwhile estimates
- *  word timings from word length, which is what it did for the previous six weeks. */
+ *    clip   sentence peak   word peak   word cost   time cost
+ *     60s      1869 MB       1947 MB      +78 MB      +2.4%
+ *    120s      1954 MB       1961 MB       +7 MB      +5.1%
+ *    240s      1952 MB       2101 MB     +149 MB      +4.5%
+ *
+ *  No run crashed, and the word-mode cost does not grow with clip length: transformers.js
+ *  calls generate() per 30 s chunk, so the per-token attention array it accumulates
+ *  (`getAttentions` in the generation loop) is reset each chunk rather than held for the
+ *  whole clip. The production evidence is also weaker than it first looked — the word-mode
+ *  window contains 7 model loads with 0 completions, and against the 34% completion rate
+ *  measured over the three days after the rollback that is a ~5% coincidence, not 0.1%.
+ *
+ *  What the numbers DO show is that the memory risk is the model itself, not the word
+ *  timings: the renderer sits at ~1.9 GB in plain sentence mode. On a 4 GB phone that is
+ *  already marginal, which fits the OOM reports from mobile.
+ *
+ *  So this flag stays off for lack of a demonstrated benefit, not for a demonstrated
+ *  fault. Settling it needs a `transcribe_start` event carrying the mode, so a silent
+ *  death becomes attributable instead of inferred. Karaoke meanwhile estimates word
+ *  timings from word length, which is what it did for the previous six weeks. */
 const MODEL_SUPPORTS_WORD_TIMESTAMPS = false;
+
+/** Which timestamp mode a transcription will attempt, and which one it actually used.
+ *  Both are reported to the funnel. Without them a tab that dies mid-inference is just
+ *  a missing event, and the cause has to be guessed from deploy timing — which is how
+ *  the 2026-08-11 rollback ended up resting on an unproven story. The attempted mode
+ *  is known before inference starts; the used mode can differ, because the word pass
+ *  falls back to sentence mode when it yields nothing. */
+export function wordTimestampsEnabled(): boolean {
+  return MODEL_SUPPORTS_WORD_TIMESTAMPS;
+}
+
+let lastTimestampMode: 'word' | 'sentence' | null = null;
+export function getLastTimestampMode(): 'word' | 'sentence' | null {
+  return lastTimestampMode;
+}
 
 /** Approximate download size in MB for the weights we are about to fetch. */
 export function modelDownloadMb(): number {
@@ -224,6 +255,8 @@ export async function transcribe(
     cancelTicker = true;
   }
   await ticker;
+
+  lastTimestampMode = wordLines ? 'word' : 'sentence';
 
   if (wordLines) {
     onProgress?.({ stage: 'done', percent: 100 });

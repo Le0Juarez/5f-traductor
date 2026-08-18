@@ -43,6 +43,42 @@ function sessionId(): string {
   }
 }
 
+// Where this tab came from, captured once and kept for the tab's lifetime.
+//
+// The server used to derive this from the Referer header of the /api/event request —
+// but that header is the page making the fetch, so every row said "burnsub.com" and the
+// funnel had no traffic attribution at all. document.referrer on the tab's FIRST page
+// load is the real external source; on later in-site navigations it points at ourselves,
+// which is why the answer is frozen in sessionStorage on first use.
+//
+// Hostname only, never the path or query: a referring URL can carry search terms or
+// private identifiers, and this table is meant to hold none.
+const REFERRER_KEY = 'burnsub_ref';
+
+function ownHost(h: string): boolean {
+  const strip = (s: string) => s.replace(/^www\./, '').toLowerCase();
+  return strip(h) === strip(location.hostname);
+}
+
+function referrerHost(): string {
+  try {
+    const stored = sessionStorage.getItem(REFERRER_KEY);
+    if (stored !== null) return stored;
+    let host = '';
+    try {
+      const ref = document.referrer;
+      if (ref) {
+        const h = new URL(ref).hostname;
+        if (h && !ownHost(h)) host = h.slice(0, 64);
+      }
+    } catch { /* unparseable referrer — treat as direct */ }
+    sessionStorage.setItem(REFERRER_KEY, host);
+    return host;
+  } catch {
+    return '';
+  }
+}
+
 // Each step is reported at most once per tab. The funnel question is "how many
 // sessions reached this step", not "how many times did someone click".
 const seen = new Set<string>();
@@ -58,6 +94,7 @@ export type FunnelStep =
   | 'caption_clicked'
   | 'model_download_start'
   | 'model_download_done'
+  | 'transcribe_start'
   | 'transcribe_done'
   | 'transcribe_failed'
   | 'burn_clicked'
@@ -71,7 +108,7 @@ export function trackStep(step: FunnelStep, meta?: Record<string, unknown>): voi
     fetch('/api/event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ step, session: sessionId(), meta: meta ?? {} }),
+      body: JSON.stringify({ step, session: sessionId(), ref: referrerHost(), meta: meta ?? {} }),
       keepalive: true
     }).catch(() => {});
   } catch { /* ignore */ }

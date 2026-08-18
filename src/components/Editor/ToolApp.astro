@@ -344,7 +344,7 @@ const stylesData = styles.map(s => s.data);
 <script>
   import { checkCapabilities } from '../../lib/editor/compat';
   import { loadVideoFile, extractAudioForWhisper, fmtTime, fmtSize, revokeLoaded, type LoadedVideo } from '../../lib/editor/videoLoader';
-  import { loadWhisper, transcribe, getActiveDevice, modelDownloadMb, type CaptionLine } from '../../lib/editor/whisper';
+  import { loadWhisper, transcribe, getActiveDevice, modelDownloadMb, wordTimestampsEnabled, getLastTimestampMode, type CaptionLine } from '../../lib/editor/whisper';
   import { renderCaption, captionAt } from '../../lib/editor/subtitleRenderer';
   import { burnVideo, pickMimeType, extensionForMime, type BurnProgress, type BurnResult } from '../../lib/editor/burner';
   import { fastBurnVideo, fastPathAvailable } from '../../lib/editor/fastBurner';
@@ -757,6 +757,15 @@ const stylesData = styles.map(s => s.data);
       });
       trackStep('model_download_done', { device: getActiveDevice() || 'unknown' });
 
+      // Emitted BEFORE inference so a tab that dies mid-transcription still leaves a
+      // record of what it was attempting. A start without a matching done/failed is the
+      // signature of an out-of-memory kill, which cannot report itself.
+      trackStep('transcribe_start', {
+        mode: wordTimestampsEnabled() ? 'word' : 'sentence',
+        sec: Math.round(dur),
+        device: getActiveDevice() || 'unknown'
+      });
+
       const lines = await transcribe(audio, ctlLanguage.value, p => {
         captionStatus.textContent = p.message ?? `${p.stage}…`;
         if (p.percent != null) setBar(30 + p.percent * 0.65);
@@ -765,7 +774,7 @@ const stylesData = styles.map(s => s.data);
       setBar(100);
       captions = lines;
       renderCaptionsList();
-      trackStep('transcribe_done', { lines: lines.length, lang: ctlLanguage.value, device: getActiveDevice() || 'unknown' });
+      trackStep('transcribe_done', { lines: lines.length, lang: ctlLanguage.value, device: getActiveDevice() || 'unknown', mode: getLastTimestampMode() || 'unknown', sec: Math.round(dur) });
       captionStatus.textContent = `✓ ${lines.length} caption lines generated`;
       burnBtn.disabled = false;
       const _bd = document.getElementById('burn-discord-btn') as HTMLButtonElement | null;
@@ -776,7 +785,7 @@ const stylesData = styles.map(s => s.data);
       setTimeout(() => captionProgress.classList.add('hidden'), 1500);
     } catch (e: any) {
       console.error('[BurnSub] Auto-caption error:', e);
-      trackStep('transcribe_failed', { error: String(e?.message || 'unknown').slice(0, 80), device: getActiveDevice() || 'unknown' });
+      trackStep('transcribe_failed', { error: String(e?.message || 'unknown').slice(0, 80), device: getActiveDevice() || 'unknown', mode: wordTimestampsEnabled() ? 'word' : 'sentence', sec: Math.round(dur) });
       alert('Auto-caption failed: ' + (e?.message || 'unknown error — check console'));
       captionStatus.textContent = '❌ Failed — see console for details';
       captionProgress.classList.add('hidden');
