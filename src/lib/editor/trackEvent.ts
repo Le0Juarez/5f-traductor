@@ -72,6 +72,17 @@ function referrerHost(): string {
         if (h && !ownHost(h)) host = h.slice(0, 64);
       }
     } catch { /* unparseable referrer — treat as direct */ }
+    // No referrer: fall back to utm_source. The ChatGPT apps tag links with
+    // utm_source=chatgpt.com but often send no Referer, so from Aug 18 to Oct 1 2026
+    // those visits landed in "direct" — 3,253 direct sessions against GA4's 470, which
+    // reads the tag. The server only keeps values shaped like a hostname, so a tag like
+    // "newsletter" is still stored as direct; chatgpt.com, perplexity.ai etc. survive.
+    if (!host) {
+      try {
+        const utm = (new URLSearchParams(location.search).get('utm_source') || '').trim().toLowerCase();
+        if (utm && !ownHost(utm)) host = utm.slice(0, 64);
+      } catch { /* ignore */ }
+    }
     sessionStorage.setItem(REFERRER_KEY, host);
     return host;
   } catch {
@@ -92,6 +103,7 @@ export type FunnelStep =
   | 'subtitles_imported'
   | 'subtitles_import_failed'
   | 'caption_clicked'
+  | 'caption_mobile_gated'
   | 'model_download_start'
   | 'model_download_done'
   | 'transcribe_start'

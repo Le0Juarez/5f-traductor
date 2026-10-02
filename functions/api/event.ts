@@ -25,6 +25,7 @@ const STEPS = new Set([
   'subtitles_imported',
   'subtitles_import_failed',
   'caption_clicked',
+  'caption_mobile_gated',
   'model_download_start',
   'model_download_done',
   'transcribe_start',

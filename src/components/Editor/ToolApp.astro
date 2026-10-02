@@ -344,7 +344,7 @@ const stylesData = styles.map(s => s.data);
 <script>
   import { checkCapabilities } from '../../lib/editor/compat';
   import { loadVideoFile, extractAudioForWhisper, fmtTime, fmtSize, revokeLoaded, type LoadedVideo } from '../../lib/editor/videoLoader';
-  import { loadWhisper, transcribe, getActiveDevice, modelDownloadMb, wordTimestampsEnabled, getLastTimestampMode, type CaptionLine } from '../../lib/editor/whisper';
+  import { loadWhisper, reloadWhisperOnWasm, transcribe, getActiveDevice, modelDownloadMb, wordTimestampsEnabled, getLastTimestampMode, type CaptionLine, type LoadProgress } from '../../lib/editor/whisper';
   import { renderCaption, captionAt } from '../../lib/editor/subtitleRenderer';
   import { burnVideo, pickMimeType, extensionForMime, type BurnProgress, type BurnResult } from '../../lib/editor/burner';
   import { fastBurnVideo, fastPathAvailable } from '../../lib/editor/fastBurner';
@@ -719,8 +719,46 @@ const stylesData = styles.map(s => s.data);
     captionProgress.classList.remove('hidden');
     const setBar = (pct: number) => { captionBar.style.width = `${Math.max(0, Math.min(100, pct))}%`; };
 
-    // Warn about long videos
     const dur = loadedVideo.durationSec;
+    const stopBeforeStart = (status: string) => {
+      captionBtn.disabled = false;
+      captionProgress.classList.add('hidden');
+      captionStatus.textContent = status;
+    };
+
+    // Phones: measured Aug 15 – Sep 30 2026, auto-caption finished for 30% of clips
+    // under a minute, 8 of 113 clips of 1–3 min, and none of 103 longer clips. The
+    // model needs ~1.9 GB in the tab even in sentence mode, which most phones won't
+    // give a browser. So: over 3 min we don't start a download that cannot finish;
+    // 1–3 min we say so honestly and let the user choose. Same UA test as the
+    // server's device column, so the numbers stay comparable.
+    const isPhone = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (isPhone && dur > 60) {
+      const pointToImport = () => {
+        const btn = document.getElementById('import-subs-btn');
+        btn?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        btn?.classList.add('ring-2', 'ring-yellow-400');
+        setTimeout(() => btn?.classList.remove('ring-2', 'ring-yellow-400'), 4000);
+      };
+      // The explanation goes in a dialog: #caption-status is a single truncated line
+      // and on a phone cut this message off after a few words.
+      if (dur > 180) {
+        trackStep('caption_mobile_gated', { sec: Math.round(dur), outcome: 'blocked' });
+        alert('Auto-captioning videos over 3 minutes does not finish on phones — the speech model needs more memory than a phone gives a browser tab.\n\nImport an .srt/.vtt file instead, or open BurnSub on a computer.');
+        stopBeforeStart('Use Import SRT/VTT for long videos');
+        pointToImport();
+        return;
+      }
+      const ok = confirm(`Auto-captioning a ${Math.round(dur)}-second video rarely finishes on a phone — the speech model needs more memory than most phones give a browser tab, and it is a ${modelDownloadMb()} MB download.\n\nFaster: import an .srt/.vtt file, or use a computer.\n\nTry on this phone anyway?`);
+      trackStep('caption_mobile_gated', { sec: Math.round(dur), outcome: ok ? 'accepted' : 'declined' });
+      if (!ok) {
+        stopBeforeStart('Try Import SRT/VTT instead');
+        pointToImport();
+        return;
+      }
+    }
+
+    // Warn about long videos
     if (dur > 600) {
       const ok = confirm(`This video is ${Math.round(dur / 60)} min long. Captioning may take 5–20 minutes depending on your hardware. Continue?`);
       if (!ok) {
@@ -744,7 +782,7 @@ const stylesData = styles.map(s => s.data);
       // The model download is the single biggest suspected drop-off point, so both
       // ends of it are measured separately.
       trackStep('model_download_start', { mb: modelDownloadMb() });
-      await loadWhisper(p => {
+      const onLoad = (p: LoadProgress) => {
         if (p.status === 'downloading') {
           captionStatus.textContent = `Downloading model: ${Math.round((p.percent ?? 0))}%`;
           setBar(10 + (p.percent ?? 0) * 0.20);
@@ -754,7 +792,8 @@ const stylesData = styles.map(s => s.data);
         } else if (p.status === 'error') {
           throw new Error(p.message ?? 'Whisper load error');
         }
-      });
+      };
+      await loadWhisper(onLoad);
       trackStep('model_download_done', { device: getActiveDevice() || 'unknown' });
 
       // Emitted BEFORE inference so a tab that dies mid-transcription still leaves a
@@ -766,15 +805,35 @@ const stylesData = styles.map(s => s.data);
         device: getActiveDevice() || 'unknown'
       });
 
-      const lines = await transcribe(audio, ctlLanguage.value, p => {
+      const onInfer = (p: { stage: string; percent?: number; message?: string }) => {
         captionStatus.textContent = p.message ?? `${p.stage}…`;
         if (p.percent != null) setBar(30 + p.percent * 0.65);
-      });
+      };
+      // Wall-clock inference time goes into the funnel: it calibrates the "about Xs"
+      // estimate against real videos, and it separates a slow run that finished from a
+      // tab that was closed or killed.
+      const inferStart = performance.now();
+      let retriedOnCpu = false;
+      let lines: CaptionLine[];
+      try {
+        lines = await transcribe(audio, ctlLanguage.value, onInfer);
+      } catch (err: any) {
+        // WebGPU fp16 sometimes transcribes audible speech to nothing. One retry on the
+        // CPU backend turns that from a dead end into a slower success.
+        if (getActiveDevice() !== 'webgpu' || !/token_ids must be a non-empty array/.test(String(err?.message))) throw err;
+        console.warn('[BurnSub] WebGPU returned no text, retrying on CPU:', err);
+        retriedOnCpu = true;
+        captionStatus.textContent = 'The GPU returned no text — retrying on the CPU (one more download)…';
+        setBar(10);
+        await reloadWhisperOnWasm(onLoad);
+        lines = await transcribe(audio, ctlLanguage.value, onInfer);
+      }
+      const inferSec = Math.round((performance.now() - inferStart) / 1000);
 
       setBar(100);
       captions = lines;
       renderCaptionsList();
-      trackStep('transcribe_done', { lines: lines.length, lang: ctlLanguage.value, device: getActiveDevice() || 'unknown', mode: getLastTimestampMode() || 'unknown', sec: Math.round(dur) });
+      trackStep('transcribe_done', { lines: lines.length, lang: ctlLanguage.value, device: getActiveDevice() || 'unknown', mode: getLastTimestampMode() || 'unknown', sec: Math.round(dur), inferSec, retriedOnCpu });
       captionStatus.textContent = `✓ ${lines.length} caption lines generated`;
       burnBtn.disabled = false;
       const _bd = document.getElementById('burn-discord-btn') as HTMLButtonElement | null;

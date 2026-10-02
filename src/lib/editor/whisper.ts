@@ -99,7 +99,19 @@ export function modelDownloadMb(): number {
   return ('gpu' in navigator) && !isTouchDevice() ? 463 : 286;
 }
 
-export function loadWhisper(onProgress?: (p: LoadProgress) => void): Promise<AutomaticSpeechRecognitionPipeline> {
+/** Drop the loaded pipeline and load the CPU/WASM one instead.
+ *
+ *  For the case where WebGPU loads fine but transcribes to nothing: the fp16 pass
+ *  returns no tokens for audible speech and the tokenizer throws "token_ids must be a
+ *  non-empty array of integers". Silent audio is rejected before inference, so this is
+ *  not an empty track. It was the most common desktop failure in Aug–Sep 2026 (71
+ *  sessions in 45 days), and only ever on WebGPU. Costs a second, q4 download. */
+export function reloadWhisperOnWasm(onProgress?: (p: LoadProgress) => void): Promise<AutomaticSpeechRecognitionPipeline> {
+  whisperPromise = null;
+  return loadWhisper(onProgress, { forceWasm: true });
+}
+
+export function loadWhisper(onProgress?: (p: LoadProgress) => void, opts?: { forceWasm?: boolean }): Promise<AutomaticSpeechRecognitionPipeline> {
   if (whisperPromise) return whisperPromise;
   whisperPromise = (async () => {
     const attempt = async (device: 'webgpu' | 'wasm', dtype: 'fp16' | 'q4') => {
@@ -121,7 +133,7 @@ export function loadWhisper(onProgress?: (p: LoadProgress) => void): Promise<Aut
       return transcriber;
     };
 
-    const useGpu = ('gpu' in navigator) && !isTouchDevice();
+    const useGpu = !opts?.forceWasm && ('gpu' in navigator) && !isTouchDevice();
     try {
       return await attempt(useGpu ? 'webgpu' : 'wasm', useGpu ? 'fp16' : CPU_DTYPE);
     } catch (e: any) {
