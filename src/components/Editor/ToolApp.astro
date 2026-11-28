@@ -12,8 +12,8 @@ const stylesData = styles.map(s => s.data);
     <div id="stage-drop" class="dropzone p-12 md:p-20 text-center">
       <svg class="mx-auto mb-4 text-orange-400" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
       <h2 class="text-2xl font-semibold text-white mb-2">Drop video to caption + burn</h2>
-      <p class="text-slate-400 mb-6">MP4, MOV, WebM — up to 4K. Stays on your device.</p>
-      <input id="file-input" type="file" accept="video/*,.mp4,.mov,.webm,.mkv,.m4v" class="hidden" />
+      <p class="text-slate-400 mb-6">MP4, MOV, WebM — up to 4K. Have subtitles? Drop the video and the .srt together. Stays on your device.</p>
+      <input id="file-input" type="file" multiple accept="video/*,.mp4,.mov,.webm,.mkv,.m4v,.srt,.vtt,.ass,.ssa,.sbv,.txt,text/plain,text/vtt,application/x-subrip" class="hidden" />
       <div class="flex items-center justify-center gap-3 flex-wrap">
         <button id="pick-file" class="btn-burn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
@@ -90,14 +90,15 @@ const stylesData = styles.map(s => s.data);
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
                 Auto-caption
               </button>
-              <button id="import-subs-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Already have subtitles? Load an .srt or .vtt file — no model download needed">↑ Import SRT/VTT</button>
-              <input id="subs-file-input" type="file" accept=".srt,.vtt,text/vtt,application/x-subrip" class="hidden" />
+              <button id="import-subs-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Already have subtitles? Load an .srt, .vtt, .ass, .sbv or plain .txt file — no model download needed">↑ Import subtitles</button>
+              <input id="subs-file-input" type="file" accept=".srt,.vtt,.ass,.ssa,.sbv,.txt,text/plain,text/vtt,application/x-subrip" class="hidden" />
               <button id="add-line-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Add an empty caption line you can fill in by hand">+ Add line</button>
               <button id="export-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Download captions as .srt (works in any video player and editor)">↓ SRT</button>
               <button id="export-vtt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Download captions as .vtt (web-standard format for HTML5 video)">↓ VTT</button>
               <button id="bridge-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="bridge-panel" title="Translate the caption text with ChatGPT or any chatbot — the timings stay as they are">⇄ Translate via ChatGPT</button>
+              <button id="timing-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="timing-panel" title="Subtitles too early, too late, or drifting? Fix the timing here">⏱ Fix timing</button>
               <button id="second-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Burn a second language too: load its .srt or .vtt — it appears smaller, next to the main captions">↑ 2nd language</button>
-              <input id="second-file-input" type="file" accept=".srt,.vtt,text/vtt,application/x-subrip" class="hidden" />
+              <input id="second-file-input" type="file" accept=".srt,.vtt,.ass,.ssa,.sbv,.txt,text/plain,text/vtt,application/x-subrip" class="hidden" />
             </div>
             <!-- Translate bridge: only caption text leaves, via the user's own clipboard. -->
             <div id="bridge-panel" class="hidden mt-3 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-2 text-xs text-slate-300">
@@ -119,6 +120,27 @@ const stylesData = styles.map(s => s.data);
               </div>
               <p id="bridge-status" class="text-slate-400" role="status" aria-live="polite"></p>
             </div>
+            <!-- Timing: shift everything, or convert between frame rates. -->
+            <div id="timing-panel" class="hidden mt-3 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-2 text-xs text-slate-300">
+              <p class="leading-relaxed">Subtitles appear too early or too late? Move them all at once. Play the video and watch the preview.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-shift="-1" class="btn-ghost text-sm !py-1.5 !px-3">−1 s</button>
+                <button type="button" data-shift="-0.1" class="btn-ghost text-sm !py-1.5 !px-3">−0.1 s</button>
+                <button type="button" data-shift="0.1" class="btn-ghost text-sm !py-1.5 !px-3">+0.1 s</button>
+                <button type="button" data-shift="1" class="btn-ghost text-sm !py-1.5 !px-3">+1 s</button>
+                <label class="flex items-center gap-1.5">or <input id="timing-sec" type="number" step="0.1" placeholder="e.g. -2.5" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs" /> s</label>
+                <button id="timing-apply" type="button" class="btn-ghost text-sm !py-1.5 !px-3">Move</button>
+              </div>
+              <p class="leading-relaxed mt-1">Right at the start but further and further off later on? The file was made for a different frame rate.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="timing-fps" class="w-0 flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs"></select>
+                <button id="timing-fps-apply" type="button" class="btn-ghost text-sm !py-1.5 !px-3">Convert</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="timing-total" class="text-slate-400"></span>
+                <button id="timing-undo" type="button" class="btn-ghost text-sm !py-1.5 !px-3 hidden">↺ Undo all timing changes</button>
+              </div>
+            </div>
             <!-- Second language: burned smaller, next to the main captions. -->
             <div id="second-bar" class="hidden mt-3 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-wrap items-center gap-2 text-xs text-slate-300">
               <span id="second-info" class="w-full text-slate-200"></span>
@@ -129,7 +151,7 @@ const stylesData = styles.map(s => s.data);
               <button id="second-remove" type="button" class="btn-ghost text-sm !py-1.5 !px-3">✕ Remove</button>
             </div>
             <p class="mt-3 text-xs text-slate-500">
-              Already have subtitles? <strong class="text-slate-400">Import SRT/VTT</strong> skips the model download entirely.
+              Already have subtitles (.srt, .vtt, .ass, .sbv or plain text)? <strong class="text-slate-400">Import subtitles</strong> skips the model download entirely — or just drop the file here.
               Otherwise the first auto-caption downloads the Whisper model once — about 290 MB — and caches it.
               Transcription then usually takes about as long as the clip itself with a GPU, and several times as long without one — the page shows a real estimate once it has started.
             </p>
@@ -415,7 +437,8 @@ const stylesData = styles.map(s => s.data);
   import { fastBurnVideo, fastPathAvailable, FastPathError, type FastProbe } from '../../lib/editor/fastBurner';
   import { audioLabel } from '../../lib/editor/burnChecks';
   import { keepAwake, wakeLockSupported } from '../../lib/editor/wakeLock';
-  import { importSubtitleFile } from '../../lib/editor/subtitleImport';
+  import { importSubtitleFile, classifyFile } from '../../lib/editor/subtitleImport';
+  import { shiftCaptions, scaleCaptions, FPS_CONVERSIONS } from '../../lib/editor/subtitleTiming';
   import { captionsToSrt, captionsToVtt, downloadFile, downloadBlob } from '../../lib/editor/srtExport';
   import { partCount, buildPart, parseAnswer, applyTranslation } from '../../lib/editor/translateBridge';
   import { trackBurn, trackStep, scrubFileName, arrivalVia, SHARE_TAG } from '../../lib/editor/trackEvent';
@@ -611,8 +634,9 @@ const stylesData = styles.map(s => s.data);
   // ── Drop zone ────────────────────────────────────────────────────
   pickBtn.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', () => {
-    const f = fileInput.files?.[0];
-    if (f) handleFile(f);
+    const files = Array.from(fileInput.files ?? []);
+    fileInput.value = '';
+    if (files.length) routeFiles(files, 'picker');
   });
 
   // ── Extension handoff (?from=<video url>) ───────────────────────
@@ -700,9 +724,47 @@ const stylesData = styles.map(s => s.data);
     dropzone.classList.remove('is-dragover');
   }));
   dropzone.addEventListener('drop', ev => {
-    const f = (ev as DragEvent).dataTransfer?.files?.[0];
-    if (f) handleFile(f);
+    const files = Array.from((ev as DragEvent).dataTransfer?.files ?? []);
+    if (files.length) routeFiles(files, 'drop');
   });
+
+  // Subtitles that arrived before the video: imported as soon as a video is loaded.
+  let pendingSubtitle: File | null = null;
+
+  /** One place decides what a picked or dropped file is, wherever it was dropped. Before
+   *  2026-11-28 a video in the subtitle field (22 sessions) or an .srt in the video field
+   *  (14) just failed. */
+  async function routeFiles(files: File[], via: 'drop' | 'picker' | 'subs-button') {
+    const kinds = files.map(f => ({ f, kind: classifyFile(f) }));
+    // Unknown files: a few MB at most is text, anything bigger is media.
+    const video = kinds.find(k => k.kind === 'video' || (k.kind === 'unknown' && k.f.size > 8 * 1024 * 1024))?.f;
+    const subtitle = kinds.find(k => k.kind === 'subtitle' || (k.kind === 'unknown' && k.f.size <= 8 * 1024 * 1024))?.f;
+    const other = kinds.find(k => k !== undefined && k.f !== video && k.f !== subtitle)?.f;
+    if (video) {
+      const previous = loadedVideo;
+      await handleFile(video);
+      // Free the old video only once the new one is in (a failed load keeps the old one).
+      if (previous && loadedVideo !== previous) revokeLoaded(previous);
+    }
+    if (subtitle) {
+      if (loadedVideo) await importMainSubtitles(subtitle, via);
+      else {
+        pendingSubtitle = subtitle;
+        showStatus(`${subtitle.name} is ready — now choose or drop the video.`);
+      }
+    }
+    if (!video && !subtitle && other) {
+      const kind = classifyFile(other);
+      const hint = kind === 'audio'
+        ? 'This is an audio file. BurnSub burns subtitles into video — choose a video file.'
+        : kind === 'document' ? 'This is a document. Save the subtitles as .srt (or plain .txt) and drop that.'
+        : kind === 'archive' ? 'This is an archive. Unzip it first, then drop the video and the .srt inside.'
+        : kind === 'image' ? 'This is an image. Choose a video file.'
+        : 'This file type cannot be used here.';
+      trackStep('video_load_failed', { reason: 'wrong_kind', kind, via });
+      alert(hint);
+    }
+  }
 
   async function handleFile(file: File) {
     trackStep('file_selected', { ext: (file.name.split('.').pop() || '').toLowerCase().slice(0, 6), mb: Math.round(file.size / 1024 / 1024) });
@@ -746,6 +808,11 @@ const stylesData = styles.map(s => s.data);
     hideStatus();
     drawPreview(0);
     startPreviewLoop();
+    if (pendingSubtitle) {
+      const f = pendingSubtitle;
+      pendingSubtitle = null;
+      await importMainSubtitles(f, 'pending');
+    }
   }
 
   function showStatus(text: string) { previewStatus.textContent = text; previewStatus.classList.remove('hidden'); }
@@ -898,14 +965,14 @@ const stylesData = styles.map(s => s.data);
       if (dur > 180) {
         trackStep('caption_mobile_gated', { sec: Math.round(dur), outcome: 'blocked', ...modelMeta() });
         alert('Auto-captioning videos over 3 minutes does not finish on phones — the speech model needs more memory than a phone gives a browser tab.\n\nImport an .srt/.vtt file instead, or open BurnSub on a computer.');
-        stopBeforeStart('Use Import SRT/VTT for long videos');
+        stopBeforeStart('Use Import subtitles for long videos');
         pointToImport();
         return;
       }
       const ok = confirm(`Auto-captioning a ${Math.round(dur)}-second video rarely finishes on a phone — the speech model needs more memory than most phones give a browser tab, and it is a ${modelDownloadMb()} MB download.\n\nFaster: import an .srt/.vtt file, or use a computer.\n\nTry on this phone anyway?`);
       trackStep('caption_mobile_gated', { sec: Math.round(dur), outcome: ok ? 'accepted' : 'declined', ...modelMeta() });
       if (!ok) {
-        stopBeforeStart('Try Import SRT/VTT instead');
+        stopBeforeStart('Try Import subtitles instead');
         pointToImport();
         return;
       }
@@ -1057,6 +1124,7 @@ Continue?`;
       setBar(100);
       captions = lines;
       forgetBridgeUndo();
+      forgetTimingUndo();
       renderCaptionsList();
       trackStep('transcribe_done', { lines: lines.length, lang: ctlLanguage.value, device: getActiveDevice() || 'unknown', mode: getLastTimestampMode() || 'unknown', sec: Math.round(dur), inferSec, retriedOnCpu, gpuDegenerate, words: lines.reduce((n, l) => n + l.text.split(/\s+/).filter(Boolean).length, 0), dtype: getActiveDevice() === 'webgpu' ? gpuDtypeName() : 'q4', ...(whisperTask() === 'translate' ? { tr: 1 } : {}), ...wordMeta(), ...modelMeta() });
       captionModel = modelArm();
@@ -1107,13 +1175,19 @@ Continue?`;
     const file = subsFileInput.files?.[0];
     if (!file) return;
     subsFileInput.value = ''; // allow re-picking the same file
+    // A video picked here is used as the video, not rejected.
+    if (classifyFile(file) === 'video') { await routeFiles([file], 'subs-button'); return; }
+    await importMainSubtitles(file, 'button');
+  });
+  async function importMainSubtitles(file: File, via: string) {
     try {
-      const result = await importSubtitleFile(file);
+      const result = await importSubtitleFile(file, { durationSec: loadedVideo?.durationSec ?? 0, langHint: ctlLanguage.value });
       if (captions.length > 0 && !confirm(`Replace the ${captions.length} caption line(s) currently loaded with ${result.captions.length} from ${file.name}?`)) {
         return;
       }
       captions = result.captions;
       forgetBridgeUndo();
+      forgetTimingUndo();
       renderCaptionsList();
       syncBurnButtonsState();
       const burnHint = document.getElementById('burn-hint');
@@ -1122,11 +1196,13 @@ Continue?`;
       if (loadedVideo && last && last.end > loadedVideo.durationSec + 1) {
         result.warnings.push(`Subtitles run to ${fmtTime(last.end)} but the video is ${fmtTime(loadedVideo.durationSec)} long — later lines won't appear.`);
       }
-      captionStatus.textContent = `✓ ${captions.length} lines from ${result.format.toUpperCase()}`;
-      trackStep('subtitles_imported', { format: result.format, lines: captions.length });
+      captionStatus.textContent = result.format === 'text'
+        ? `✓ ${captions.length} lines spread over the video — check the timings`
+        : `✓ ${captions.length} line${captions.length === 1 ? '' : 's'} from ${result.format.toUpperCase()}`;
+      trackStep('subtitles_imported', { format: result.format, lines: captions.length, enc: result.encoding, via, ext: (file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'none').toLowerCase() });
       if (result.warnings.length) {
         console.warn('[BurnSub] Subtitle import warnings:', result.warnings);
-        alert(`Imported ${captions.length} caption lines.\n\nNote:\n• ${result.warnings.join('\n• ')}`);
+        alert(`Imported ${captions.length} caption line${captions.length === 1 ? '' : 's'}.\n\nNote:\n• ${result.warnings.join('\n• ')}`);
       }
       drawPreview(hiddenVideo.currentTime);
     } catch (e: any) {
@@ -1134,9 +1210,81 @@ Continue?`;
       // The "wrong file type" message names the user's file. That name must not reach
       // the funnel (the privacy page says no file names are stored), so only the
       // extension is kept — which is the part that says what to support next.
-      trackStep('subtitles_import_failed', { error: scrubFileName(e?.message, file.name) });
+      trackStep('subtitles_import_failed', { error: scrubFileName(e?.message, file.name), via });
       alert('Could not import subtitles: ' + (e?.message || 'unknown error'));
     }
+  }
+
+  // Dropping onto the open editor: subtitles are imported, a video replaces the video.
+  // Only file drags are taken over; text dragged inside the caption fields behaves as usual.
+  const isFileDrag = (ev: Event) => Array.from((ev as DragEvent).dataTransfer?.types ?? []).includes('Files');
+  ['dragenter', 'dragover'].forEach(e => stageEditor.addEventListener(e, ev => { if (isFileDrag(ev)) ev.preventDefault(); }));
+  stageEditor.addEventListener('drop', ev => {
+    if (!isFileDrag(ev)) return;
+    ev.preventDefault();
+    const files = Array.from((ev as DragEvent).dataTransfer?.files ?? []);
+    if (files.length) routeFiles(files, 'drop');
+  });
+
+  // ── Timing: shift / frame-rate conversion ───────────────────────
+  const timingBtn = document.getElementById('timing-btn')!;
+  const timingPanel = document.getElementById('timing-panel')!;
+  const timingSec = document.getElementById('timing-sec') as HTMLInputElement;
+  const timingFps = document.getElementById('timing-fps') as HTMLSelectElement;
+  const timingTotal = document.getElementById('timing-total')!;
+  const timingUndo = document.getElementById('timing-undo')!;
+  for (const c of FPS_CONVERSIONS) {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.label;
+    timingFps.appendChild(o);
+  }
+  let timingBackup: CaptionLine[] | null = null;
+  let timingShiftTotal = 0;
+  function forgetTimingUndo() {
+    timingBackup = null;
+    timingShiftTotal = 0;
+    timingUndo.classList.add('hidden');
+    timingTotal.textContent = '';
+  }
+  function applyTiming(next: CaptionLine[], label: string, meta: Record<string, unknown>) {
+    if (!timingBackup) timingBackup = captions;
+    captions = next;
+    forgetBridgeUndo();
+    renderCaptionsList();
+    timingUndo.classList.remove('hidden');
+    timingTotal.textContent = label;
+    trackStep('timing_adjusted', meta);
+    if (loadedVideo) drawPreview(hiddenVideo.currentTime);
+  }
+  function shiftBy(sec: number) {
+    if (!captions.length || !isFinite(sec) || sec === 0) return;
+    timingShiftTotal = Math.round((timingShiftTotal + sec) * 1000) / 1000;
+    applyTiming(shiftCaptions(captions, sec), `Moved ${timingShiftTotal > 0 ? '+' : ''}${timingShiftTotal} s in total.`, { kind: 'shift', sec: timingShiftTotal });
+  }
+  timingBtn.addEventListener('click', () => {
+    const open = timingPanel.classList.toggle('hidden') === false;
+    timingBtn.setAttribute('aria-expanded', String(open));
+  });
+  timingPanel.querySelectorAll<HTMLButtonElement>('button[data-shift]').forEach(b => {
+    b.addEventListener('click', () => shiftBy(parseFloat(b.dataset.shift!)));
+  });
+  document.getElementById('timing-apply')!.addEventListener('click', () => {
+    const v = parseFloat(timingSec.value.replace(',', '.'));
+    if (isFinite(v)) { shiftBy(v); timingSec.value = ''; }
+  });
+  document.getElementById('timing-fps-apply')!.addEventListener('click', () => {
+    const c = FPS_CONVERSIONS.find(x => x.id === timingFps.value);
+    if (!c || !captions.length) return;
+    applyTiming(scaleCaptions(captions, c.factor), `Converted: ${c.label}.`, { kind: 'fps', id: c.id });
+  });
+  timingUndo.addEventListener('click', () => {
+    if (!timingBackup) return;
+    captions = timingBackup;
+    forgetTimingUndo();
+    renderCaptionsList();
+    timingTotal.textContent = 'Timing restored.';
+    if (loadedVideo) drawPreview(hiddenVideo.currentTime);
   });
 
   // ── Translate bridge (ChatGPT or any chatbot) ───────────────────
@@ -1253,7 +1401,7 @@ Continue?`;
     secondFileInput.value = '';
     if (!file) return;
     try {
-      const result = await importSubtitleFile(file);
+      const result = await importSubtitleFile(file, { durationSec: loadedVideo?.durationSec ?? 0 });
       setSecond(result.captions, 'srt');
     } catch (e: any) {
       trackStep('subtitles_import_failed', { error: scrubFileName(e?.message, file.name), second: 1 });
@@ -1737,6 +1885,9 @@ Continue?`;
     bridgePanel.classList.add('hidden');
     second = null;
     secondBar.classList.add('hidden');
+    forgetTimingUndo();
+    timingPanel.classList.add('hidden');
+    pendingSubtitle = null;
     bridgeBtn.setAttribute('aria-expanded', 'false');
     cancelAnimationFrame(rafId);
     hiddenVideo.src = '';

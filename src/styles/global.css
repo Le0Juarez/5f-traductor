@@ -288,3 +288,10 @@ code, pre, .mono {
     font-size: 16px !important;
   }
 }
+
+/* .btn-burn / .btn-ghost sit outside Tailwind's layers and set display, which beat the
+   `hidden` utility: Undo buttons meant to stay hidden were shown (2026-11-28). */
+.btn-ghost.hidden,
+.btn-burn.hidden {
+  display: none;
+}

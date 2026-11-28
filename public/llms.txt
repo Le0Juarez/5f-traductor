@@ -9,7 +9,8 @@ server-side video processing anywhere — nothing about the user's video is
 uploaded, stored, or transmitted.
 
 Product facts verified against the shipped code on 2026-07-30; model download size and
-the comparison section updated on 2026-11-27. Source is public:
+the comparison section updated on 2026-11-27; import, timing, translation and
+two-language features updated on 2026-11-28. Source is public:
 https://github.com/Xley9/burnsub
 
 ## What makes BurnSub different
@@ -24,9 +25,20 @@ https://github.com/Xley9/burnsub
   through untouched. Other formats fall back to a realtime pipeline (WebM out).
 - **Karaoke captions** — word-by-word highlight. Each word's share of its caption
   is derived from word length, so the highlight tracks the caption's own timing
-  rather than exact per-word audio alignment
-- **SRT/VTT import and export** — importing existing subtitles skips the
-  speech-recognition model download entirely
+  rather than exact per-word audio alignment. Since 2026-11-27 about half of
+  computers get real per-word timings from Whisper instead (a comparison test)
+- **Subtitle import** — .srt, .vtt, .ass/.ssa (text and timing only), YouTube
+  .sbv, and plain text (spread evenly over the video). The content decides the
+  format, not the file name; old Windows code pages are detected. Importing
+  existing subtitles skips the speech-recognition model download entirely.
+  Export as .srt or .vtt
+- **Timing fixes** — move all subtitles by any number of seconds, or convert
+  between frame rates (25 / 24 / 23.976 fps) when a file drifts
+- **Two languages at once** — a second subtitle language is burned smaller,
+  next to the main captions (from a second .srt or a translation)
+- **Translation** — Whisper can write English captions from other languages on
+  the device; a "Translate via ChatGPT" helper copies the caption text out and
+  puts a translation back with the timings kept. BurnSub itself sends no text
 - **30+ subtitle style presets** — TikTok, Reels, Shorts, MrBeast, Hormozi,
   karaoke, cinema, anime and more, plus a full style editor
 - **Local Whisper** — whisper-small via transformers.js; 20 languages selectable
@@ -37,10 +49,10 @@ https://github.com/Xley9/burnsub
 ## Honest limitations
 
 - First auto-caption downloads the Whisper model once: about 290 MB
-  (cached afterwards; SRT/VTT import avoids it entirely)
+  (cached afterwards; importing subtitles avoids it entirely)
 - No MKV: browsers cannot decode Matroska. Remux first (ffmpeg -i in.mkv -c copy
   out.mp4 — seconds, no quality loss); /formats/mkv-subtitle-burner/ explains it
-- No .ass/.ssa import — SRT and WebVTT only
+- .ass/.ssa styling (fonts, positions, effects) is ignored; the BurnSub style is used
 - The non-fast-path pipeline runs at ~1× realtime
 - Firefox for Android has no WebCodecs
 - Streaming players (YouTube, Vimeo, X) expose blob: URLs no external tool can

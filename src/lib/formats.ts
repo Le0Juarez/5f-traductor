@@ -43,7 +43,7 @@ export const FORMATS: Format[] = [
     steps: [
       { name: 'Open BurnSub', text: 'Visit burnsub.com — no signup, no install, no app store.' },
       { name: 'Drop your MP4', text: 'Drag the MP4 onto the dropzone. Files up to 4K are supported with no size cap because everything stays on your device.' },
-      { name: 'Import your SRT', text: 'Click "Import SRT/VTT" and select your .srt file. BurnSub parses the timecodes and shows them on the timeline.' },
+      { name: 'Import your SRT', text: 'Click "Import subtitles" and select your .srt file. BurnSub parses the timecodes and shows them on the timeline.' },
       { name: 'Pick a caption style', text: 'Choose one of 30+ named presets (TikTok, MrBeast-Yellow, Hormozi-Bold, cinema-letterbox, anime, etc.) or customize fonts, colors, and animations.' },
       { name: 'Burn and download', text: 'Click "Burn + Download". WebCodecs encodes the new MP4 with hardcoded subtitles locally on your GPU. Save the file — no upload happened.' }
     ],
@@ -105,7 +105,7 @@ export const FORMATS: Format[] = [
     steps: [
       { name: 'Open BurnSub in your browser', text: 'Go to burnsub.com — no installer, no app, no signup.' },
       { name: 'Drop your video', text: 'BurnSub accepts MP4, MOV and WebM input (MKV: remux to MP4 first) — all up to 4K. The file stays on your device.' },
-      { name: 'Import your .vtt file', text: 'Click "Import SRT/VTT" and choose your VTT. BurnSub parses the cues including any positioning hints.' },
+      { name: 'Import your .vtt file', text: 'Click "Import subtitles" and choose your VTT. BurnSub reads the cues and their timing; positioning hints in the file are not used — the BurnSub style decides where captions sit.' },
       { name: 'Choose a style', text: 'Pick a preset (30+ available) or tune fonts, colors, weights, outline, and animations. Live preview updates instantly.' },
       { name: 'Burn and download', text: 'Click "Burn + Download". The output video has the VTT captions baked in as pixels — visible on every device, every platform.' }
     ],
@@ -135,14 +135,14 @@ export const FORMATS: Format[] = [
     steps: [
       { name: 'Remux the MKV to MP4', text: 'One line with the free ffmpeg tool: ffmpeg -i input.mkv -c copy output.mp4 — it copies the streams without re-encoding, so it finishes in seconds and loses no quality. (If the MKV has an embedded subtitle track you want, export it too: ffmpeg -i input.mkv -map 0:s:0 subs.srt)' },
       { name: 'Drop the MP4 into BurnSub', text: 'Open burnsub.com and drop the new MP4. It stays on your device.' },
-      { name: 'Add your captions', text: 'Click "Import SRT/VTT" to load the exported track or any subtitle file — or let Whisper auto-generate captions locally.' },
+      { name: 'Add your captions', text: 'Click "Import subtitles" to load the exported track or any subtitle file — or let Whisper auto-generate captions locally.' },
       { name: 'Style the captions', text: 'Apply a preset (anime-katakana-vibe, cinema-letterbox, gaming-neon, etc.) or customize manually.' },
       { name: 'Burn and download', text: 'Captions are rendered into the frames and the MP4 downloads directly. Your original MKV is untouched, and nothing was uploaded at any step.' }
     ],
     faq: [
       { q: 'Why can\'t browsers open MKV files?', a: 'Matroska (MKV) is a container format that browser <video> elements do not demux. The codecs inside (H.264, AAC…) are usually supported — which is exactly why a remux to MP4 works without re-encoding.' },
       { q: 'Does remuxing lose quality?', a: 'No. A remux (-c copy) copies the compressed video and audio streams bit-for-bit into a new container. Nothing is decoded or re-encoded.' },
-      { q: 'Can BurnSub read subtitle tracks embedded in the MKV?', a: 'Not directly — there is no Matroska parser in the browser. Export the track with ffmpeg (-map 0:s:0 subs.srt) or a tool like SubtitleEdit, then use Import SRT/VTT. Image-based tracks (PGS, VobSub) need OCR first.' },
+      { q: 'Can BurnSub read subtitle tracks embedded in the MKV?', a: 'Not directly — there is no Matroska parser in the browser. Export the track with ffmpeg (-map 0:s:0 subs.srt) or a tool like SubtitleEdit, then use Import subtitles. Image-based tracks (PGS, VobSub) need OCR first.' },
       { q: 'What if I drop an MKV into BurnSub anyway?', a: 'You get a clear message with the exact remux command instead of a cryptic codec error.' },
       { q: 'Is anything uploaded?', a: 'No. The remux happens on your machine with ffmpeg, and BurnSub processes the MP4 entirely in your browser.' }
     ]

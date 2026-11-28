@@ -52,7 +52,8 @@ const STEPS = new Set([
   'bridge_opened',
   'bridge_copied',
   'bridge_applied',
-  'second_added'
+  'second_added',
+  'timing_adjusted'
 ]);
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {

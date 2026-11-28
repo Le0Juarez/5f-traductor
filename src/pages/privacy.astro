@@ -8,7 +8,7 @@ const description = 'BurnSub privacy policy. Your video never leaves your device
 <BaseLayout title={title} description={description}>
   <section class="px-4 py-12 max-w-3xl mx-auto prose-burn">
     <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">Privacy Policy</h1>
-    <p class="text-slate-500 text-sm mb-8">Last updated: 2026-11-27</p>
+    <p class="text-slate-500 text-sm mb-8">Last updated: 2026-11-28</p>
 
     <h2>The short version</h2>
     <p>
@@ -43,6 +43,9 @@ const description = 'BurnSub privacy policy. Your video never leaves your device
       one), caption language, the speech model used, whether a graphics chip could be used
       and who made it (for example "nvidia" or "intel", never a model or serial number),
       how many processor threads ran, how many words came out, and error messages.
+      It also notes whether the visit came through a shared link (a style link or the
+      "pass it on" link) and whether the sharing, translation or second-language tools were
+      used — as counts only (for example how many lines were replaced), never the text.
       It contains no IP address, no file names, no video and no caption text. A one-way
       hash of your IP address is used only to rate-limit requests; it is kept in a
       separate counter table and is never stored with these counts.
@@ -70,8 +73,10 @@ const description = 'BurnSub privacy policy. Your video never leaves your device
     <p>
       BurnSub uses your browser's local storage to remember your last 5 caption
       styles between visits. This data stays on your device and is never transmitted.
-      On phones, one more word is kept there: which of two speech models to try. The
-      model name is part of the anonymous counts described above.
+      On phones, one more word is kept there: which of two speech models to try. On
+      computers, one word says whether word-by-word timing is used for auto-captions
+      (half of computers get it while we compare the two). Both are part of the anonymous
+      counts described above.
       You can clear it via your browser settings at any time.
     </p>
 
@@ -83,12 +88,27 @@ const description = 'BurnSub privacy policy. Your video never leaves your device
       data. Permalinks are stored in our edge database for at least 90 days.
     </p>
 
-    <h2>Showcase submissions (optional)</h2>
+    <h2>"Pass it on" link</h2>
     <p>
-      If you opt in to "Show in Gallery" after exporting a video, a 5-second clip
-      of your output is uploaded to our edge storage for moderation and public
-      display. This is fully opt-in and clearly indicated. You can request removal
-      anytime by emailing <a href="mailto:privacy@burnsub.com">privacy@burnsub.com</a>.
+      After an export, BurnSub offers a link you can copy or share. It is only
+      <code>burnsub.com</code> with a tag (<code>?utm_source=shared.burnsub.com</code>) so
+      we can count visits that came through it. It contains nothing from your video, your
+      captions or your style.
+    </p>
+
+    <h2>Translate via ChatGPT</h2>
+    <p>
+      This tool copies your caption text to your own clipboard so you can paste it into a
+      chatbot of your choice. BurnSub does not send your captions anywhere. What you paste
+      into another service is handled under that service's own privacy policy.
+    </p>
+
+    <h2>Showcase submissions</h2>
+    <p>
+      Showcase submissions are paused. Earlier submissions stored a style, an optional
+      handle and a short sample text; no video or video clip was ever uploaded, and the
+      sample texts have since been removed. You can ask for removal of a submission at
+      <a href="mailto:privacy@burnsub.com">privacy@burnsub.com</a>.
     </p>
 
     <h2>Children</h2>

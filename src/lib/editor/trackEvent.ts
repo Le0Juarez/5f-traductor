@@ -142,7 +142,8 @@ export type FunnelStep =
   | 'bridge_opened'
   | 'bridge_copied'
   | 'bridge_applied'
-  | 'second_added';
+  | 'second_added'
+  | 'timing_adjusted';
 
 /** The tag the post-burn "pass it on" link carries. Hostname-shaped on purpose: the
  *  event endpoint stores anything else as direct traffic. */
