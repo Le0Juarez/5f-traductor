@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { SUPPORT_URL } from '../config';
 
 const title = 'Privacy Policy — BurnSub';
 const description = 'BurnSub privacy policy. Your video never leaves your device. No content is uploaded, stored, or transmitted.';
@@ -7,7 +8,7 @@ const description = 'BurnSub privacy policy. Your video never leaves your device
 <BaseLayout title={title} description={description}>
   <section class="px-4 py-12 max-w-3xl mx-auto prose-burn">
     <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">Privacy Policy</h1>
-    <p class="text-slate-500 text-sm mb-8">Last updated: 2026-04-27</p>
+    <p class="text-slate-500 text-sm mb-8">Last updated: 2026-11-27</p>
 
     <h2>The short version</h2>
     <p>
@@ -31,26 +32,46 @@ const description = 'BurnSub privacy policy. Your video never leaves your device
       browser type, referrer, session duration. This is aggregated and used to
       improve the site. IP addresses are anonymized.
     </p>
+    <p>
+      BurnSub also keeps its own anonymous count of which steps of the tool people
+      reach, for example "video loaded", "captions generated", "export finished"{SUPPORT_URL && <>, or a click on the support link</>}.
+      Each count carries a random ID that exists only inside that browser tab and is
+      gone when the tab closes, a device type (phone or computer), the website you came
+      from (hostname only), your country (from Cloudflare), and technical details such
+      as the video's length, file type, size, resolution and audio and video format,
+      how far an export or a caption run got (also when the tab is closed in the middle of
+      one), caption language, the speech model used, whether a graphics chip could be used
+      and who made it (for example "nvidia" or "intel", never a model or serial number),
+      how many processor threads ran, how many words came out, and error messages.
+      It contains no IP address, no file names, no video and no caption text. A one-way
+      hash of your IP address is used only to rate-limit requests; it is kept in a
+      separate counter table and is never stored with these counts.
+    </p>
 
     <h2>Cookies</h2>
     <p>
-      The site uses essential cookies for analytics consent (where required by law,
-      such as GDPR jurisdictions) and Google AdSense ad personalization. You can
-      reject non-essential cookies via the consent banner.
+      BurnSub sets no cookies of its own. Google Analytics 4 may set its own cookies to
+      count visits; you can block them in your browser or with an extension, and the
+      tool works the same. The site shows no ads.
     </p>
 
-    <h2>Google AdSense</h2>
-    <p>
-      The site shows ads served by Google AdSense. AdSense uses cookies and similar
-      technologies to serve ads based on your browsing. You can opt out of personalized
-      ads at <a href="https://www.google.com/settings/ads" rel="noopener">Google's
-      Ad Settings</a>.
-    </p>
+    {SUPPORT_URL && (
+      <>
+        <h2>Support link (optional)</h2>
+        <p>
+          If you click "Support BurnSub", you leave this site for a page on Gumroad,
+          which handles the payment under its own privacy policy. BurnSub never sees your
+          payment details and loads no Gumroad code on its own pages.
+        </p>
+      </>
+    )}
 
     <h2>Local storage</h2>
     <p>
       BurnSub uses your browser's local storage to remember your last 5 caption
       styles between visits. This data stays on your device and is never transmitted.
+      On phones, one more word is kept there: which of two speech models to try. The
+      model name is part of the anonymous counts described above.
       You can clear it via your browser settings at any time.
     </p>
 

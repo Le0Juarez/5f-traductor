@@ -30,7 +30,7 @@ const NOT_FOUND_HTML = (id: string) => `<!DOCTYPE html>
 </body>
 </html>`;
 
-export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
+export const onRequestGet: PagesFunction<Env> = async ({ params, env, waitUntil }) => {
   const id = params.id as string;
   if (!id || !/^[a-z0-9]{4,12}$/i.test(id)) {
     return new Response(NOT_FOUND_HTML(id || '?'), {
@@ -47,8 +47,10 @@ export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
     });
   }
 
-  // Increment hit counter (fire-and-forget)
-  env.DB.prepare('UPDATE permalinks SET hits = hits + 1 WHERE id = ?').bind(id).run().catch(() => {});
+  // Increment the hit counter without delaying the redirect. It must be handed to
+  // waitUntil: a bare un-awaited promise may be cancelled once the response is sent,
+  // and on 2026-11-27 a real visit to /s/4w582f6g was observed not to count.
+  waitUntil(env.DB.prepare('UPDATE permalinks SET hits = hits + 1 WHERE id = ?').bind(id).run().catch(() => {}));
 
   return new Response(null, {
     status: 302,

@@ -26,6 +26,13 @@ export const GA4_ID = 'G-V0Z7G2TQ01';
 // (AdSense approval requires content + traffic — apply after launch)
 export const ADSENSE_PUBLISHER_ID = '';
 
+// ─── Optional support link (tips, handled by Gumroad) ─────────────
+// Empty means the whole feature is off: no line after a burn, no footer link.
+// To preview locally, put PUBLIC_SUPPORT_URL=https://... in .env.local (gitignored).
+// To go live, replace the fallback below with the real Gumroad product URL.
+const rawSupportUrl: string = (import.meta.env.PUBLIC_SUPPORT_URL as string | undefined) ?? '';
+export const SUPPORT_URL: string = /^https:\/\//.test(rawSupportUrl) ? rawSupportUrl : '';
+
 // ─── IndexNow API key (instant Bing/Yandex crawl trigger) ──────────
 // Verification file: /f8397a827873bc100059caae63872e98.txt (in public/)
 // Submit URLs via api.indexnow.org/indexnow?url=...&key=...

@@ -109,7 +109,9 @@ export async function extractAudioForWhisper(file: File, onProgress?: (p: number
   const tempCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
   let decoded: AudioBuffer;
   try {
-    decoded = await tempCtx.decodeAudioData(arrayBuffer.slice(0));
+    // No defensive copy: the buffer is not used again, and for a 1 GB file the copy
+    // doubled the memory needed at the exact point where large files already fail.
+    decoded = await tempCtx.decodeAudioData(arrayBuffer);
   } catch (e: any) {
     tempCtx.close().catch(() => {});
     throw new Error('Could not decode audio track — try MP4/MOV/WebM with AAC or Opus audio. (' + (e?.message || 'decode error') + ')');

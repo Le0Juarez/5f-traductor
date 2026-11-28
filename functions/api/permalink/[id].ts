@@ -4,7 +4,7 @@ interface Env {
   DB: D1Database;
 }
 
-export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
+export const onRequestGet: PagesFunction<Env> = async ({ params, env, waitUntil }) => {
   const id = params.id as string;
   if (!id || !/^[a-z0-9]{4,12}$/i.test(id)) {
     return new Response(JSON.stringify({ error: 'invalid id' }), {
@@ -21,8 +21,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
     });
   }
 
-  // Increment hit counter (fire-and-forget, doesn't block response)
-  env.DB.prepare('UPDATE permalinks SET hits = hits + 1 WHERE id = ?').bind(id).run().catch(() => {});
+  // Increment the hit counter without blocking the response; waitUntil keeps the write
+  // alive after the response is sent (see functions/s/[id].ts).
+  waitUntil(env.DB.prepare('UPDATE permalinks SET hits = hits + 1 WHERE id = ?').bind(id).run().catch(() => {}));
 
   return new Response(JSON.stringify({ id, payload: row.payload }), {
     headers: {

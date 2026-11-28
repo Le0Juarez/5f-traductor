@@ -1,8 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { SUPPORT_URL } from '../config';
 
-const title = 'About BurnSub — browser-first, ad-supported, no Pro tier';
-const description = 'BurnSub is a free, browser-based subtitle burner built by solo developer Atilla Kürük. No Pro tier. Funded by ads, not subscriptions.';
+const title = 'About BurnSub — browser-first, free, no Pro tier';
+const description = 'BurnSub is a free, browser-based subtitle burner built by solo developer Atilla Kürük. No Pro tier, no ads.';
 ---
 <BaseLayout title={title} description={description}>
   <section class="px-4 py-12 max-w-3xl mx-auto prose-burn">
@@ -24,21 +25,22 @@ const description = 'BurnSub is a free, browser-based subtitle burner built by s
 
     <h2>Why "burn subs locally"?</h2>
     <p>
-      Existing subtitle tools — Veed, Kapwing, Clideo — share three frustrating
-      patterns: they upload your video to their servers, they watermark the free output,
-      and they push paid plans before you've even tried the tool. None of that is a
-      technical limitation. It's a business model.
+      Most online subtitle tools work the same way: you upload your video to their
+      servers, and the free export comes with limits such as a watermark or a lower
+      resolution, with the rest in a paid plan. That follows from where the work
+      happens: a server someone has to pay for.
     </p>
     <p>
       BurnSub takes the opposite approach. The browser is the workspace. Your video
       stays on your device. The output is clean. There's no Pro tier to upgrade to.
     </p>
 
-    <h2>How it makes money</h2>
+    <h2>How it is paid for</h2>
     <p>
-      Google AdSense. That's the entire revenue stream. No subscriptions, no Pro
-      features, no upselling. If the ads ever feel intrusive,
-      <a href="mailto:hello@burnsub.com">tell us</a> — we'll fix it.
+      BurnSub is free to use and has no ads, no Pro tier and no paywall. Because the
+      video work happens in your browser, there are almost no server costs, and the
+      maker covers them.
+      {SUPPORT_URL && <>If it saved you time, you can <a href="/support/">support BurnSub with an optional tip</a>. A tip unlocks nothing: BurnSub works the same for everyone.</>}
     </p>
 
     <h2>The tech</h2>
@@ -52,8 +54,9 @@ const description = 'BurnSub is a free, browser-based subtitle burner built by s
     <h2>Privacy</h2>
     <p>
       BurnSub doesn't collect, transmit, or store any video content. The site uses
-      basic anonymized analytics (page views, browser type) and Google AdSense ads.
-      That's it. Read the full <a href="/privacy/">privacy policy</a>.
+      basic anonymized analytics (page views, browser type) and a small first-party
+      count of which tool steps people reach. It shows no ads.
+      Read the full <a href="/privacy/">privacy policy</a>.
     </p>
 
     <h2>Contact</h2>

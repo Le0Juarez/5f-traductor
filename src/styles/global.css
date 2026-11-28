@@ -86,13 +86,17 @@ body {
   text-decoration: none;
 }
 
-.btn-burn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(249, 115, 22, 0.4);
+/* Hover only where a real pointer exists. On touch screens the browser keeps :hover
+   applied after a tap, which left buttons lifted and glowing until the next tap. */
+@media (hover: hover) and (pointer: fine) {
+  .btn-burn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(249, 115, 22, 0.4);
+  }
 }
 
 .btn-burn:active {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.98);
 }
 
 .btn-ghost {
@@ -112,9 +116,59 @@ body {
   text-decoration: none;
 }
 
-.btn-ghost:hover {
+@media (hover: hover) and (pointer: fine) {
+  .btn-ghost:hover {
+    border-color: #F97316;
+    background: rgba(249, 115, 22, 0.08);
+  }
+}
+
+/* Press feedback for touch, where :hover does not exist. */
+.btn-ghost:active {
   border-color: #F97316;
-  background: rgba(249, 115, 22, 0.08);
+  background: rgba(249, 115, 22, 0.14);
+}
+
+/* Buttons: no 300 ms tap delay, and no grey flash laid over our own press state. */
+.btn-burn,
+.btn-ghost {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.btn-burn:focus-visible,
+.btn-ghost:focus-visible {
+  outline: 2px solid #FB923C;
+  outline-offset: 2px;
+}
+
+/* ── Support line (shown after a finished export) ─────────────────── */
+/* The element is visible by default; the keyframe only supplies the starting point, so
+   nothing depends on the animation running. 200 ms exponential ease-out, 4 px of travel.
+   Reduced motion keeps the fade and drops the movement. */
+@keyframes support-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+@keyframes support-fade {
+  from { opacity: 0; }
+}
+
+.support-line {
+  animation: support-in 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .support-line {
+    animation-name: support-fade;
+  }
+}
+
+/* Thumb-sized target on phones; the rest of the toolbar keeps its compact buttons. */
+@media (pointer: coarse) {
+  .support-cta {
+    min-height: 44px;
+  }
 }
 
 /* ── Drop zone ────────────────────────────────────────────────────── */

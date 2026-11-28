@@ -1,4 +1,6 @@
 ---
+import ComparisonTable from '../components/Wedge/ComparisonTable.astro';
+import { threeWayRows } from '../lib/competitors';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ToolApp from '../components/Editor/ToolApp.astro';
@@ -60,7 +62,7 @@ const howToSchema = {
         </a>
       </div>
       <p class="mt-5 text-xs text-slate-500">
-        Veed paywalls. Kapwing watermarks. Clideo uploads. <span class="text-orange-300">BurnSub doesn't.</span>
+        No watermark, no upload, no account. <span class="text-orange-300">Free, with no paid plan.</span>
       </p>
       <p id="burn-counter" class="mt-2 text-xs text-slate-400 hidden"></p>
     </div>
@@ -73,72 +75,9 @@ const howToSchema = {
   <section class="px-4 py-12 bg-ink-soft/40">
     <div class="max-w-5xl mx-auto">
       <h2 class="text-2xl md:text-3xl font-bold text-white text-center mb-10">
-        Why BurnSub vs the big subtitle tools?
+        BurnSub next to three big online editors
       </h2>
-      <div class="overflow-x-auto rounded-xl border border-slate-800/60">
-        <table class="compare-table">
-          <thead>
-            <tr>
-              <th>Feature</th>
-              <th class="text-orange-400">BurnSub</th>
-              <th>Veed.io</th>
-              <th>Kapwing</th>
-              <th>Clideo</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>No upload (privacy)</td>
-              <td class="yes">✓</td>
-              <td class="no">✗</td>
-              <td class="no">✗</td>
-              <td class="no">✗</td>
-            </tr>
-            <tr>
-              <td>No watermark on free tier</td>
-              <td class="yes">✓</td>
-              <td class="no">✗</td>
-              <td class="no">✗</td>
-              <td class="no">✗</td>
-            </tr>
-            <tr>
-              <td>No signup required</td>
-              <td class="yes">✓</td>
-              <td class="no">✗</td>
-              <td class="no">✗</td>
-              <td class="no">✗</td>
-            </tr>
-            <tr>
-              <td>4K input supported</td>
-              <td class="yes">✓</td>
-              <td class="no">Pro only</td>
-              <td class="no">Pro only</td>
-              <td class="no">Pro only</td>
-            </tr>
-            <tr>
-              <td>File size limit</td>
-              <td class="yes">None</td>
-              <td class="no">250 MB</td>
-              <td class="no">250 MB</td>
-              <td class="no">500 MB</td>
-            </tr>
-            <tr>
-              <td>Encoding speed</td>
-              <td class="yes">⚡ 3–10× realtime, on-device</td>
-              <td class="no">Cloud render queue</td>
-              <td class="no">Cloud render queue</td>
-              <td class="no">Cloud render queue</td>
-            </tr>
-            <tr>
-              <td>Price</td>
-              <td class="yes">$0 forever</td>
-              <td class="no">$24/mo</td>
-              <td class="no">$24/mo</td>
-              <td class="no">$9/mo</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <ComparisonTable rows={threeWayRows(['watermark', 'upload', 'account', 'freeRes', 'freeLimits', 'price'])} />
     </div>
   </section>
 

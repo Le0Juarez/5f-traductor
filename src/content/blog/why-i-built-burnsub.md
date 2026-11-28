@@ -15,7 +15,7 @@ readingTime: 8
 draft: false
 ---
 
-The browser-based subtitle-tool market is crowded. Veed, Kapwing, Clideo, Submagic, HappyScribe — and a long tail of smaller services. None of them are bad. But all of them share the same compromise: you upload your video to their server, you wait, you may get a watermark, and at some point a paywall appears.
+The browser-based subtitle-tool market is crowded. Veed, Kapwing, Clideo, Submagic, HappyScribe — and a long tail of smaller services. None of them are bad. But the upload-based ones share the same compromise: you send your video to their server, you wait, you may get a watermark, and at some point a paywall appears.
 
 BurnSub is built on the opposite trade-off. The video never leaves your device. The captions are burned in locally, using your machine's hardware. There is no upload, no watermark, no signup, and the entire tool is free because the architecture removes the costs that would justify a subscription.
 
@@ -34,7 +34,7 @@ Every step in that pipeline has a cost.
 
 **The upload step** scales linearly with file size. A 30-second 1080p clip might be 50–100 MB. A 5-minute 4K clip can be 500 MB or more. Even on a fast connection, a 500 MB upload is a 1–5 minute wait. On a typical home connection it is much longer. For a quick task, the wait is the dominant part of the experience.
 
-**The server step** costs the tool operator real money. Encoding video on a server farm is bandwidth, storage, and compute. A free tier that processed everyone's full-resolution video would bankrupt the operator. That is why almost every "free" tier in this category has caps: file size limits (often 250 MB), duration limits (often 5 minutes on free), watermarks on the output, signup walls.
+**The server step** costs the tool operator real money. Encoding video on a server farm is bandwidth, storage, and compute. A free tier that processed everyone's full-resolution video would bankrupt the operator. That is why almost every "free" tier in this category has caps: file size limits, length limits, lower export resolution, or a watermark on the output.
 
 **The watermark step** is the operator's leverage. A watermark on free output is the conversion mechanism — it pushes users to the paid tier where the watermark goes away. Most tools in this category make their money exactly here.
 

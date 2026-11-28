@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import { SUPPORT_URL } from '../../config';
 
 const styles = await getCollection('styles');
 const stylesData = styles.map(s => s.data);
@@ -24,7 +25,7 @@ const stylesData = styles.map(s => s.data);
         </button>
       </div>
       <p class="mt-6 text-xs text-slate-500">
-        Auto-captioning downloads the Whisper model once (~460 MB with a GPU, ~286 MB without) — cached for instant reload.
+        Auto-captioning downloads the Whisper model once (about 290 MB) — cached for instant reload.
         Already have subtitles? Importing an .srt or .vtt skips it entirely.
       </p>
       <div id="compat-warn" class="mt-4 text-xs text-amber-400 hidden"></div>
@@ -94,11 +95,43 @@ const stylesData = styles.map(s => s.data);
               <button id="add-line-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Add an empty caption line you can fill in by hand">+ Add line</button>
               <button id="export-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Download captions as .srt (works in any video player and editor)">↓ SRT</button>
               <button id="export-vtt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Download captions as .vtt (web-standard format for HTML5 video)">↓ VTT</button>
+              <button id="bridge-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="bridge-panel" title="Translate the caption text with ChatGPT or any chatbot — the timings stay as they are">⇄ Translate via ChatGPT</button>
+              <button id="second-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Burn a second language too: load its .srt or .vtt — it appears smaller, next to the main captions">↑ 2nd language</button>
+              <input id="second-file-input" type="file" accept=".srt,.vtt,text/vtt,application/x-subrip" class="hidden" />
+            </div>
+            <!-- Translate bridge: only caption text leaves, via the user's own clipboard. -->
+            <div id="bridge-panel" class="hidden mt-3 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-2 text-xs text-slate-300">
+              <p class="leading-relaxed">
+                Translate with ChatGPT or any chatbot, and keep every timing. <strong class="text-slate-200">1.</strong> Copy the text and
+                paste it into the chat. <strong class="text-slate-200">2.</strong> Paste the answer below and apply. Only the caption
+                text goes to your clipboard; BurnSub does not send your captions anywhere.
+              </p>
+              <label class="flex items-center gap-2">
+                <span class="text-slate-400 shrink-0">Into</span>
+                <input id="bridge-lang" type="text" value="English" maxlength="40" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs" />
+              </label>
+              <div id="bridge-parts" class="flex flex-wrap gap-2"></div>
+              <textarea id="bridge-answer" rows="5" placeholder="Paste the chatbot's answer here (numbered lines)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs"></textarea>
+              <div class="flex flex-wrap gap-2">
+                <button id="bridge-apply" type="button" class="btn-ghost text-sm !py-1.5 !px-3">Replace with translation</button>
+                <button id="bridge-apply-second" type="button" class="btn-ghost text-sm !py-1.5 !px-3" title="Keep these captions and burn the translation as a second line">Add as 2nd language</button>
+                <button id="bridge-undo" type="button" class="btn-ghost text-sm !py-1.5 !px-3 hidden">↺ Undo</button>
+              </div>
+              <p id="bridge-status" class="text-slate-400" role="status" aria-live="polite"></p>
+            </div>
+            <!-- Second language: burned smaller, next to the main captions. -->
+            <div id="second-bar" class="hidden mt-3 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-wrap items-center gap-2 text-xs text-slate-300">
+              <span id="second-info" class="w-full text-slate-200"></span>
+              <label class="flex items-center gap-1.5">Colour <input id="second-color" type="color" value="#FFE066" class="h-7 w-9 bg-transparent border border-slate-700 rounded" /></label>
+              <label class="flex items-center gap-1.5">Size <input id="second-scale" type="range" min="50" max="100" step="5" value="75" class="w-24 accent-orange-500" /></label>
+              <button id="second-swap" type="button" class="btn-ghost text-sm !py-1.5 !px-3" title="Make the second language the main captions (and edit it in the list)">⇅ Swap</button>
+              <button id="second-export" type="button" class="btn-ghost text-sm !py-1.5 !px-3">↓ SRT</button>
+              <button id="second-remove" type="button" class="btn-ghost text-sm !py-1.5 !px-3">✕ Remove</button>
             </div>
             <p class="mt-3 text-xs text-slate-500">
               Already have subtitles? <strong class="text-slate-400">Import SRT/VTT</strong> skips the model download entirely.
-              Otherwise the first auto-caption downloads the Whisper model once — ~460 MB with a GPU, ~286 MB without — and caches it.
-              Transcription then takes roughly 10–30 s per minute of audio on a GPU, or a little longer than the clip itself without one.
+              Otherwise the first auto-caption downloads the Whisper model once — about 290 MB — and caches it.
+              Transcription then usually takes about as long as the clip itself with a GPU, and several times as long without one — the page shows a real estimate once it has started.
             </p>
           </div>
         </div>
@@ -279,6 +312,10 @@ const stylesData = styles.map(s => s.data);
               <option value="uk">Ukrainian</option>
               <option value="sv">Swedish</option>
             </select>
+            <label id="translate-row" class="mt-2 flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+              <input id="ctl-translate" type="checkbox" class="mt-0.5 accent-orange-500" />
+              <span>Translate to English while captioning <span class="text-slate-500">(on this device, free; rough for some languages — please proofread)</span></span>
+            </label>
           </div>
 
           <!-- Burn button -->
@@ -316,6 +353,33 @@ const stylesData = styles.map(s => s.data);
             </div>
             <div id="burn-eta" class="text-xs text-slate-500 mt-1"></div>
             <div class="text-[10px] text-slate-600 mt-1">Keep this tab in the foreground while encoding — switching away slows or pauses the burn.</div>
+
+            <!-- "Pass it on" line, revealed after a finished export. The finished video
+                 never carries a BurnSub mark, so this is the only moment we ask; the link
+                 is the bare site plus a source tag, nothing from the user's video. -->
+            <div id="share-line" class="support-line hidden mt-4 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-3">
+              <p class="text-xs leading-relaxed text-slate-300">
+                Know someone who needs subtitles? Pass BurnSub on — the link is just burnsub.com, nothing from your video.
+              </p>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="share-url" type="text" readonly aria-label="Link to BurnSub" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-300 text-xs" />
+                <button id="share-btn" type="button" class="support-cta btn-ghost text-sm !py-1.5 !px-3">Copy link</button>
+              </div>
+            </div>
+
+            <!-- Optional support line. Rendered only when a support URL is configured
+                 (src/config.ts); revealed by the script after a finished export. -->
+            {SUPPORT_URL && (
+              <div id="support-line" class="support-line hidden mt-4 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-3">
+                <p class="text-xs leading-relaxed text-slate-300">
+                  BurnSub is free and made by one person. If it saved you time, you can support it.
+                </p>
+                <a id="support-link" href={SUPPORT_URL} target="_blank" rel="noopener" class="support-cta btn-ghost text-sm !py-1.5 !px-3 sm:self-start">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                  Support BurnSub<span class="sr-only"> (opens in a new tab)</span>
+                </a>
+              </div>
+            )}
           </div>
         </aside>
       </div>
@@ -326,7 +390,7 @@ const stylesData = styles.map(s => s.data);
   <div id="showcase-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center px-4">
     <div class="bg-ink-soft border border-slate-800 rounded-2xl max-w-md w-full p-6">
       <h3 class="text-xl font-bold text-white mb-2">🎉 Burn complete!</h3>
-      <p class="text-sm text-slate-300 mb-4">Want to share this style on the public showcase? Just style settings — no video, no upload.</p>
+      <p class="text-sm text-slate-300 mb-4">Want to share this style on the public showcase? It sends the style settings, your handle if you enter one, and the sample text you type below. No video, and nothing from your captions.</p>
       <label class="block text-xs text-slate-400 mb-1">Your handle (optional)</label>
       <input id="showcase-handle" type="text" placeholder="@yourhandle" maxlength="32" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm mb-3" />
       <label class="block text-xs text-slate-400 mb-1">Sample caption text (max 80 chars)</label>
@@ -344,13 +408,17 @@ const stylesData = styles.map(s => s.data);
 <script>
   import { checkCapabilities } from '../../lib/editor/compat';
   import { loadVideoFile, extractAudioForWhisper, fmtTime, fmtSize, revokeLoaded, type LoadedVideo } from '../../lib/editor/videoLoader';
-  import { loadWhisper, reloadWhisperOnWasm, transcribe, getActiveDevice, modelDownloadMb, wordTimestampsEnabled, getLastTimestampMode, type CaptionLine, type LoadProgress } from '../../lib/editor/whisper';
-  import { renderCaption, captionAt } from '../../lib/editor/subtitleRenderer';
+  import { loadWhisper, reloadWhisperOnWasm, transcribe, getActiveDevice, modelDownloadMb, modelArm, modelMeta, wordTimestampsEnabled, wordMeta, type WhisperTask, getLastTimestampMode, checkBackend, getGpuVendor, looksDegenerate, gpuDtypeName, getDownloadRetries, getLiveProgress, getRunnerInfo, fmtDuration, type CaptionLine, type LoadProgress } from '../../lib/editor/whisper';
+  import { renderCaption, drawCaptionsAt } from '../../lib/editor/subtitleRenderer';
+  import { SECOND_DEFAULTS, secondFromTexts, type SecondTrack } from '../../lib/editor/secondTrack';
   import { burnVideo, pickMimeType, extensionForMime, type BurnProgress, type BurnResult } from '../../lib/editor/burner';
-  import { fastBurnVideo, fastPathAvailable } from '../../lib/editor/fastBurner';
+  import { fastBurnVideo, fastPathAvailable, FastPathError, type FastProbe } from '../../lib/editor/fastBurner';
+  import { audioLabel } from '../../lib/editor/burnChecks';
+  import { keepAwake, wakeLockSupported } from '../../lib/editor/wakeLock';
   import { importSubtitleFile } from '../../lib/editor/subtitleImport';
   import { captionsToSrt, captionsToVtt, downloadFile, downloadBlob } from '../../lib/editor/srtExport';
-  import { trackBurn, trackStep } from '../../lib/editor/trackEvent';
+  import { partCount, buildPart, parseAnswer, applyTranslation } from '../../lib/editor/translateBridge';
+  import { trackBurn, trackStep, scrubFileName, arrivalVia, SHARE_TAG } from '../../lib/editor/trackEvent';
   import { DEFAULT_STYLE, encodeStyle, decodeStyle, type SubtitleStyle } from '../../lib/styleSerializer';
 
   // ── Compat check ────────────────────────────────────────────────
@@ -384,6 +452,7 @@ const stylesData = styles.map(s => s.data);
   // Funnel baseline. Every later step is measured against this, so we finally see
   // how far people actually get instead of only counting finished burns.
   trackStep('page_view', {
+    via: arrivalVia(),
     webgpu: 'gpu' in navigator,
     webcodecs: typeof VideoEncoder !== 'undefined',
     blocked: compat.blockers.length > 0
@@ -393,6 +462,73 @@ const stylesData = styles.map(s => s.data);
   let style: SubtitleStyle = DEFAULT_STYLE;
   let loadedVideo: LoadedVideo | null = null;
   let captions: CaptionLine[] = [];
+  // Optional second language, burned next to the main captions (null = none).
+  let second: SecondTrack | null = null;
+  // Which part of an auto-caption run is in flight (null = none) - reported on pagehide.
+  let captionStage: 'extract' | 'download' | 'transcribe' | null = null;
+
+  // ── Support line (optional tips) ────────────────────────────────
+  // Shown once something has actually been exported, and only after the showcase modal
+  // is out of the way: an entrance that plays behind an overlay is wasted, and two asks
+  // stacked on one success moment would be worse. The element exists only when a support
+  // URL is configured (src/config.ts), so without one all of this does nothing.
+  const supportLine = document.getElementById('support-line');
+  const supportLink = document.getElementById('support-link');
+  let exportedThisFile = false;
+  // The speech model behind this tab's captions, once auto-caption has produced some.
+  // Burn events carry it so the phone A/B can be read all the way to a finished burn,
+  // not just to a finished transcription. A tab that imported an SRT has none.
+  let captionModel: 'small' | 'base' | null = null;
+  function revealSupport() {
+    if (!supportLine || !exportedThisFile) return;
+    if (!supportLine.classList.contains('hidden')) return;
+    supportLine.classList.remove('hidden');
+    trackStep('support_shown');
+  }
+  function hideSupport() {
+    supportLine?.classList.add('hidden');
+  }
+  supportLink?.addEventListener('click', () => trackStep('support_clicked', { from: 'burn' }));
+
+  // ── "Pass it on" line (after a finished export) ─────────────────
+  // Replaces the showcase dialog in this moment (VERBREITUNG-2026-11-27.md, Weg 1).
+  // Phones get the system share sheet; everything else copies the link.
+  const shareLine = document.getElementById('share-line');
+  const shareUrlInput = document.getElementById('share-url') as HTMLInputElement | null;
+  const shareBtnEl = document.getElementById('share-btn') as HTMLButtonElement | null;
+  const passOnUrl = `${location.origin}/?utm_source=${SHARE_TAG}`;
+  const useNativeShare = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
+  if (shareUrlInput) shareUrlInput.value = passOnUrl;
+  if (shareBtnEl && useNativeShare) shareBtnEl.textContent = 'Share';
+  function revealShare() {
+    if (!shareLine || !exportedThisFile) return;
+    if (!shareLine.classList.contains('hidden')) return;
+    shareLine.classList.remove('hidden');
+    trackStep('share_shown');
+  }
+  function hideShare() {
+    shareLine?.classList.add('hidden');
+  }
+  shareUrlInput?.addEventListener('focus', () => shareUrlInput.select());
+  shareBtnEl?.addEventListener('click', async () => {
+    if (useNativeShare) {
+      try {
+        await navigator.share({ title: 'BurnSub', text: 'Burn subtitles into a video in the browser — free, no upload, no watermark.', url: passOnUrl });
+        trackStep('share_clicked', { method: 'native' });
+      } catch { /* dismissed the sheet: not a share */ }
+      return;
+    }
+    trackStep('share_clicked', { method: 'copy' });
+    try {
+      await navigator.clipboard.writeText(passOnUrl);
+      shareBtnEl.textContent = '✓ Copied';
+      setTimeout(() => { shareBtnEl.textContent = 'Copy link'; }, 1800);
+    } catch {
+      // No clipboard permission: leave the link selected for Ctrl+C.
+      shareUrlInput?.focus();
+      shareUrlInput?.select();
+    }
+  });
 
   // Hydrate from URL ?s=
   const urlParams = new URLSearchParams(location.search);
@@ -455,6 +591,18 @@ const stylesData = styles.map(s => s.data);
   const ctlUppercase = document.getElementById('ctl-uppercase') as HTMLInputElement;
   const ctlItalic = document.getElementById('ctl-italic') as HTMLInputElement;
   const ctlLanguage = document.getElementById('ctl-language') as HTMLSelectElement;
+  const ctlTranslate = document.getElementById('ctl-translate') as HTMLInputElement;
+  const translateRow = document.getElementById('translate-row')!;
+  // Whisper can only translate INTO English, so the option is pointless for English audio.
+  function syncTranslateRow() {
+    const english = ctlLanguage.value === 'en';
+    translateRow.classList.toggle('hidden', english);
+    if (english) ctlTranslate.checked = false;
+  }
+  ctlLanguage.addEventListener('change', syncTranslateRow);
+  syncTranslateRow();
+  const whisperTask = (): WhisperTask => (ctlTranslate.checked && ctlLanguage.value !== 'en' ? 'translate' : 'transcribe');
+  const isPortrait = () => !!loadedVideo && loadedVideo.height > loadedVideo.width;
   const sizeVal = document.getElementById('size-val')!;
   const trackingVal = document.getElementById('tracking-val')!;
   const strokeWidthVal = document.getElementById('stroke-width-val')!;
@@ -568,7 +716,7 @@ const stylesData = styles.map(s => s.data);
       loadedVideo = await loadVideoFile(file, p => showStatus(`Loading… ${p.percent ?? ''}%`));
     } catch (e: any) {
       alert(e?.message || 'Could not load video');
-      trackStep('video_load_failed', { error: String(e?.message || 'unknown').slice(0, 80) });
+      trackStep('video_load_failed', { error: scrubFileName(e?.message, file.name) });
       hideStatus();
       return;
     }
@@ -627,12 +775,8 @@ const stylesData = styles.map(s => s.data);
       previewCtx.fillStyle = '#000';
       previewCtx.fillRect(0, 0, w, h);
     }
-    const line = captionAt(captions, time);
-    if (line) {
-      const dur = line.end - line.start;
-      const progress = dur > 0 ? Math.min(1, Math.max(0, (time - line.start) / dur)) : 1;
-      renderCaption({ ctx: previewCtx, width: w, height: h }, style, line.text, progress, { tSec: time, line });
-    } else if (captions.length === 0) {
+    const drew = drawCaptionsAt({ ctx: previewCtx, width: w, height: h }, style, captions, time, second);
+    if (!drew && captions.length === 0) {
       // No captions yet — show sample text
       renderCaption({ ctx: previewCtx, width: w, height: h }, style, 'YOUR CAPTIONS APPEAR HERE', 1);
     }
@@ -699,7 +843,13 @@ const stylesData = styles.map(s => s.data);
         const i = parseInt(el.dataset.i!);
         const k = el.dataset.k as 'start' | 'end' | 'text';
         if (k === 'text') (captions[i] as any)[k] = el.value;
-        else (captions[i] as any)[k] = parseFloat(el.value) || 0;
+        else {
+          (captions[i] as any)[k] = parseFloat(el.value) || 0;
+          // Word timings are absolute; once the line moves they no longer fit it. Karaoke
+          // then spreads the words over the new range. (A text edit keeps them: the
+          // renderer only uses them while the word count still matches.)
+          delete captions[i].words;
+        }
       });
     });
     captionsList.querySelectorAll<HTMLButtonElement>('button[data-del]').forEach(b => {
@@ -714,8 +864,11 @@ const stylesData = styles.map(s => s.data);
   // Auto-caption
   captionBtn.addEventListener('click', async () => {
     if (!loadedVideo) return;
-    trackStep('caption_clicked', { sec: Math.round(loadedVideo.durationSec), mb: modelDownloadMb() });
     captionBtn.disabled = true;
+    // Decide GPU or CPU before anything is downloaded (and before the size is reported).
+    const backend = await checkBackend();
+    const onCpu = backend !== 'gpu-ok' && backend !== 'check-failed';
+    trackStep('caption_clicked', { sec: Math.round(loadedVideo.durationSec), mb: modelDownloadMb(), backend, gpu: getGpuVendor(), ...modelMeta() });
     captionProgress.classList.remove('hidden');
     const setBar = (pct: number) => { captionBar.style.width = `${Math.max(0, Math.min(100, pct))}%`; };
 
@@ -743,14 +896,14 @@ const stylesData = styles.map(s => s.data);
       // The explanation goes in a dialog: #caption-status is a single truncated line
       // and on a phone cut this message off after a few words.
       if (dur > 180) {
-        trackStep('caption_mobile_gated', { sec: Math.round(dur), outcome: 'blocked' });
+        trackStep('caption_mobile_gated', { sec: Math.round(dur), outcome: 'blocked', ...modelMeta() });
         alert('Auto-captioning videos over 3 minutes does not finish on phones — the speech model needs more memory than a phone gives a browser tab.\n\nImport an .srt/.vtt file instead, or open BurnSub on a computer.');
         stopBeforeStart('Use Import SRT/VTT for long videos');
         pointToImport();
         return;
       }
       const ok = confirm(`Auto-captioning a ${Math.round(dur)}-second video rarely finishes on a phone — the speech model needs more memory than most phones give a browser tab, and it is a ${modelDownloadMb()} MB download.\n\nFaster: import an .srt/.vtt file, or use a computer.\n\nTry on this phone anyway?`);
-      trackStep('caption_mobile_gated', { sec: Math.round(dur), outcome: ok ? 'accepted' : 'declined' });
+      trackStep('caption_mobile_gated', { sec: Math.round(dur), outcome: ok ? 'accepted' : 'declined', ...modelMeta() });
       if (!ok) {
         stopBeforeStart('Try Import SRT/VTT instead');
         pointToImport();
@@ -758,9 +911,30 @@ const stylesData = styles.map(s => s.data);
       }
     }
 
-    // Warn about long videos
-    if (dur > 600) {
-      const ok = confirm(`This video is ${Math.round(dur / 60)} min long. Captioning may take 5–20 minutes depending on your hardware. Continue?`);
+    // Say honestly what a long run means, before the download — without numbers we
+    // cannot stand behind. Desktop sessions Oct 1 – Nov 26 2026 measured clip length ÷
+    // inference time mostly 0.15–0.6x on the CPU (one thread, before the worker and
+    // threading change) and anywhere from under 0.6x to over 5x on a GPU, so any fixed
+    // range would be wrong for many machines. The real estimate appears once the run
+    // has started. The old text promised "5–20 minutes" for anything over 10 minutes;
+    // of 87 such desktop clips, 10 finished.
+    const longOnCpu = onCpu && !isPhone && dur > 300;
+    if (longOnCpu || dur > 600) {
+      const msg = onCpu
+        ? `No usable graphics chip was found in this browser, so captioning runs on the processor. For this ${fmtDuration(dur)} video that can take several times as long as the video itself.
+
+You will see a real time estimate shortly after it starts, and the tab has to stay open.
+
+Faster: Chrome or Edge on a computer with a graphics chip, or import an .srt/.vtt file.
+
+Start anyway?`
+        : `This video is ${fmtDuration(dur)} long. Captioning often takes about as long as the video itself, and on slower graphics chips several times that.
+
+You will see a real time estimate shortly after it starts, and the tab has to stay open.
+
+Continue?`;
+      const ok = confirm(msg);
+      trackStep('caption_long_warned', { sec: Math.round(dur), backend, outcome: ok ? 'accepted' : 'declined' });
       if (!ok) {
         captionBtn.disabled = false;
         captionProgress.classList.add('hidden');
@@ -769,6 +943,26 @@ const stylesData = styles.map(s => s.data);
       }
     }
 
+    // Model download and transcription take minutes; a locked phone screen would stall them.
+    const releaseAwake = keepAwake();
+    // A tab that is closed or reloaded mid-run reports where it stood. A tab the browser
+    // kills for memory cannot, so "start without done, failed or abandoned" then means a
+    // crash rather than an impatient user — until now the two were indistinguishable.
+    captionStage = 'extract';
+    const runStart = performance.now();
+    const onLeave = () => {
+      if (!captionStage) return;
+      const live = getLiveProgress();
+      trackStep('caption_abandoned', {
+        stage: captionStage,
+        pct: live?.percent ?? 0,
+        elapsed: Math.round((performance.now() - runStart) / 1000),
+        sec: Math.round(dur),
+        device: getActiveDevice() || 'unknown',
+        ...modelMeta()
+      });
+    };
+    window.addEventListener('pagehide', onLeave);
     try {
       captionStatus.textContent = 'Extracting audio from video…';
       setBar(2);
@@ -781,10 +975,13 @@ const stylesData = styles.map(s => s.data);
       setBar(10);
       // The model download is the single biggest suspected drop-off point, so both
       // ends of it are measured separately.
-      trackStep('model_download_start', { mb: modelDownloadMb() });
+      captionStage = 'download';
+      trackStep('model_download_start', { mb: modelDownloadMb(), backend, ...modelMeta() });
       const onLoad = (p: LoadProgress) => {
         if (p.status === 'downloading') {
-          captionStatus.textContent = `Downloading model: ${Math.round((p.percent ?? 0))}%`;
+          captionStatus.textContent = /retrying|falling back/.test(p.message ?? '')
+            ? p.message!
+            : `Downloading speech model (${modelDownloadMb()} MB, once): ${Math.round((p.percent ?? 0))}%`;
           setBar(10 + (p.percent ?? 0) * 0.20);
         } else if (p.status === 'ready') {
           captionStatus.textContent = 'Model loaded — starting transcription…';
@@ -794,20 +991,35 @@ const stylesData = styles.map(s => s.data);
         }
       };
       await loadWhisper(onLoad);
-      trackStep('model_download_done', { device: getActiveDevice() || 'unknown' });
+      trackStep('model_download_done', { device: getActiveDevice() || 'unknown', backend, retries: getDownloadRetries(), ...modelMeta() });
+      captionStage = 'transcribe';
 
       // Emitted BEFORE inference so a tab that dies mid-transcription still leaves a
       // record of what it was attempting. A start without a matching done/failed is the
       // signature of an out-of-memory kill, which cannot report itself.
       trackStep('transcribe_start', {
-        mode: wordTimestampsEnabled() ? 'word' : 'sentence',
+        mode: wordTimestampsEnabled(ctlLanguage.value, whisperTask()) ? 'word' : 'sentence',
+        task: whisperTask(),
+        ...wordMeta(),
         sec: Math.round(dur),
-        device: getActiveDevice() || 'unknown'
+        device: getActiveDevice() || 'unknown',
+        where: getRunnerInfo().where,
+        threads: getRunnerInfo().threads,
+        ...modelMeta()
       });
 
-      const onInfer = (p: { stage: string; percent?: number; message?: string }) => {
+      const onInfer = (p: { stage: string; percent?: number; message?: string; preview?: string }) => {
         captionStatus.textContent = p.message ?? `${p.stage}…`;
         if (p.percent != null) setBar(30 + p.percent * 0.65);
+        // Show the words as they arrive: on a slow machine this is the only sign that
+        // the run is alive between two progress steps.
+        if (p.preview && captions.length === 0) {
+          captionsList.textContent = '';
+          const live = document.createElement('p');
+          live.className = 'text-slate-400 text-sm italic';
+          live.textContent = `…${p.preview.trim()}`;
+          captionsList.appendChild(live);
+        }
       };
       // Wall-clock inference time goes into the funnel: it calibrates the "about Xs"
       // estimate against real videos, and it separates a slow run that finished from a
@@ -816,25 +1028,45 @@ const stylesData = styles.map(s => s.data);
       let retriedOnCpu = false;
       let lines: CaptionLine[];
       try {
-        lines = await transcribe(audio, ctlLanguage.value, onInfer);
+        lines = await transcribe(audio, ctlLanguage.value, onInfer, { task: whisperTask(), portrait: isPortrait() });
       } catch (err: any) {
         // WebGPU fp16 sometimes transcribes audible speech to nothing. One retry on the
         // CPU backend turns that from a dead end into a slower success.
         if (getActiveDevice() !== 'webgpu' || !/token_ids must be a non-empty array/.test(String(err?.message))) throw err;
         console.warn('[BurnSub] WebGPU returned no text, retrying on CPU:', err);
         retriedOnCpu = true;
-        captionStatus.textContent = 'The GPU returned no text — retrying on the CPU (one more download)…';
+        captionStatus.textContent = 'The GPU returned no text — retrying on the processor…';
         setBar(10);
         await reloadWhisperOnWasm(onLoad);
-        lines = await transcribe(audio, ctlLanguage.value, onInfer);
+        lines = await transcribe(audio, ctlLanguage.value, onInfer, { task: whisperTask(), portrait: isPortrait() });
+      }
+      // The GPU can also return confident nonsense — one word repeated — and until now
+      // that was shown as "✓ 2 caption lines generated". Same cure: once more on the CPU.
+      let gpuDegenerate = false;
+      if (getActiveDevice() === 'webgpu' && looksDegenerate(lines, dur)) {
+        gpuDegenerate = true;
+        retriedOnCpu = true;
+        console.warn('[BurnSub] WebGPU result looks degenerate, retrying on CPU:', lines.map(l => l.text).join(' ').slice(0, 80));
+        captionStatus.textContent = 'The graphics chip returned an unusable result — retrying on the processor…';
+        setBar(10);
+        await reloadWhisperOnWasm(onLoad);
+        lines = await transcribe(audio, ctlLanguage.value, onInfer, { task: whisperTask(), portrait: isPortrait() });
       }
       const inferSec = Math.round((performance.now() - inferStart) / 1000);
 
       setBar(100);
       captions = lines;
+      forgetBridgeUndo();
       renderCaptionsList();
-      trackStep('transcribe_done', { lines: lines.length, lang: ctlLanguage.value, device: getActiveDevice() || 'unknown', mode: getLastTimestampMode() || 'unknown', sec: Math.round(dur), inferSec, retriedOnCpu });
-      captionStatus.textContent = `✓ ${lines.length} caption lines generated`;
+      trackStep('transcribe_done', { lines: lines.length, lang: ctlLanguage.value, device: getActiveDevice() || 'unknown', mode: getLastTimestampMode() || 'unknown', sec: Math.round(dur), inferSec, retriedOnCpu, gpuDegenerate, words: lines.reduce((n, l) => n + l.text.split(/\s+/).filter(Boolean).length, 0), dtype: getActiveDevice() === 'webgpu' ? gpuDtypeName() : 'q4', ...(whisperTask() === 'translate' ? { tr: 1 } : {}), ...wordMeta(), ...modelMeta() });
+      captionModel = modelArm();
+      // The smaller model (phone A/B arm) is less accurate, so say so where the result
+      // appears. Kept short: this status line is a single truncated line on a phone.
+      captionStatus.textContent = whisperTask() === 'translate'
+        ? `✓ ${lines.length} lines in English — machine translation, please proofread`
+        : modelArm() === 'base'
+          ? `✓ ${lines.length} lines — smaller model, please proofread`
+          : `✓ ${lines.length} caption lines generated`;
       burnBtn.disabled = false;
       const _bd = document.getElementById('burn-discord-btn') as HTMLButtonElement | null;
       if (_bd) _bd.disabled = false;
@@ -844,11 +1076,15 @@ const stylesData = styles.map(s => s.data);
       setTimeout(() => captionProgress.classList.add('hidden'), 1500);
     } catch (e: any) {
       console.error('[BurnSub] Auto-caption error:', e);
-      trackStep('transcribe_failed', { error: String(e?.message || 'unknown').slice(0, 80), device: getActiveDevice() || 'unknown', mode: wordTimestampsEnabled() ? 'word' : 'sentence', sec: Math.round(dur) });
+      trackStep('transcribe_failed', { error: scrubFileName(e?.message, loadedVideo?.file.name), device: getActiveDevice() || 'unknown', mode: wordTimestampsEnabled(ctlLanguage.value, whisperTask()) ? 'word' : 'sentence', sec: Math.round(dur), ...wordMeta(), ...modelMeta() });
       alert('Auto-caption failed: ' + (e?.message || 'unknown error — check console'));
       captionStatus.textContent = '❌ Failed — see console for details';
       captionProgress.classList.add('hidden');
+      if (captions.length === 0) renderCaptionsList();
     } finally {
+      captionStage = null;
+      window.removeEventListener('pagehide', onLeave);
+      releaseAwake();
       captionBtn.disabled = false;
     }
   });
@@ -877,6 +1113,7 @@ const stylesData = styles.map(s => s.data);
         return;
       }
       captions = result.captions;
+      forgetBridgeUndo();
       renderCaptionsList();
       syncBurnButtonsState();
       const burnHint = document.getElementById('burn-hint');
@@ -894,9 +1131,164 @@ const stylesData = styles.map(s => s.data);
       drawPreview(hiddenVideo.currentTime);
     } catch (e: any) {
       console.error('[BurnSub] Subtitle import failed:', e);
-      trackStep('subtitles_import_failed', { error: String(e?.message || 'unknown').slice(0, 80) });
+      // The "wrong file type" message names the user's file. That name must not reach
+      // the funnel (the privacy page says no file names are stored), so only the
+      // extension is kept — which is the part that says what to support next.
+      trackStep('subtitles_import_failed', { error: scrubFileName(e?.message, file.name) });
       alert('Could not import subtitles: ' + (e?.message || 'unknown error'));
     }
+  });
+
+  // ── Translate bridge (ChatGPT or any chatbot) ───────────────────
+  const bridgeBtn = document.getElementById('bridge-btn')!;
+  const bridgePanel = document.getElementById('bridge-panel')!;
+  const bridgeLang = document.getElementById('bridge-lang') as HTMLInputElement;
+  const bridgeParts = document.getElementById('bridge-parts')!;
+  const bridgeAnswer = document.getElementById('bridge-answer') as HTMLTextAreaElement;
+  const bridgeApply = document.getElementById('bridge-apply')!;
+  const bridgeUndo = document.getElementById('bridge-undo')!;
+  const bridgeStatus = document.getElementById('bridge-status')!;
+  let bridgeBackup: CaptionLine[] | null = null;
+  // An undo across a new transcription or import would bring back a different video's lines.
+  function forgetBridgeUndo() {
+    bridgeBackup = null;
+    bridgeUndo.classList.add('hidden');
+  }
+  function renderBridgeParts() {
+    bridgeParts.textContent = '';
+    if (captions.length === 0) {
+      bridgeStatus.textContent = 'No captions yet — auto-caption or import first.';
+      return;
+    }
+    const n = partCount(captions.length);
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-ghost text-sm !py-1.5 !px-3';
+      const label = n === 1 ? 'Copy text for the chat' : `Copy part ${i + 1} of ${n}`;
+      b.textContent = label;
+      b.addEventListener('click', async () => {
+        const text = buildPart(captions, bridgeLang.value, i);
+        // The target language is free text the user typed, so it is not reported.
+        trackStep('bridge_copied', { lines: captions.length, parts: n });
+        try {
+          await navigator.clipboard.writeText(text);
+          b.textContent = '✓ Copied — paste it into the chat';
+          setTimeout(() => { b.textContent = label; }, 2200);
+        } catch {
+          // No clipboard permission: put the text where it can be copied by hand.
+          bridgeAnswer.value = text;
+          bridgeAnswer.focus();
+          bridgeAnswer.select();
+          bridgeStatus.textContent = 'Copy failed — the text is selected in the box; press Ctrl+C, then replace it with the answer.';
+        }
+      });
+      bridgeParts.appendChild(b);
+    }
+    if (n > 1) bridgeStatus.textContent = `${captions.length} lines, in ${n} parts so the chat does not stop half-way. Paste each answer and apply it.`;
+  }
+  bridgeBtn.addEventListener('click', () => {
+    const open = bridgePanel.classList.toggle('hidden') === false;
+    bridgeBtn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      bridgeStatus.textContent = '';
+      renderBridgeParts();
+      trackStep('bridge_opened', { lines: captions.length });
+    }
+  });
+  bridgeApply.addEventListener('click', () => {
+    const answer = parseAnswer(bridgeAnswer.value);
+    if (answer.size === 0) {
+      bridgeStatus.textContent = 'No numbered lines found. Paste the answer as it came, with "1. …", "2. …".';
+      return;
+    }
+    const r = applyTranslation(captions, answer);
+    if (r.replaced === 0) {
+      bridgeStatus.textContent = 'None of the numbers match these captions.';
+      return;
+    }
+    bridgeBackup = captions;
+    captions = r.captions;
+    renderCaptionsList();
+    bridgeUndo.classList.remove('hidden');
+    bridgeAnswer.value = '';
+    const notes: string[] = [];
+    if (r.missing.length) notes.push(`missing in the answer: ${r.missing.slice(0, 8).join(', ')}${r.missing.length > 8 ? '…' : ''} (kept as they were)`);
+    if (r.unknown.length) notes.push(`${r.unknown.length} extra number${r.unknown.length === 1 ? '' : 's'} ignored`);
+    bridgeStatus.textContent = `✓ ${r.replaced} of ${captions.length} lines replaced, timings unchanged${notes.length ? ' — ' + notes.join('; ') : ''}.`;
+    trackStep('bridge_applied', { replaced: r.replaced, total: captions.length, missing: r.missing.length, unknown: r.unknown.length });
+  });
+  bridgeUndo.addEventListener('click', () => {
+    if (!bridgeBackup) return;
+    captions = bridgeBackup;
+    bridgeBackup = null;
+    renderCaptionsList();
+    bridgeUndo.classList.add('hidden');
+    bridgeStatus.textContent = 'Translation undone.';
+  });
+
+  // ── Second language ─────────────────────────────────────────────
+  const secondBar = document.getElementById('second-bar')!;
+  const secondInfo = document.getElementById('second-info')!;
+  const secondColor = document.getElementById('second-color') as HTMLInputElement;
+  const secondScale = document.getElementById('second-scale') as HTMLInputElement;
+  const secondFileInput = document.getElementById('second-file-input') as HTMLInputElement;
+  function setSecond(lines: CaptionLine[] | null, source?: 'bridge' | 'srt') {
+    second = lines && lines.length
+      ? { lines, color: secondColor.value || SECOND_DEFAULTS.color, scale: (parseInt(secondScale.value, 10) || 75) / 100 }
+      : null;
+    secondBar.classList.toggle('hidden', !second);
+    if (second) secondInfo.textContent = `2nd language: ${second.lines.length} lines — burned smaller, next to the main captions.`;
+    if (second && source) trackStep('second_added', { src: source, lines: second.lines.length });
+    if (loadedVideo) drawPreview(hiddenVideo.currentTime);
+  }
+  secondColor.addEventListener('input', () => { if (second) { second.color = secondColor.value; drawPreview(hiddenVideo.currentTime); } });
+  secondScale.addEventListener('input', () => { if (second) { second.scale = (parseInt(secondScale.value, 10) || 75) / 100; drawPreview(hiddenVideo.currentTime); } });
+  document.getElementById('second-srt-btn')!.addEventListener('click', () => {
+    if (!loadedVideo) { alert('Load a video first.'); return; }
+    secondFileInput.click();
+  });
+  secondFileInput.addEventListener('change', async () => {
+    const file = secondFileInput.files?.[0];
+    secondFileInput.value = '';
+    if (!file) return;
+    try {
+      const result = await importSubtitleFile(file);
+      setSecond(result.captions, 'srt');
+    } catch (e: any) {
+      trackStep('subtitles_import_failed', { error: scrubFileName(e?.message, file.name), second: 1 });
+      alert('Could not load the second language: ' + (e?.message || 'unknown error'));
+    }
+  });
+  document.getElementById('second-swap')!.addEventListener('click', () => {
+    if (!second) return;
+    const main = captions;
+    captions = second.lines.map(l => ({ ...l }));
+    second.lines = main.map(l => ({ start: l.start, end: l.end, text: l.text }));
+    forgetBridgeUndo();
+    renderCaptionsList();
+    setSecond(second.lines);
+  });
+  document.getElementById('second-export')!.addEventListener('click', () => {
+    if (!second) return;
+    const baseName = (loadedVideo?.file.name || 'video').replace(/\.[^.]+$/, '');
+    downloadFile(captionsToSrt(second.lines), `${baseName}.2nd.srt`, 'application/x-subrip');
+  });
+  document.getElementById('second-remove')!.addEventListener('click', () => setSecond(null));
+  document.getElementById('bridge-apply-second')!.addEventListener('click', () => {
+    const answer = parseAnswer(bridgeAnswer.value);
+    const lines = secondFromTexts(captions, answer);
+    if (lines.length === 0) {
+      bridgeStatus.textContent = 'No numbered lines found that match these captions.';
+      return;
+    }
+    // Lines from earlier parts stay when a later part is added.
+    const merged = new Map<number, CaptionLine>();
+    for (const l of second?.lines ?? []) merged.set(Math.round(l.start * 1000), l);
+    for (const l of lines) merged.set(Math.round(l.start * 1000), l);
+    setSecond([...merged.values()].sort((a, b) => a.start - b.start), 'bridge');
+    bridgeAnswer.value = '';
+    bridgeStatus.textContent = `✓ ${lines.length} translated lines added as the 2nd language. The captions above stay as they are.`;
   });
 
   exportSrtBtn.addEventListener('click', () => {
@@ -1003,6 +1395,7 @@ const stylesData = styles.map(s => s.data);
 
   // ── Share style ────────────────────────────────────────────────
   shareBtn.addEventListener('click', async () => {
+    trackStep('share_style_clicked');
     const encoded = encodeStyle(style);
     const fullUrl = `${location.origin}/?s=${encoded}`;
     let displayUrl = fullUrl;
@@ -1027,13 +1420,52 @@ const stylesData = styles.map(s => s.data);
     }
   });
 
-  // Try the WebCodecs fast path (3–10× realtime, MP4-only) and fall back to the
+  // Try the WebCodecs fast path (3–10× realtime, MP4/MOV only) and fall back to the
   // realtime Canvas+MediaRecorder pipeline for anything it can't handle.
+  //
+  // Each step is reported to the funnel. Until 2026-10-21 a burn that left the fast path
+  // did so silently, and 24% of burns just vanished (154 of 637 in 28 days, against only 4
+  // burn_failed), so nobody could say what kind of file died or where:
+  //   burn_start        what the file was (type, size, length, codecs) and which path it took
+  //   burn_fast_failed  why the fast path gave up, at which stage, how far it had got
+  //   burn_p25/50/75    how far a burn got, for tabs that never report again
   async function burnWithFastPath(
     bitrate: number | undefined,
-    onP: (p: BurnProgress & { fast?: boolean }) => void
+    onP: (p: BurnProgress & { fast?: boolean; note?: string }) => void
   ): Promise<{ result: BurnResult; fast: boolean }> {
     const lv = loadedVideo!;
+    const t0 = performance.now();
+    const took = () => Math.round((performance.now() - t0) / 1000);
+    const facts = {
+      ext: (lv.file.name.match(/\.([A-Za-z0-9]{1,5})$/)?.[1] || '').toLowerCase(),
+      mb: Math.round(lv.file.size / 1048576),
+      sec: Math.round(lv.durationSec),
+      w: lv.width,
+      h: lv.height
+    };
+    let startReported = false;
+    const reportStart = (extra: Record<string, unknown>) => {
+      if (startReported) return;
+      startReported = true;
+      trackStep('burn_start', { ...facts, ...extra, wl: wakeLockSupported() });
+    };
+
+    // Said to the person when the burn will run in real time, and why.
+    let note: string | undefined;
+    let lastPct = 0;
+    const marked = new Set<number>();
+    const progress = (p: BurnProgress & { fast?: boolean }) => {
+      lastPct = p.percent;
+      for (const m of [25, 50, 75] as const) {
+        if (p.percent >= m && !marked.has(m)) {
+          marked.add(m);
+          trackStep(`burn_p${m}` as const, { took: took(), fast: !!p.fast });
+        }
+      }
+      onP(note ? { ...p, note } : p);
+    };
+
+    let probe: FastProbe | null = null;
     if (fastPathAvailable(lv.file)) {
       try {
         const result = await fastBurnVideo({
@@ -1042,14 +1474,40 @@ const stylesData = styles.map(s => s.data);
           height: lv.height,
           durationSec: lv.durationSec,
           captions,
+          second,
           style,
-          bitrate
-        }, p => onP({ ...p, fast: true }));
+          bitrate,
+          onProbe: p => {
+            probe = p;
+            reportStart({ path: 'fast', v: p.vcodec, a: p.acodec ?? '', na: p.audioTracks, fps: p.fps, moovEnd: p.moovAtEnd });
+          }
+        }, p => progress({ ...p, fast: true }));
         return { result, fast: true };
-      } catch (e) {
+      } catch (e: any) {
+        const stage = e instanceof FastPathError ? e.stage : 'run';
+        reportStart({ path: 'realtime', why: 'probe failed' });
+        trackStep('burn_fast_failed', {
+          reason: String(e?.message || e || 'unknown').slice(0, 80),
+          stage,
+          v: probe?.vcodec,
+          a: probe?.acodec ?? undefined,
+          na: probe?.audioTracks,
+          pct: Math.round(lastPct),
+          took: took(),
+          mb: facts.mb,
+          sec: facts.sec
+        });
+        note = stage === 'audio' && probe?.acodec
+          ? `its ${audioLabel(probe.acodec)} audio can't be copied directly`
+          : stage === 'verify'
+            ? 'the fast result failed a check'
+            : "fast mode isn't possible for this file";
         console.warn('[BurnSub] Fast path not possible for this file, falling back to realtime:', e);
-        onP({ stage: 'preparing', percent: 0 });
+        onP({ stage: 'preparing', percent: 0, note });
       }
+    } else {
+      note = "this file type can't use fast mode";
+      reportStart({ path: 'realtime', why: 'not mp4/mov' });
     }
     const result = await burnVideo({
       videoEl: hiddenVideo,
@@ -1057,22 +1515,29 @@ const stylesData = styles.map(s => s.data);
       height: lv.height,
       durationSec: lv.durationSec,
       captions,
+      second,
       style,
       bitrate
-    }, onP);
+    }, progress);
     return { result, fast: false };
   }
 
   // ── Burn ────────────────────────────────────────────────────────
   burnBtn.addEventListener('click', async () => {
     if (!loadedVideo || captions.length === 0) return;
-    trackStep('burn_clicked', { sec: Math.round(loadedVideo.durationSec), lines: captions.length, preset: style.preset || 'custom' });
+    trackStep('burn_clicked', { sec: Math.round(loadedVideo.durationSec), lines: captions.length, preset: style.preset || 'custom', ...(captionModel ? modelMeta() : {}) });
+    exportedThisFile = false;
+    hideSupport();
+    hideShare();
     burnBtn.disabled = true;
     burnProgress.classList.remove('hidden');
     burnStage.textContent = 'Preparing…';
     burnPercent.textContent = '0%';
     burnBar.style.width = '0%';
     burnEta.textContent = '';
+    const burnT0 = performance.now();
+    // A locked phone screen pauses the tab and kills a burn that is still running.
+    const releaseAwake = keepAwake();
     try {
       // Output extension is known before the burn starts — must not reference
       // `result` inside the progress callback (TDZ ReferenceError kills the burn).
@@ -1085,32 +1550,33 @@ const stylesData = styles.map(s => s.data);
         if (p.stage === 'paused') {
           burnEta.textContent = 'Tab in background — burn paused. Switch back to resume.';
         } else if (p.remainingSec && p.remainingSec > 1) {
-          burnEta.textContent = `~${Math.round(p.remainingSec)}s remaining (encoding to ${p.fast ? 'MP4' : targetExt}${p.fast ? ' — fast mode' : ''})`;
+          burnEta.textContent = `~${Math.round(p.remainingSec)}s remaining (encoding to ${p.fast ? 'MP4' : targetExt}${p.fast ? ' — fast mode' : ` — real time${p.note ? ': ' + p.note : ''}`})`;
+        } else if (p.note && !p.fast) {
+          burnEta.textContent = `Real time: ${p.note}. This takes about as long as the video, so keep this tab open.`;
         }
       });
       const baseName = (loadedVideo.file.name || 'video').replace(/\.[^.]+$/, '');
       const filename = `${baseName}-burned.${result.extension}`;
       downloadBlob(result.blob, filename);
       trackBurn(style, loadedVideo.durationSec, { encodePath: fast ? 'fast' : 'realtime', preset: style.preset });
-      trackStep('burn_done', { fast, ext: result.extension, mb: Math.round(result.blob.size / 1024 / 1024) });
+      trackStep('burn_done', { fast, ext: result.extension, mb: Math.round(result.blob.size / 1024 / 1024), took: Math.round((performance.now() - burnT0) / 1000), ...(second ? { l2: 1 } : {}), ...(captionModel ? { ...modelMeta(), ...wordMeta() } : {}) });
+      exportedThisFile = true;
       burnStage.textContent = `✓ Done — ${result.extension.toUpperCase()}`;
       burnEta.textContent = `Saved as ${filename} (${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`;
       console.log(`[BurnSub] Burn complete: ${filename} (${result.mimeType}, ${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`);
-      // Offer showcase submission
-      const showcaseModal = document.getElementById('showcase-modal');
-      if (showcaseModal) {
-        const sampleInput = document.getElementById('showcase-sample') as HTMLInputElement;
-        const firstCaption = captions.find(c => c.text.trim().length > 0);
-        if (sampleInput) sampleInput.value = firstCaption ? firstCaption.text.slice(0, 80) : '';
-        showcaseModal.classList.remove('hidden');
-      }
+      // The showcase dialog used to open here. It is held back: 84 submissions were
+      // never reviewed, and it pre-filled the user's own first caption line while saying
+      // "just style settings". Whether it returns is the owner's call.
+      revealShare();
+      revealSupport();
     } catch (e: any) {
       console.error('[BurnSub] Burn error:', e);
-      trackStep('burn_failed', { error: String(e?.message || 'unknown').slice(0, 80) });
+      trackStep('burn_failed', { error: scrubFileName(e?.message, loadedVideo?.file.name), took: Math.round((performance.now() - burnT0) / 1000) });
       alert('Burn failed: ' + (e?.message || 'unknown — check console'));
       burnStage.textContent = '❌ Failed';
       burnEta.textContent = e?.message || '';
     } finally {
+      releaseAwake();
       burnBtn.disabled = false;
     }
   });
@@ -1119,6 +1585,9 @@ const stylesData = styles.map(s => s.data);
   const burnDiscordBtn = document.getElementById('burn-discord-btn') as HTMLButtonElement;
   burnDiscordBtn.addEventListener('click', async () => {
     if (!loadedVideo || captions.length === 0) return;
+    exportedThisFile = false;
+    hideSupport();
+    hideShare();
     burnDiscordBtn.disabled = true;
     burnBtn.disabled = true;
     burnProgress.classList.remove('hidden');
@@ -1126,6 +1595,7 @@ const stylesData = styles.map(s => s.data);
     burnPercent.textContent = '0%';
     burnBar.style.width = '0%';
     burnEta.textContent = '';
+    const releaseAwake = keepAwake();
     try {
       // Discord limit: 25 MB. Reserve 5% headroom.
       const targetBytes = 25 * 1024 * 1024 * 0.95;
@@ -1143,7 +1613,9 @@ const stylesData = styles.map(s => s.data);
         if (p.stage === 'paused') {
           burnEta.textContent = 'Tab in background — burn paused. Switch back to resume.';
         } else if (p.remainingSec && p.remainingSec > 1) {
-          burnEta.textContent = `~${Math.round(p.remainingSec)}s remaining (encoding for Discord)`;
+          burnEta.textContent = `~${Math.round(p.remainingSec)}s remaining (encoding for Discord${p.fast ? '' : ` — real time${p.note ? ': ' + p.note : ''}`})`;
+        } else if (p.note && !p.fast) {
+          burnEta.textContent = `Real time: ${p.note}. This takes about as long as the video, so keep this tab open.`;
         }
       });
       const baseName = (loadedVideo.file.name || 'video').replace(/\.[^.]+$/, '');
@@ -1154,11 +1626,15 @@ const stylesData = styles.map(s => s.data);
       const fits = result.blob.size <= 25 * 1024 * 1024;
       burnStage.textContent = fits ? `✓ Fits Discord (${sizeMb} MB)` : `⚠️ ${sizeMb} MB — may exceed 25 MB`;
       burnEta.textContent = `Saved as ${filename}`;
+      exportedThisFile = true;
+      revealShare();
+      revealSupport();
     } catch (e: any) {
       console.error('[BurnSub Discord] error:', e);
       alert('Discord burn failed: ' + (e?.message || 'unknown'));
       burnStage.textContent = '❌ Failed';
     } finally {
+      releaseAwake();
       burnBtn.disabled = false;
       burnDiscordBtn.disabled = false;
     }
@@ -1216,10 +1692,15 @@ const stylesData = styles.map(s => s.data);
   const showcaseSampleInput = document.getElementById('showcase-sample') as HTMLInputElement;
   const showcaseSkipBtn = document.getElementById('showcase-skip');
   const showcaseSubmitBtn = document.getElementById('showcase-submit');
-  showcaseSkipBtn?.addEventListener('click', () => showcaseModalEl?.classList.add('hidden'));
+  showcaseSkipBtn?.addEventListener('click', () => {
+    showcaseModalEl?.classList.add('hidden');
+    revealSupport();
+  });
   showcaseSubmitBtn?.addEventListener('click', async () => {
     const handle = showcaseHandleInput?.value.trim().replace(/^@+/, '').slice(0, 32) || '';
-    const sample = showcaseSampleInput?.value.trim().slice(0, 80) || (captions[0]?.text || '').slice(0, 80);
+    // Only what the user typed into the field. It used to fall back to the first line
+    // of their own captions, under a dialog that said "just style settings".
+    const sample = showcaseSampleInput?.value.trim().slice(0, 80) || '';
     const encoded = encodeStyle(style);
     if (showcaseSubmitBtn) (showcaseSubmitBtn as HTMLButtonElement).disabled = true;
     try {
@@ -1238,6 +1719,7 @@ const stylesData = styles.map(s => s.data);
       if (!r.ok) throw new Error(data?.error || 'Submission failed');
       showcaseModalEl?.classList.add('hidden');
       alert('✓ Submitted — it appears on /showcase once reviewed. Thanks!');
+      revealSupport();
     } catch (e: any) {
       alert('Could not submit: ' + (e?.message || 'unknown'));
     } finally {
@@ -1250,6 +1732,12 @@ const stylesData = styles.map(s => s.data);
     if (loadedVideo) revokeLoaded(loadedVideo);
     loadedVideo = null;
     captions = [];
+    bridgeBackup = null;
+    bridgeUndo.classList.add('hidden');
+    bridgePanel.classList.add('hidden');
+    second = null;
+    secondBar.classList.add('hidden');
+    bridgeBtn.setAttribute('aria-expanded', 'false');
     cancelAnimationFrame(rafId);
     hiddenVideo.src = '';
     fileInput.value = '';
@@ -1259,6 +1747,9 @@ const stylesData = styles.map(s => s.data);
     if (pw) pw.style.aspectRatio = '16 / 9';
     captionsList.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">No captions yet — click "Auto-caption" or "+ Add line".</div>';
     captionStatus.textContent = 'Auto-caption or add lines by hand';
+    exportedThisFile = false;
+    hideSupport();
+    hideShare();
     burnProgress.classList.add('hidden');
     burnBar.style.width = '0%';
   });

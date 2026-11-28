@@ -7,9 +7,21 @@
   Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), interest-cohort=()
   Content-Security-Policy: default-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data: https:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; worker-src 'self' blob:; child-src 'self' blob:; frame-ancestors 'self'; form-action 'self' https://api.indexnow.org;
 
-# Long-cache for static assets
+# The tool page is cross-origin isolated so the CPU speech model may use several threads
+# (SharedArrayBuffer). Measured 2026-11-27, 189 s of speech on a 16-core desktop, CPU
+# backend: 403 s single-threaded, 169 s with 4 threads, identical transcript.
+# "credentialless" rather than "require-corp": third-party scripts (analytics) keep
+# loading, they are just fetched without cookies. Safari does not know the value and
+# stays single-threaded, which is the previous behaviour. Only "/" hosts the tool.
+/
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+
+# Long-cache for static assets. The embedder policy is needed on the worker script:
+# a page with that policy may only start workers that carry it too.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+  Cross-Origin-Embedder-Policy: credentialless
 
 /favicon.svg
   Cache-Control: public, max-age=31536000, immutable

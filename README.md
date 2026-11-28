@@ -48,8 +48,9 @@ Stated plainly, because the browser-video space is full of tools that overpromis
 
 - **No MKV.** Browsers cannot decode Matroska. Remux first: `ffmpeg -i in.mkv -c copy out.mp4`
 - **No `.ass` / `.ssa` import.** SRT and VTT only; ASS carries its own styling model.
-- **First auto-caption downloads the model** — roughly 460 MB on the WebGPU path, 250 MB on CPU. Cached afterwards. Importing subtitles avoids it completely.
+- **First auto-caption downloads the model** — about 290 MB. Cached afterwards. Importing subtitles avoids it completely.
 - **Fallback path is realtime.** A 10-minute WebM takes 10 minutes.
+- **The fast path copies AAC audio only.** MP3, Opus and PCM (typical for camera `.mov` files) send the file to the realtime fallback, and the page says so. Before 2026-10-21 MP3 came out as broken audio and PCM lost its sound while the burn still reported "Done"; see `src/lib/editor/burnChecks.ts`, which also checks every fast result before it is handed over.
 - **Long videos are memory-hungry.** The file, a copy, and decoded PCM are held at once during audio extraction.
 - **Firefox Android** has no WebCodecs.
 

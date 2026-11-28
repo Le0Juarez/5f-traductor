@@ -2,25 +2,19 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import WedgeHero from '../components/Wedge/WedgeHero.astro';
 import ComparisonTable from '../components/Wedge/ComparisonTable.astro';
+import { threeWayRows } from '../lib/competitors';
 
 const title = 'Subtitle generator — no upload, runs in browser';
 const description = 'BurnSub burns subtitles into video without uploading anything. Your video never leaves your device. Privacy-first caption tool, free.';
 const keywords = 'subtitle generator no upload, caption tool no upload, browser subtitle tool, local subtitle burner, privacy subtitle tool, offline caption generator browser';
 
-const rows = [
-  { feature: 'Upload required',     burnsub: '✗',         veed: '✓',         kapwing: '✓',         clideo: '✓', highlight: true },
-  { feature: 'Video stays local',   burnsub: 'Yes',       veed: 'No',        kapwing: 'No',        clideo: 'No' },
-  { feature: 'Upload time (1GB)',   burnsub: '0 seconds', veed: '~5 min',    kapwing: '~5 min',    clideo: '~5 min' },
-  { feature: 'File size limit',     burnsub: 'None',      veed: '250 MB',    kapwing: '250 MB',    clideo: '500 MB' },
-  { feature: 'Stores video on server', burnsub: '✗',      veed: '✓',         kapwing: '✓',         clideo: '✓' },
-  { feature: 'GDPR-easy by design', burnsub: 'Yes',       veed: 'No',        kapwing: 'No',        clideo: 'No' }
-];
+const rows = threeWayRows(['upload', 'freeLimits', 'watermark', 'account']);
 ---
 <BaseLayout title={title} description={description} keywords={keywords}>
   <WedgeHero
     badge="100% local · WebCodecs + Whisper"
     h1="Add subtitles to video — without uploading anything"
-    pitch="Veed, Kapwing and Clideo upload your video to their servers before you can even start editing. BurnSub never does. Drop, caption, download — your file never leaves your device."
+    pitch="Veed, Kapwing and Clideo ask you to upload your video before you can work on it. BurnSub never does. Drop, caption, download — your file never leaves your device."
   />
 
   <section class="px-4 py-8">
@@ -39,7 +33,7 @@ const rows = [
         <li><strong>Privacy.</strong> Confidential client footage, internal company recordings, personal voice memos — these shouldn't sit on someone else's server.</li>
         <li><strong>Speed.</strong> Uploading a 1 GB video on a 30 Mbps connection takes ~5 minutes. BurnSub starts processing in under a second.</li>
         <li><strong>Reliability.</strong> No upload means no failed transfers, no "session expired" errors, no losing your work to a flaky connection.</li>
-        <li><strong>No file-size cap.</strong> Cloud tools cap free uploads at 250–500 MB. BurnSub has no cap because there's no server.</li>
+        <li><strong>No file-size cap of our own.</strong> Upload-based tools set limits on free use (Clideo states 500 MB, Kapwing 2 GB). BurnSub has none because there is no server; the limit is your device's memory.</li>
       </ul>
 
       <h2>How can subtitle generation work without an upload?</h2>
@@ -59,8 +53,8 @@ const rows = [
       <p>
         For most videos under 30 minutes, yes — by a large margin. A 5-minute 1080p
         clip captioned and burned in BurnSub takes about 60–90 seconds end-to-end on
-        a 2022+ laptop. The same workflow in Veed takes 4–8 minutes including upload,
-        cloud queue, and download.
+        a 2022+ laptop with a usable graphics chip. How long an upload-based tool takes
+        depends on your connection; we have not measured one and do not quote a figure.
       </p>
 
       <h2>What hardware do I need?</h2>

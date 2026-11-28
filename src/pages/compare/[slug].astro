@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { COMPETITORS, compareRows, type Competitor } from '../../lib/competitors';
+import { COMPETITORS, compareRows, CHECKED, NOT_STATED, type Competitor } from '../../lib/competitors';
 
 export async function getStaticPaths() {
   return COMPETITORS.map(c => ({
@@ -15,16 +15,16 @@ const rows = compareRows(competitor);
 const SITE = 'https://burnsub.com';
 const title = `BurnSub vs ${competitor.name} — free, no watermark, no upload`;
 
-// Derive every claim from the data in competitors.ts. This used to be one hardcoded
-// sentence asserting that the competitor watermarks and forces uploads — false for
-// srtburn, videotoframes, happyscribe and abraia, and it shipped in meta + JSON-LD.
+// Every claim comes from competitors.ts, which holds only what the other product's own
+// site stated on CHECKED. A null there means "their site did not say", and then this
+// page does not say it either.
 const cons: string[] = [];
-if (competitor.watermarkOnFree) cons.push('watermarks free exports');
-if (competitor.signupRequired) cons.push('requires an account');
-if (competitor.uploadRequired) cons.push('uploads your video to its servers');
+if (competitor.watermarkOnFree === true) cons.push('puts a watermark on free exports');
+if (competitor.signupRequired === true) cons.push('asks you to sign up');
+if (competitor.uploadRequired === true) cons.push('has you upload the video');
 const description = cons.length
-  ? `Side-by-side comparison: BurnSub vs ${competitor.name}. ${competitor.name} ${cons.join(', ')}. BurnSub runs entirely in your browser — free, no signup, no watermark.`
-  : `Side-by-side comparison: BurnSub vs ${competitor.name} — features, limits and pricing side by side. BurnSub runs entirely in your browser: free, no signup, no watermark, no upload.`;
+  ? `BurnSub vs ${competitor.name}, as stated on their own site on ${CHECKED}: ${competitor.name} ${cons.join(', ')}. BurnSub runs entirely in your browser — free, no signup, no watermark.`
+  : `BurnSub vs ${competitor.name}: features, limits and pricing side by side, from their own site on ${CHECKED}. BurnSub runs entirely in your browser: free, no signup, no watermark, no upload.`;
 const keywords = competitor.searchTerms.join(', ');
 
 const compareSchema = {
@@ -59,23 +59,19 @@ const faqSchema = {
   '@type': 'FAQPage',
   mainEntity: [
     {
-      // Only ask the watermark question where the data says it is actually true —
-      // it was previously asserted for all eight competitors inside FAQPage JSON-LD.
       '@type': 'Question',
-      name: competitor.watermarkOnFree
-        ? `Why does ${competitor.name} watermark free videos?`
-        : `How does ${competitor.name} compare to BurnSub?`,
-      acceptedAnswer: { '@type': 'Answer', text: competitor.whyTheyExist }
+      name: `What is ${competitor.name}?`,
+      acceptedAnswer: { '@type': 'Answer', text: competitor.what }
     },
     {
       '@type': 'Question',
       name: `Why doesn't BurnSub watermark or charge?`,
-      acceptedAnswer: { '@type': 'Answer', text: 'BurnSub is a single solo-built web tool. It runs entirely on your hardware (WebCodecs + Whisper via WebGPU). There are no GPU server costs, no VC investors expecting an enterprise SaaS exit, and no Pro tier to gate. The site is funded by a tasteful AdSense slot at the bottom of the page.' }
+      acceptedAnswer: { '@type': 'Answer', text: 'BurnSub is a single solo-built web tool. It runs entirely on your hardware (WebCodecs + Whisper via WebGPU). There are no video servers to pay for and no paid plan. There are no ads; the small running costs are covered by the maker.' }
     },
     {
       '@type': 'Question',
-      name: `Is BurnSub better than ${competitor.name}?`,
-      acceptedAnswer: { '@type': 'Answer', text: `BurnSub is free, has no watermark, requires no signup, and processes video locally in your browser${cons.length ? `, while ${competitor.name} ${cons.join(', ')}` : `. ${competitor.name} is also free to use, and the differences are in features and limits rather than pricing`}. BurnSub is ideal if you want privacy, zero cost, and no restrictions.` }
+      name: `How is BurnSub different from ${competitor.name}?`,
+      acceptedAnswer: { '@type': 'Answer', text: `BurnSub is free, adds no watermark, needs no account and processes the video locally in your browser${cons.length ? `. According to its own site on ${CHECKED}, ${competitor.name} ${cons.join(', ')}` : ''}. ${competitor.name}'s terms can change; check their site.` }
     }
   ]
 };
@@ -99,15 +95,17 @@ const faqSchema = {
     <div class="text-center mb-8">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-300 text-sm font-medium mb-5">
         <span class="text-base">🔥</span>
-        <span>{competitor.monthlyVisits} visits/mo · {competitor.pricing}</span>
+        <span>{competitor.verified ? `${competitor.name}: ${competitor.pricing}` : `Checked ${CHECKED}`}</span>
       </div>
       <h1 class="text-3xl md:text-5xl font-bold text-white mb-4">
         <span class="brand-gradient-text">BurnSub</span> vs <span class="text-slate-300">{competitor.name}</span>
       </h1>
       <p class="text-lg text-slate-300 max-w-2xl mx-auto">
         {cons.length
-          ? <Fragment>{competitor.name} <strong class="text-orange-400">{cons.join(', ')}</strong>. BurnSub doesn't do any of that.</Fragment>
-          : <Fragment>Both are free and browser-friendly — here is where they actually differ.</Fragment>}
+          ? <Fragment>According to its own site, {competitor.name}{' '}<strong class="text-orange-400">{cons.join(', ')}</strong>. BurnSub does none of that.</Fragment>
+          : competitor.verified
+            ? <Fragment>Here is where the two actually differ, taken from {competitor.name}'s own site.</Fragment>
+            : <Fragment>We could not read {competitor.name}'s pages on {CHECKED}, so this page claims nothing about them.</Fragment>}
       </p>
       <div class="flex items-center justify-center gap-3 mt-6 flex-wrap">
         <a href="/" class="btn-burn">🔥 Try BurnSub free</a>
@@ -130,61 +128,57 @@ const faqSchema = {
             <tr class={r.highlight ? 'bg-orange-500/5' : ''}>
               <td>{r.feature}</td>
               <td class={r.burnsub.startsWith('✗') ? 'yes' : r.burnsub.startsWith('✓') || r.burnsub.startsWith('$0') || r.burnsub === 'None' || r.burnsub === '4K' || r.burnsub === 'Unlimited' ? 'yes' : ''}>{r.burnsub}</td>
-              <td class={r.them.startsWith('✓') ? 'no' : r.them.startsWith('$') ? 'no' : ''}>{r.them}</td>
+              <td class={r.them === NOT_STATED ? 'text-slate-500' : r.highlight ? 'no' : ''}>{r.them}</td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
 
-    <!-- Why-burnsub-beats list -->
+    <p class="text-xs text-slate-500 -mt-9 mb-12">
+      {competitor.name} as stated on its own website on {CHECKED}. “{NOT_STATED}” means we did not find it there,
+      not that the answer is no. Terms change — check their site before you decide.
+    </p>
+
+    <!-- Differences that follow from the table, including what they do that we do not -->
     <div class="mb-12">
-      <h2 class="text-2xl font-bold text-white mb-4">How BurnSub fixes what {competitor.name} broke</h2>
+      <h2 class="text-2xl font-bold text-white mb-4">Where BurnSub and {competitor.name} differ</h2>
       <ul class="space-y-2">
-        {competitor.whyBurnSubBeats.map(reason => (
+        {competitor.differences.map(line => (
           <li class="flex gap-3 items-start text-slate-300">
-            <span class="text-orange-400 mt-1">✓</span>
-            <span>{reason}</span>
+            <span class="text-orange-400 mt-1">•</span>
+            <span>{line}</span>
           </li>
         ))}
       </ul>
     </div>
 
-    <!-- Common friction points. These are our own summary of the free tier, not sourced
-         quotes: the previous version presented them as paraphrased Reddit/X posts, which
-         we cannot substantiate for a named third party. -->
-    <div class="mb-12">
-      <h2 class="text-2xl font-bold text-white mb-4">Where people hit friction with {competitor.name}</h2>
-      <ul class="space-y-3">
-        {competitor.topPainQuotes.map(quote => (
-          <li class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-4 text-slate-300">
-            {quote}
-          </li>
-        ))}
-      </ul>
-      <p class="text-xs text-slate-500 mt-3">
-        Our own reading of {competitor.name}'s publicly documented free tier as of {new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}.
-        {competitor.name} isn't a bad tool — it just solves a different problem than BurnSub does. Check their site for current terms.
-      </p>
-    </div>
-
-    <!-- Why they exist -->
     <div class="prose-burn mb-12">
-      <h2>{competitor.watermarkOnFree ? `Why ${competitor.name} watermarks (the honest answer)` : `Why ${competitor.name} works the way it does`}</h2>
-      <p>{competitor.whyTheyExist}</p>
-      <h2>Why BurnSub doesn't need to</h2>
+      <h2>What {competitor.name} is</h2>
+      <p>{competitor.what}</p>
+      <h2>Why BurnSub is free and has no watermark</h2>
       <p>
         BurnSub is a single solo-built web tool. It runs entirely on your hardware
-        (WebCodecs + Whisper via WebGPU). There are no GPU server costs, no
-        VC investors expecting an enterprise SaaS exit, and no Pro tier to gate.
-        The site is funded by a tasteful AdSense slot at the bottom of the page —
-        that's it.
+        (WebCodecs + Whisper in the browser), so there are no video servers to pay
+        for and no paid plan. There are no ads; the small running costs are covered
+        by the maker.
       </p>
+      <h2>Where these facts come from</h2>
+      <p>
+        {competitor.verified
+          ? <Fragment>Read on {CHECKED} from {competitor.name}'s own pages:</Fragment>
+          : <Fragment>On {CHECKED} these pages did not load for us, so nothing on this page is taken from them:</Fragment>}
+      </p>
+      <ul>
+        {competitor.sources.map(u => (
+          <li><a href={u} rel="noopener nofollow">{u.replace('https://', '')}</a></li>
+        ))}
+      </ul>
     </div>
 
     <!-- CTA -->
     <div class="text-center mb-12">
-      <h2 class="text-2xl md:text-3xl font-bold text-white mb-3">Stop fighting {competitor.name}'s paywall.</h2>
+      <h2 class="text-2xl md:text-3xl font-bold text-white mb-3">Try it on your own video.</h2>
       <a href="/" class="btn-burn">🔥 Open BurnSub now — free, no watermark</a>
     </div>
 

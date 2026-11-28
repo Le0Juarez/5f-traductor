@@ -127,13 +127,13 @@ Cons: requires installation (a few hundred MB), may not run on Chromebooks or re
 
 ### Method 3: Server-based online tools (free with limits, no install)
 
-Tools like Veed.io, Kapwing, Clideo, HappyScribe, and dozens of smaller services let you upload a video to their server, add subtitles in a browser UI, and download the result.
+Tools like Veed.io, Kapwing, Clideo and dozens of smaller services let you upload a video to their server, add subtitles in a browser UI, and download the result.
 
 Pros: no install, often integrated auto-captioning.
 Cons (consistent across this category):
 - **Upload required** — files of any meaningful size take minutes to upload.
 - **Watermarks** on the free tier of most.
-- **File size caps** (250 MB is common on free tiers).
+- **File size or length caps** on free tiers (for example 500 MB per file, or 4 minutes per export).
 - **Privacy concern** — your video sits on their server, sometimes indefinitely. For confidential client work, this is a non-starter.
 - **Subscription pressure** — many features behind a paywall.
 
@@ -304,7 +304,7 @@ If you want to skip the analysis and just have a decision, here is a working tre
    → Use them. They produce the best quality output and you control every parameter.
 
 5. **Do you want a one-click solution with no install?**
-   → A browser-local tool (BurnSub, VideoToFrames) avoids the upload and the watermark. A server-based tool (Veed, Kapwing, Clideo) has more polish but the upload and watermark trade-offs.
+   → A browser-local tool (BurnSub, VideoToFrames) avoids the upload and the watermark. A server-based tool (Veed, Kapwing, Clideo) offers a full editor, but you upload the video, and free exports can carry limits such as a watermark.
 
 That is the entire decision. The category is not magic. Pick the method that fits your specific job, ignore the marketing, and verify the privacy claims yourself.
 

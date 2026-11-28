@@ -28,6 +28,21 @@ export function trackBurn(style: SubtitleStyle, durationSec: number, extra?: { e
   } catch { /* ignore */ }
 }
 
+/** Error text for the funnel with the user's file name taken out.
+ *
+ *  Error messages are written for the person in front of the screen and name their file
+ *  ("holiday 2026.srt is not a .srt or .vtt file"). The funnel must never hold that name
+ *  (the privacy page says so), and until 2026-11-27 it did: 202 rows. Only the extension
+ *  survives, which is the part that says what people try to open. */
+export function scrubFileName(message: string, fileName: string | undefined | null): string {
+  let out = String(message || 'unknown');
+  if (fileName) {
+    const ext = (fileName.match(/\.([A-Za-z0-9]{1,8})$/)?.[1] || 'none').toLowerCase();
+    out = out.split(fileName).join(`<file>.${ext}`);
+  }
+  return out.slice(0, 80);
+}
+
 const SESSION_KEY = 'burnsub_sid';
 
 function sessionId(): string {
@@ -104,14 +119,48 @@ export type FunnelStep =
   | 'subtitles_import_failed'
   | 'caption_clicked'
   | 'caption_mobile_gated'
+  | 'caption_long_warned'
+  | 'caption_abandoned'
   | 'model_download_start'
   | 'model_download_done'
   | 'transcribe_start'
   | 'transcribe_done'
   | 'transcribe_failed'
   | 'burn_clicked'
+  | 'burn_start'
+  | 'burn_fast_failed'
+  | 'burn_p25'
+  | 'burn_p50'
+  | 'burn_p75'
   | 'burn_done'
-  | 'burn_failed';
+  | 'burn_failed'
+  | 'support_shown'
+  | 'support_clicked'
+  | 'share_style_clicked'
+  | 'share_shown'
+  | 'share_clicked'
+  | 'bridge_opened'
+  | 'bridge_copied'
+  | 'bridge_applied'
+  | 'second_added';
+
+/** The tag the post-burn "pass it on" link carries. Hostname-shaped on purpose: the
+ *  event endpoint stores anything else as direct traffic. */
+export const SHARE_TAG = 'shared.burnsub.com';
+
+/** How this tab arrived, read from its own URL: a style link (/s/<id> redirects to
+ *  /?s=…), the browser extension (?ext=1), or the post-burn share link. referrer_host
+ *  cannot answer this — utm_source only fills it when the browser sends no referrer,
+ *  so a share link clicked in Telegram Web or Teams is filed under that host. */
+export function arrivalVia(): string {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('utm_source')?.trim().toLowerCase() === SHARE_TAG) return 'share';
+    if (q.has('s')) return 's';
+    if (q.get('ext') === '1') return 'ext';
+  } catch { /* ignore */ }
+  return '';
+}
 
 export function trackStep(step: FunnelStep, meta?: Record<string, unknown>): void {
   try {

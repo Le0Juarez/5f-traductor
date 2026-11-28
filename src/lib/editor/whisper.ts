@@ -1,7 +1,9 @@
 // Whisper loader and transcription wrapper.
 // Uses @huggingface/transformers (Transformers.js) which auto-detects WebGPU.
 
-import { pipeline, env, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
+import { pipeline, env, WhisperTextStreamer, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
+import { createWindowTracker } from './whisperProgress';
+import { cuesFromSentenceResult, buildCuesFromWords, WORD_CUES_PORTRAIT, WORD_CUES_LANDSCAPE, type CaptionLine } from './captionCleanup';
 
 // Cache models in IndexedDB so repeat visits load instantly.
 env.useBrowserCache = true;
@@ -19,13 +21,310 @@ env.allowRemoteModels = true;
 // cross-attentions, which is what word-level alignment needs. Measured side by side
 // on 18.6 s of speech (q4/WASM): identical transcript, identical 4.9% word error
 // rate, same download size, and word mode works where the plain export throws.
-const MODEL_ID = 'onnx-community/whisper-small_timestamped';
+const MODELS = {
+  small: 'onnx-community/whisper-small_timestamped',
+  base: 'onnx-community/whisper-base_timestamped'
+} as const;
 
-let whisperPromise: Promise<AutomaticSpeechRecognitionPipeline> | null = null;
+export type ModelArm = keyof typeof MODELS;
+
+// ── Model choice: an A/B test on phones ────────────────────────────────────
+// Phones run the same whisper-small as everyone else, and it does not fit: the tab
+// needs ~1.9 GB, and in the 20 days after the 2026-10-01 phone gate only 23 of 101
+// phone auto-captions finished (desktop: 308 of 486). whisper-base q4 is ~143 MB
+// instead of ~299 MB, so half of the phones try it. Everything else — the q4 dtype, the
+// CPU path, the length gate — is identical in both arms, so transcribe_done over
+// transcribe_start per `meta.model` (see `byModel` in GET /api/event) is a fair
+// comparison. Desktops never take part: they stay on whisper-small.
+//
+// Measured 2026-10-21, same 20.4 s synthetic-speech clip, q4 on WASM, desktop Chromium
+// emulating a phone, 43 reference words:
+//
+//                  small      base
+//   word errors     7.0 %    51.2 %     ← base is far less accurate
+//   inference      27 s      12 s       (0.76x vs 1.7x realtime)
+//   tab memory   +1.2 GB    +0.4 GB     (peak working set minus the idle tab)
+//
+// So base needs a third of the memory but gets about half the words wrong on this
+// clip (a synthetic voice; real speech is probably kinder, which the test cannot say).
+// That is why it is a test and not a switch, why base results carry a "please proofread"
+// note, and why base was dropped as the default in the first place (hallucination on
+// clear speech; the filters further down were added afterwards).
+// Also measured: turning ONNX Runtime's CPU memory arena and memory-pattern planner off
+// (session_options) changes nothing — peak 1930 MB against 1945 MB — so that is not a
+// way to make small fit.
+//
+// Share of phones that get base. 0 switches the test off; desktops are never in it.
+const BASE_SHARE = 0.5;
+
+//
+// The arm is a single word in localStorage so a returning phone does not re-download a
+// different model on every visit. `?model=base` or `?model=small` forces one for
+// testing; those sessions are marked `forced` in the funnel and left out of the A/B.
+const ARM_KEY = 'burnsub_model_arm';
+
+let chosenArm: ModelArm | null = null;
+let armForced = false;
+
+function isPhoneUA(): boolean {
+  // Same test as the server's `device` column, so A/B numbers line up with it.
+  return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
+
+export function modelArm(): ModelArm {
+  if (chosenArm) return chosenArm;
+  let pick: ModelArm = 'small';
+  let forced: string | null = null;
+  try { forced = new URLSearchParams(location.search).get('model'); } catch { /* ignore */ }
+  if (forced === 'base' || forced === 'small') {
+    pick = forced;
+    armForced = true;
+  } else if (isPhoneUA()) {
+    let stored: string | null = null;
+    try { stored = localStorage.getItem(ARM_KEY); } catch { /* storage blocked */ }
+    if (stored === 'base' || stored === 'small') {
+      pick = stored;
+    } else {
+      pick = Math.random() < BASE_SHARE ? 'base' : 'small';
+      try { localStorage.setItem(ARM_KEY, pick); } catch { /* storage blocked: re-rolled next visit */ }
+    }
+  }
+  chosenArm = pick;
+  return pick;
+}
+
+/** Fields every model-related funnel event carries, so the arms can be compared. */
+export function modelMeta(): { model: ModelArm; forced?: true } {
+  const model = modelArm();
+  return armForced ? { model, forced: true } : { model };
+}
+
+/** What transcribe() needs from a loaded model, wherever it lives: the page thread
+ *  (WebGPU) or the worker (CPU). `onFraction` reports the finished share of the audio
+ *  (0..1, see whisperProgress.ts), `onText` each piece of decoded text. */
+export interface RunCallbacks { onFraction: (f: number) => void; onText: (t: string) => void }
+export interface WhisperRunner {
+  run(audio: Float32Array, opts: Record<string, unknown>, cb: RunCallbacks): Promise<any>;
+  where: 'page' | 'worker';
+}
+
+function pageRunner(transcriber: AutomaticSpeechRecognitionPipeline): WhisperRunner {
+  return {
+    where: 'page',
+    async run(audio, opts, cb) {
+      let streamer: any;
+      try {
+        const tok = (transcriber as any).tokenizer;
+        const tracker = createWindowTracker({
+          audioSec: audio.length / 16000,
+          timestampBegin: Number(tok.timestamp_begin),
+          eosId: Number(tok.eos_token_id),
+          singlePass: (opts as any).max_new_tokens != null,
+          onProgress: () => cb.onFraction(tracker.fraction())
+        });
+        streamer = new WhisperTextStreamer(tok, {
+          skip_prompt: true,
+          callback_function: cb.onText,
+          token_callback_function: (ids: bigint[]) => { for (const id of ids) tracker.token(Number(id)); },
+          on_finalize: () => tracker.generateEnded()
+        });
+      } catch (e) {
+        // No streamer, no counted progress — the transcription itself is unaffected.
+        console.warn('[BurnSub Whisper] Progress streamer unavailable:', e);
+      }
+      return transcriber(audio, { ...opts, ...(streamer ? { streamer } : {}) } as any);
+    }
+  };
+}
+
+/** Load the model inside the worker and hand back a runner that talks to it. Rejects
+ *  like the page-thread load does, so the same retry and fallback logic applies. */
+function loadInWorker(model: string, dtype: ModelDtype, onPercent: (file: string | undefined, pct: number) => void): Promise<WhisperRunner> {
+  return new Promise((resolve, reject) => {
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL('./whisper.worker.ts', import.meta.url), { type: 'module' });
+    } catch (e) {
+      reject(new WorkerUnavailable(String((e as any)?.message ?? e)));
+      return;
+    }
+    let loaded = false;
+    let nextId = 1;
+    const pending = new Map<number, { resolve: (r: any) => void; reject: (e: Error) => void; cb: RunCallbacks }>();
+    worker.onmessage = (ev: MessageEvent<any>) => {
+      const m = ev.data;
+      if (m.type === 'load-progress') onPercent(m.file, m.percent);
+      else if (m.type === 'loaded') {
+        loaded = true;
+        workerInfo = { threads: m.threads, isolated: m.isolated };
+        resolve({
+          where: 'worker',
+          run(audio, opts, cb) {
+            return new Promise((res, rej) => {
+              const id = nextId++;
+              pending.set(id, { resolve: res, reject: rej, cb });
+              // Structured clone, not a transfer: the caller keeps its copy for a retry.
+              worker.postMessage({ type: 'run', id, audio, opts });
+            });
+          }
+        });
+      } else if (m.type === 'progress') pending.get(m.id)?.cb.onFraction(m.fraction);
+      else if (m.type === 'text') pending.get(m.id)?.cb.onText(m.text);
+      else if (m.type === 'result') { pending.get(m.id)?.resolve(m.result); pending.delete(m.id); }
+      else if (m.type === 'error') {
+        const err = new Error(m.message);
+        if (!loaded) { worker.terminate(); reject(err); }
+        else if (m.id != null) { pending.get(m.id)?.reject(err); pending.delete(m.id); }
+      }
+    };
+    worker.onerror = (ev: ErrorEvent) => {
+      // A worker that cannot even start (blocked script, old browser) is not a model
+      // failure: the caller falls back to the page thread, which is the old behaviour.
+      const err = loaded ? new Error(ev.message || 'Whisper worker crashed') : new WorkerUnavailable(ev.message || 'worker failed to start');
+      if (!loaded) { worker.terminate(); reject(err); }
+      for (const p of pending.values()) p.reject(err);
+      pending.clear();
+    };
+    worker.postMessage({ type: 'load', model, dtype, ...(isPhoneUA() ? { maxThreads: 1 } : {}) });
+  });
+}
+
+class WorkerUnavailable extends Error {}
+
+let workerInfo: { threads: number | null; isolated: boolean } | null = null;
+/** Where the CPU model ended up and with how many threads — goes into the funnel. */
+export function getRunnerInfo(): { where: 'page' | 'worker' | null; threads: number | null; isolated: boolean } {
+  return { where: activeWhere, threads: workerInfo?.threads ?? null, isolated: workerInfo?.isolated ?? (typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated) };
+}
+let activeWhere: 'page' | 'worker' | null = null;
+
+let whisperPromise: Promise<WhisperRunner> | null = null;
 let activeDevice: 'webgpu' | 'wasm' | null = null;
+
+// ── Which backend, decided BEFORE the download ─────────────────────────────
+// Oct 1 – Nov 26 2026, desktop: 298 of 872 finished model loads (34%) were planned as
+// the 463 MB WebGPU download and ended on the CPU backend anyway — `'gpu' in navigator`
+// only says the API exists, not that an adapter does or that it can run fp16 weights.
+// Those sessions then transcribed at a median of 0.15–0.3x realtime. Asking for the
+// adapter first costs milliseconds and sends them straight to the 286 MB CPU weights.
+//
+// Fail-open: if the check itself throws or times out, behave exactly as before (try
+// WebGPU, fall back on error). The outcome goes into the funnel so the next readout can
+// say whether the check is right — WebGPU cannot be exercised in headless test runs.
+export type BackendCheck = 'gpu-ok' | 'no-gpu' | 'touch' | 'no-adapter' | 'no-f16' | 'check-failed' | 'forced-wasm';
+let backendCheck: BackendCheck | null = null;
+
+export function getBackendCheck(): BackendCheck | null {
+  return backendCheck;
+}
+
+let gpuVendor: string | null = null;
+export function getGpuVendor(): string | null {
+  return gpuVendor;
+}
+
+/** A transcript that cannot be real speech: a clip of 20 s or more that came back as the
+ *  same one or two words over and over (the fp16 failure looked like "The The the the
+ *  the"). Deliberately narrow — a quiet clip with a few genuine words must not trip it. */
+export function looksDegenerate(lines: { text: string }[], audioSec: number): boolean {
+  if (audioSec < 20) return false;
+  const joined = lines.map(l => l.text).join(' ').toLowerCase();
+  // Chinese, Japanese and Thai have no spaces: count characters there, or two normal
+  // lines would look like two repeated words and trigger a needless CPU retry.
+  const unspaced = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u.test(joined);
+  const words = unspaced
+    ? Array.from(joined.replace(/[^\p{L}\p{N}]/gu, ''))
+    : joined.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  if (words.length === 0) return false; // silence is handled elsewhere
+  return new Set(words).size <= 2 && words.length < audioSec / 5;
+}
+
+export async function checkBackend(): Promise<BackendCheck> {
+  if (backendCheck) return backendCheck;
+  let forced: string | null = null;
+  try { forced = new URLSearchParams(location.search).get('backend'); } catch { /* ignore */ }
+  if (forced === 'wasm') return (backendCheck = 'forced-wasm');
+  if (!('gpu' in navigator)) return (backendCheck = 'no-gpu');
+  if (isTouchDevice()) return (backendCheck = 'touch');
+  try {
+    const adapter: any = await Promise.race([
+      (navigator as any).gpu.requestAdapter({ powerPreference: 'high-performance' }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('adapter timeout')), 3000))
+    ]);
+    if (!adapter) return (backendCheck = 'no-adapter');
+    // Maker only ("nvidia", "intel", "apple" …) — enough to see whether a bad result
+    // clusters on one kind of chip, and nothing that tells two visitors apart.
+    try { gpuVendor = String(adapter.info?.vendor ?? '').toLowerCase().slice(0, 16) || null; } catch { /* older browsers */ }
+    // Only the fp16 weights need shader-f16; q4 runs without it.
+    if (gpuDtypeName() !== 'q4' && !adapter.features?.has?.('shader-f16')) return (backendCheck = 'no-f16');
+    return (backendCheck = 'gpu-ok');
+  } catch {
+    return (backendCheck = 'check-failed');
+  }
+}
+
+function wantsGpu(): boolean {
+  if (backendCheck) return backendCheck === 'gpu-ok' || backendCheck === 'check-failed';
+  return ('gpu' in navigator) && !isTouchDevice();
+}
+
+/** Transient network failures while fetching weights ("network error" / "Failed to
+ *  fetch" / "Load failed": 102 sessions in the same period). Files that finished are in
+ *  the browser cache, so a retry only re-fetches what was interrupted. */
+function looksLikeNetworkError(e: any): boolean {
+  return /network|failed to fetch|load failed|err_|timeout/i.test(String(e?.message ?? e));
+}
 
 export function getActiveDevice(): 'webgpu' | 'wasm' | null {
   return activeDevice;
+}
+
+type ModelDtype = string | Record<string, string>;
+
+/** Weights for the WebGPU backend. `?gpudtype=` picks one for measurements.
+ *
+ *  Default is q4 — the same files the CPU backend uses — NOT fp16. Measured 2026-11-27 on
+ *  a laptop with an RTX 4060 and Intel UHD graphics, visible Chrome, 70 s of clear speech:
+ *
+ *    fp16 (what shipped until now)   6–9 s   "The The the | the the"   (2 lines, reported as success)
+ *    q4                              26 s    word-for-word the CPU transcript (30 lines)
+ *    fp32 encoder + q4 decoder       27 s    word-for-word the CPU transcript
+ *
+ *  The live site produced the same fp16 garbage on that machine. Production agrees: of 301
+ *  desktop WebGPU transcriptions of clips over 30 s (Oct 1 – Nov 26 2026), 155 had fewer
+ *  than 4 caption lines per minute of video; on the CPU backend it was 7 of 154. So half of
+ *  the "finished" GPU runs were not usable, and they counted as success. q4 is also the
+ *  smaller download and makes a GPU→CPU fallback free (same cached files). */
+const GPU_DTYPES: Record<string, ModelDtype> = {
+  fp16: 'fp16',
+  q4: 'q4',
+  mixed: { encoder_model: 'fp32', decoder_model_merged: 'q4' },
+  q4f16: { encoder_model: 'fp16', decoder_model_merged: 'q4f16' },
+  encfp32: { encoder_model: 'fp32', decoder_model_merged: 'fp16' },
+  fp32: 'fp32'
+};
+const GPU_DTYPE_DEFAULT = 'q4';
+export function gpuDtypeName(): string {
+  try {
+    const q = new URLSearchParams(location.search).get('gpudtype');
+    if (q && q in GPU_DTYPES) return q;
+  } catch { /* ignore */ }
+  return GPU_DTYPE_DEFAULT;
+}
+function gpuDtype(): ModelDtype { return GPU_DTYPES[gpuDtypeName()]; }
+
+const SINGLE_PASS = (() => {
+  try { return new URLSearchParams(location.search).get('seek') === '0'; } catch { return false; }
+})();
+
+/** `?worker=0` keeps CPU inference on the page thread — only for before/after measurements. */
+const USE_CPU_WORKER = (() => {
+  try { return new URLSearchParams(location.search).get('worker') !== '0'; } catch { return true; }
+})();
+
+let downloadRetries = 0;
+export function getDownloadRetries(): number {
+  return downloadRetries;
 }
 
 export interface LoadProgress {
@@ -73,11 +372,54 @@ const CPU_DTYPE = 'q4';
  *  timings: the renderer sits at ~1.9 GB in plain sentence mode. On a 4 GB phone that is
  *  already marginal, which fits the OOM reports from mobile.
  *
- *  So this flag stays off for lack of a demonstrated benefit, not for a demonstrated
- *  fault. Settling it needs a `transcribe_start` event carrying the mode, so a silent
+ *  So it stayed off for lack of a demonstrated benefit, not for a demonstrated fault.
+ *  Since 2026-11-27 it runs as an A/B on desktops (wordArm below); this constant is
+ *  only the master switch. Settling it needs a `transcribe_start` event carrying the mode, so a silent
  *  death becomes attributable instead of inferred. Karaoke meanwhile estimates word
  *  timings from word length, which is what it did for the previous six weeks. */
-const MODEL_SUPPORTS_WORD_TIMESTAMPS = false;
+const MODEL_SUPPORTS_WORD_TIMESTAMPS = true;
+
+// Word-timestamp A/B, desktops only (2026-11-27). Phones stay in sentence mode: their
+// trouble is memory, and the base/small test already runs there. Half the desktops get
+// real word timings (karaoke follows the audio, cues break at real pauses); the other
+// half keep sentence mode. Read: transcribe_done / transcribe_start and burn_done per
+// arm (meta.wa). `?words=on|off` forces an arm for testing and is marked `waf`.
+const WORD_SHARE = 0.5;
+const WORD_ARM_KEY = 'burnsub_word_arm';
+// Scripts without spaces between words: word cues would be joined with spaces.
+const UNSPACED_LANGS = new Set(['zh', 'ja', 'th']);
+let wordArmChoice: 'word' | 'sentence' | null = null;
+let wordArmForced = false;
+
+export function wordArm(): 'word' | 'sentence' {
+  if (wordArmChoice) return wordArmChoice;
+  let pick: 'word' | 'sentence' = 'sentence';
+  let forced: string | null = null;
+  try { forced = new URLSearchParams(location.search).get('words'); } catch { /* ignore */ }
+  if (forced === 'on' || forced === 'off') {
+    pick = forced === 'on' ? 'word' : 'sentence';
+    wordArmForced = true;
+  } else if (MODEL_SUPPORTS_WORD_TIMESTAMPS && !isPhoneUA()) {
+    let stored: string | null = null;
+    try { stored = localStorage.getItem(WORD_ARM_KEY); } catch { /* storage blocked */ }
+    if (stored === 'word' || stored === 'sentence') {
+      pick = stored;
+    } else {
+      pick = Math.random() < WORD_SHARE ? 'word' : 'sentence';
+      try { localStorage.setItem(WORD_ARM_KEY, pick); } catch { /* re-rolled next visit */ }
+    }
+  }
+  wordArmChoice = pick;
+  return pick;
+}
+
+/** Short fields for the funnel (meta is capped at 300 characters). */
+export function wordMeta(): { wa: 'w' | 's'; waf?: true } {
+  const wa = wordArm() === 'word' ? 'w' : 's';
+  return wordArmForced ? { wa, waf: true } : { wa };
+}
+
+export type WhisperTask = 'transcribe' | 'translate';
 
 /** Which timestamp mode a transcription will attempt, and which one it actually used.
  *  Both are reported to the funnel. Without them a tab that dies mid-inference is just
@@ -85,8 +427,10 @@ const MODEL_SUPPORTS_WORD_TIMESTAMPS = false;
  *  the 2026-08-11 rollback ended up resting on an unproven story. The attempted mode
  *  is known before inference starts; the used mode can differ, because the word pass
  *  falls back to sentence mode when it yields nothing. */
-export function wordTimestampsEnabled(): boolean {
-  return MODEL_SUPPORTS_WORD_TIMESTAMPS;
+export function wordTimestampsEnabled(language?: string, task: WhisperTask = 'transcribe'): boolean {
+  if (!MODEL_SUPPORTS_WORD_TIMESTAMPS || task === 'translate') return false;
+  if (language && UNSPACED_LANGS.has(language)) return false;
+  return wordArm() === 'word';
 }
 
 let lastTimestampMode: 'word' | 'sentence' | null = null;
@@ -96,7 +440,12 @@ export function getLastTimestampMode(): 'word' | 'sentence' | null {
 
 /** Approximate download size in MB for the weights we are about to fetch. */
 export function modelDownloadMb(): number {
-  return ('gpu' in navigator) && !isTouchDevice() ? 463 : 286;
+  // whisper-base: encoder 18.8 + merged decoder 123.7 MB as q4 (fp16 on WebGPU is within
+  // 3 MB of that), measured from the Hugging Face file list on 2026-10-21.
+  if (modelArm() === 'base') return 136;
+  // GPU and CPU now share the q4 files: encoder 66 MB + merged decoder 233 MB.
+  if (wantsGpu() && gpuDtypeName() === 'fp16') return 463;
+  return 286;
 }
 
 /** Drop the loaded pipeline and load the CPU/WASM one instead.
@@ -106,18 +455,34 @@ export function modelDownloadMb(): number {
  *  non-empty array of integers". Silent audio is rejected before inference, so this is
  *  not an empty track. It was the most common desktop failure in Aug–Sep 2026 (71
  *  sessions in 45 days), and only ever on WebGPU. Costs a second, q4 download. */
-export function reloadWhisperOnWasm(onProgress?: (p: LoadProgress) => void): Promise<AutomaticSpeechRecognitionPipeline> {
+export function reloadWhisperOnWasm(onProgress?: (p: LoadProgress) => void): Promise<WhisperRunner> {
   whisperPromise = null;
   return loadWhisper(onProgress, { forceWasm: true });
 }
 
-export function loadWhisper(onProgress?: (p: LoadProgress) => void, opts?: { forceWasm?: boolean }): Promise<AutomaticSpeechRecognitionPipeline> {
+export function loadWhisper(onProgress?: (p: LoadProgress) => void, opts?: { forceWasm?: boolean }): Promise<WhisperRunner> {
   if (whisperPromise) return whisperPromise;
   whisperPromise = (async () => {
-    const attempt = async (device: 'webgpu' | 'wasm', dtype: 'fp16' | 'q4') => {
+    const attemptOnce = async (device: 'webgpu' | 'wasm', dtype: ModelDtype) => {
       activeDevice = device;
-      console.log(`[BurnSub Whisper] Loading on device: ${device} (${dtype})`);
-      const transcriber = await pipeline('automatic-speech-recognition', MODEL_ID, {
+      // CPU inference blocks whatever thread it runs on, so it gets its own (see
+      // whisper.worker.ts). If the worker cannot start at all, fall through to the page
+      // thread: slower to live with, but it is exactly what shipped before.
+      if (device === 'wasm' && USE_CPU_WORKER && typeof Worker !== 'undefined') {
+        try {
+          const runner = await loadInWorker(MODELS[modelArm()], dtype, (file, pct) => {
+            onProgress?.({ status: 'downloading', file, percent: pct, message: `Downloading model: ${file ?? ''} (${Math.round(pct)}%)` });
+          });
+          onProgress?.({ status: 'ready', percent: 100, message: 'Model loaded on WASM' });
+          activeWhere = 'worker';
+          console.log('[BurnSub Whisper] Model ready on WASM (worker)', workerInfo);
+          return runner;
+        } catch (e) {
+          if (!(e instanceof WorkerUnavailable)) throw e;
+          console.warn('[BurnSub Whisper] Worker unavailable, using the page thread:', e);
+        }
+      }
+      const transcriber = await pipeline('automatic-speech-recognition', MODELS[modelArm()], {
         device,
         dtype,
         progress_callback: (info: any) => {
@@ -130,12 +495,27 @@ export function loadWhisper(onProgress?: (p: LoadProgress) => void, opts?: { for
         }
       } as any);
       console.log(`[BurnSub Whisper] Model ready on ${device.toUpperCase()}`);
-      return transcriber;
+      activeWhere = 'page';
+      return pageRunner(transcriber);
+    };
+    const attempt = async (device: 'webgpu' | 'wasm', dtype: ModelDtype) => {
+      const waits = [2000, 6000];
+      for (let i = 0; ; i++) {
+        try {
+          return await attemptOnce(device, dtype);
+        } catch (e) {
+          if (i >= waits.length || !looksLikeNetworkError(e)) throw e;
+          downloadRetries++;
+          console.warn(`[BurnSub Whisper] Download interrupted, retry ${i + 1}/${waits.length}:`, e);
+          onProgress?.({ status: 'downloading', percent: 0, message: `Connection dropped — retrying (${i + 1}/${waits.length})…` });
+          await new Promise(r => setTimeout(r, waits[i]));
+        }
+      }
     };
 
-    const useGpu = !opts?.forceWasm && ('gpu' in navigator) && !isTouchDevice();
+    const useGpu = !opts?.forceWasm && wantsGpu();
     try {
-      return await attempt(useGpu ? 'webgpu' : 'wasm', useGpu ? 'fp16' : CPU_DTYPE);
+      return await attempt(useGpu ? 'webgpu' : 'wasm', useGpu ? gpuDtype() : CPU_DTYPE);
     } catch (e: any) {
       // A WebGPU failure used to be terminal — the user had already paid the whole
       // download and got nothing. Retry once on the CPU backend before giving up.
@@ -159,31 +539,38 @@ export function loadWhisper(onProgress?: (p: LoadProgress) => void, opts?: { for
   return whisperPromise;
 }
 
-export interface CaptionWord {
-  start: number; // seconds
-  end: number;
-  text: string;
-}
-
-export interface CaptionLine {
-  start: number; // seconds
-  end: number;
-  text: string;
-  /** Per-word timings (present when Whisper ran with word-level timestamps) — used by karaoke rendering */
-  words?: CaptionWord[];
-}
+export type { CaptionWord, CaptionLine } from './captionCleanup';
+export { splitForDisplay } from './captionCleanup';
 
 export interface TranscribeProgress {
   stage: 'preparing' | 'inferring' | 'finalizing' | 'done';
   percent?: number;
   message?: string;
+  /** The most recent words the model produced — proof of life during long runs. */
+  preview?: string;
+}
+
+export function fmtDuration(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  if (s < 90) return `${s}s`;
+  const m = Math.round(s / 60);
+  return m < 90 ? `${m} min` : `${(m / 60).toFixed(1)} h`;
+}
+
+/** Where a running transcription stands — read on `pagehide`, so a tab the user closes
+ *  mid-run is told apart from a tab the browser killed (which cannot report). */
+let liveProgress: { percent: number; elapsedSec: number } | null = null;
+export function getLiveProgress(): { percent: number; elapsedSec: number } | null {
+  return liveProgress;
 }
 
 export async function transcribe(
   audio: Float32Array,
   language: string,
-  onProgress?: (p: TranscribeProgress) => void
+  onProgress?: (p: TranscribeProgress) => void,
+  opts: { task?: WhisperTask; portrait?: boolean } = {}
 ): Promise<CaptionLine[]> {
+  const task: WhisperTask = opts.task ?? 'transcribe';
   onProgress?.({ stage: 'preparing', percent: 5, message: 'Preparing audio for Whisper…' });
 
   // Silent input makes the model emit no tokens, and the tokenizer then fails with
@@ -200,35 +587,57 @@ export async function transcribe(
 
   const transcriber = await loadWhisper();
   const audioSec = audio.length / 16000;
-  // Measured on 18.6 s of real speech, q4 on WASM: 26.2 s of inference, i.e. 0.71x
-  // realtime. Decode cost scales with the number of spoken words rather than clip
-  // length, so this is a mid-range figure — dense speech is slower, sparse faster.
-  // (An earlier 0.24x came from a near-silent 3 s clip and was mostly warm-up.)
-  const speedMultiplier = activeDevice === 'webgpu' ? 7 : 0.7;
-  const estSec = Math.round(audioSec / speedMultiplier);
-  onProgress?.({ stage: 'inferring', percent: 10, message: `Transcribing on ${(activeDevice || '').toUpperCase()} — about ${estSec}s for ${Math.round(audioSec)}s of audio. Don't close the tab.` });
 
-  // Run inference + simulate progress ramp so user sees activity
+  // Progress is counted, not guessed. The previous version projected a bar from fixed
+  // speed constants (7x realtime on WebGPU, 0.7x on CPU); production measured medians
+  // near 1–2x and 0.15–0.3x, so the countdown hit "0s left" while most of the work was
+  // still ahead, and 435 sessions in 57 days started a transcription and left without a
+  // result. The token stream tells us how much audio is finished (whisperProgress.ts),
+  // which gives a real percentage and, from the first finished sentence block on, a
+  // remaining time measured on this very device.
   const startTime = performance.now();
-  let cancelTicker = false;
-  const ticker = (async () => {
-    while (!cancelTicker) {
-      await new Promise(r => setTimeout(r, 1500));
-      if (cancelTicker) break;
-      const elapsed = (performance.now() - startTime) / 1000;
-      const projected = Math.min(85, 10 + (elapsed / estSec) * 75);
-      const remaining = Math.max(0, estSec - elapsed);
-      onProgress?.({
-        stage: 'inferring',
-        percent: projected,
-        message: `Transcribing… ~${Math.round(remaining)}s left (running on ${(activeDevice || '').toUpperCase()})`
-      });
+  let fraction = 0;
+  let fractionAt = startTime;   // when `fraction` last moved
+  let etaAtFraction = 0;        // remaining seconds estimated at that moment
+  let preview = '';
+  const report = () => {
+    const now = performance.now();
+    const elapsed = (now - startTime) / 1000;
+    let message: string;
+    if (fraction <= 0) {
+      message = `Transcribing on ${(activeDevice || '').toUpperCase()} — measuring speed on this device… Don't close the tab.`;
+    } else {
+      // Count down between two progress steps instead of freezing on the last estimate.
+      const remaining = etaAtFraction - (now - fractionAt) / 1000;
+      const left = remaining > 5 ? `about ${fmtDuration(remaining)} left` : 'almost there';
+      message = `Transcribing ${fmtDuration(fraction * audioSec)} of ${fmtDuration(audioSec)} — ${left}`;
     }
-  })();
+    liveProgress = { percent: Math.round(fraction * 100), elapsedSec: Math.round(elapsed) };
+    onProgress?.({ stage: 'inferring', percent: 10 + fraction * 75, message, preview });
+  };
+  liveProgress = { percent: 0, elapsedSec: 0 };
+  report();
+
+  const callbacks: RunCallbacks = {
+    onText: (text: string) => { preview = (preview + text).slice(-90); },
+    onFraction: (f: number) => {
+      if (f <= fraction) return;
+      fraction = Math.min(1, f);
+      fractionAt = performance.now();
+      const elapsed = (fractionAt - startTime) / 1000;
+      etaAtFraction = elapsed * (1 - fraction) / fraction;
+      console.debug(`[BurnSub Whisper] progress ${(fraction * 100).toFixed(1)}% at ${Math.round(elapsed)}s`);
+      report();
+    }
+  };
+  // Between two progress steps nothing fires, so refresh the countdown on a timer.
+  const tickerId = setInterval(report, 2000);
 
   const commonOpts = {
     language,
-    task: 'transcribe',
+    // 'translate' makes Whisper write English whatever the spoken language: local and
+    // free, but only into English, and whisper-small's translations are rough.
+    task,
     chunk_length_s: 30,
     stride_length_s: 5,
     // Anti-repetition: stop Whisper from getting stuck in "I will show you. I will show you." loops
@@ -238,21 +647,20 @@ export async function transcribe(
     // Skip silent / non-speech segments entirely
     compression_ratio_threshold: 2.4,
     logprob_threshold: -1.0,
-    no_speech_threshold: 0.6
+    no_speech_threshold: 0.6,
+    ...(SINGLE_PASS ? { max_new_tokens: 448 } : {})
   };
 
   let result: any;
   let wordLines: CaptionLine[] | null = null;
   try {
-    // Word-level timestamps need a model exported with cross-attentions. The plain
-    // whisper-small export has none, so this always throws
-    // ("Model outputs must contain cross attentions") and we fall through to
-    // sentence mode — karaoke then estimates word timings from word length.
-    // Skipping the attempt avoids a wasted full inference pass per transcription.
+    // Word mode (A/B arm, see wordArm): the _timestamped exports carry the
+    // cross-attentions it needs. If it throws or yields nothing we fall through to
+    // sentence mode, and karaoke estimates word timings from word length as before.
     try {
-      if (MODEL_SUPPORTS_WORD_TIMESTAMPS) {
-        const wordResult = await transcriber(audio, { ...commonOpts, return_timestamps: 'word' } as any);
-        wordLines = buildCuesFromWords((wordResult as any)?.chunks ?? []);
+      if (wordTimestampsEnabled(language, task)) {
+        const wordResult = await transcriber.run(audio, { ...commonOpts, return_timestamps: 'word' }, callbacks);
+        wordLines = buildCuesFromWords((wordResult as any)?.chunks ?? [], opts.portrait ? WORD_CUES_PORTRAIT : WORD_CUES_LANDSCAPE);
         if (!wordLines || wordLines.length === 0) wordLines = null;
         if (wordLines) result = wordResult;
       }
@@ -261,12 +669,12 @@ export async function transcribe(
       wordLines = null;
     }
     if (!wordLines) {
-      result = await transcriber(audio, { ...commonOpts, return_timestamps: true } as any);
+      result = await transcriber.run(audio, { ...commonOpts, return_timestamps: true }, callbacks);
     }
   } finally {
-    cancelTicker = true;
+    clearInterval(tickerId);
+    liveProgress = null;
   }
-  await ticker;
 
   lastTimestampMode = wordLines ? 'word' : 'sentence';
 
@@ -276,298 +684,8 @@ export async function transcribe(
   }
   onProgress?.({ stage: 'finalizing', percent: 92, message: 'Cleaning up captions…' });
 
-  const chunks = (result as any)?.chunks ?? [];
-  const lines: CaptionLine[] = chunks
-    .map((c: any) => ({
-      start: c.timestamp?.[0] ?? 0,
-      end: c.timestamp?.[1] ?? (c.timestamp?.[0] ?? 0) + 2,
-      text: String(c.text ?? '').trim()
-    }))
-    .filter((l: CaptionLine) => l.text.length > 0);
-
-  // Fallback if Whisper returned only `text` without chunks
-  if (lines.length === 0 && (result as any)?.text) {
-    const text = String((result as any).text).trim();
-    const audioDur = audio.length / 16000;
-    const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
-    const dur = audioDur / Math.max(sentences.length, 1);
-    sentences.forEach((s, i) => lines.push({ start: i * dur, end: (i + 1) * dur, text: s }));
-  }
-
-  // Post-process: collapse consecutive duplicate lines and runaway repeating phrases.
-  // Whisper sometimes outputs "I will show you. I will show you. I will show you." dozens of times —
-  // this dedupes adjacent identical text and merges their timestamps.
-  const deduped: CaptionLine[] = [];
-  for (const line of lines) {
-    const lastIdx = deduped.length - 1;
-    if (lastIdx >= 0 && normalize(deduped[lastIdx].text) === normalize(line.text)) {
-      // Same text as previous — extend the previous line's end timestamp
-      deduped[lastIdx].end = Math.max(deduped[lastIdx].end, line.end);
-    } else {
-      deduped.push({ ...line });
-    }
-  }
-  // Also strip lines whose text contains 4+ identical word-pairs in a row
-  // (catches the rare loops within a single chunk's text)
-  const cleanedRaw = deduped.map(line => ({ ...line, text: collapseRepeats(line.text) }));
-
-  // Drop likely hallucinations: lines where the same sentence repeats 3+ times,
-  // or text consists almost entirely of repeated short phrases. Happens on silent /
-  // music-only / non-speech sections that slip past Whisper's no_speech_threshold.
-  const cleaned = cleanedRaw.filter(line => !looksLikeHallucination(line.text));
-
-  // CRITICAL: split each Whisper chunk into display-friendly cues.
-  // Whisper sometimes returns a single chunk with 20+ sentences merged. Without splitting,
-  // the renderer shows all those sentences at once stacked vertically. Each display cue
-  // gets ~40 chars max and a proportional slice of the chunk's time range.
-  const MAX_DISPLAY_CHARS = 42;
-  const MIN_CUE_DURATION = 0.6; // seconds — never less than this per cue
-  const MAX_CUE_DURATION = 6.0; // seconds — never more than this per cue
-  const split: CaptionLine[] = [];
-  for (const line of cleaned) {
-    const text = line.text.trim();
-    if (!text) continue;
-    const dur = Math.max(0.01, line.end - line.start);
-
-    // If short enough already, keep as-is (but enforce min duration)
-    if (text.length <= MAX_DISPLAY_CHARS) {
-      split.push({
-        start: line.start,
-        end: Math.max(line.end, line.start + MIN_CUE_DURATION),
-        text
-      });
-      continue;
-    }
-
-    // Otherwise split into chunks of MAX_DISPLAY_CHARS, distributing time proportionally
-    const chunks = splitForDisplay(line, MAX_DISPLAY_CHARS);
-    // Cap each chunk's duration so a long Whisper segment doesn't produce one cue that lasts forever
-    for (const chunk of chunks) {
-      const chunkDur = Math.min(MAX_CUE_DURATION, Math.max(MIN_CUE_DURATION, chunk.end - chunk.start));
-      split.push({
-        start: chunk.start,
-        end: chunk.start + chunkDur,
-        text: chunk.text
-      });
-    }
-  }
-
-  // Final pass: ensure cues don't overlap (later cue starts after previous ends)
-  for (let i = 1; i < split.length; i++) {
-    if (split[i].start < split[i - 1].end) {
-      split[i].start = split[i - 1].end;
-      if (split[i].end <= split[i].start) {
-        split[i].end = split[i].start + MIN_CUE_DURATION;
-      }
-    }
-  }
+  const split = cuesFromSentenceResult(result, audio.length / 16000);
 
   onProgress?.({ stage: 'done', percent: 100 });
   return split;
-}
-
-/**
- * Group word-level Whisper chunks into short display cues (TikTok-style: a few words
- * at a time), preserving per-word timings for karaoke rendering.
- */
-function buildCuesFromWords(chunks: any[]): CaptionLine[] {
-  const MAX_WORDS_PER_CUE = 4;
-  const MAX_CHARS_PER_CUE = 28;
-  const MAX_GAP_SEC = 0.8;   // silence gap that forces a new cue
-  const MIN_CUE_DURATION = 0.5;
-
-  const words: CaptionWord[] = [];
-  for (const c of chunks) {
-    const text = String(c?.text ?? '').trim();
-    if (!text) continue;
-    const start = c.timestamp?.[0];
-    const end = c.timestamp?.[1];
-    if (typeof start !== 'number' || !isFinite(start)) continue;
-    words.push({
-      start,
-      end: typeof end === 'number' && isFinite(end) ? end : start + 0.3,
-      text
-    });
-  }
-  if (words.length === 0) return [];
-
-  const cues: CaptionLine[] = [];
-  let cur: CaptionWord[] = [];
-  const flush = () => {
-    if (!cur.length) return;
-    const text = cur.map(w => w.text).join(' ');
-    cues.push({
-      start: cur[0].start,
-      end: Math.max(cur[cur.length - 1].end, cur[0].start + MIN_CUE_DURATION),
-      text,
-      words: cur
-    });
-    cur = [];
-  };
-  for (const w of words) {
-    const joined = cur.map(x => x.text).join(' ');
-    const gap = cur.length ? w.start - cur[cur.length - 1].end : 0;
-    if (cur.length >= MAX_WORDS_PER_CUE || (joined + ' ' + w.text).length > MAX_CHARS_PER_CUE || gap > MAX_GAP_SEC) {
-      flush();
-    }
-    cur.push(w);
-  }
-  flush();
-
-  // Drop hallucinated cues, then make cue ranges non-overlapping
-  const cleaned = cues.filter(c => !looksLikeHallucination(c.text));
-  for (let i = 1; i < cleaned.length; i++) {
-    if (cleaned[i].start < cleaned[i - 1].end) {
-      cleaned[i] = { ...cleaned[i], start: cleaned[i - 1].end };
-      if (cleaned[i].end <= cleaned[i].start) {
-        cleaned[i] = { ...cleaned[i], end: cleaned[i].start + MIN_CUE_DURATION };
-      }
-    }
-  }
-  return cleaned;
-}
-
-/**
- * Detects Whisper hallucination patterns on silent / non-speech / music-only audio.
- * Whisper sometimes produces "do do", "la la", "[Music]", or repeated short sentences
- * when given audio without clear speech. Catch these so they don't end up as captions.
- */
-function looksLikeHallucination(text: string): boolean {
-  if (!text) return true;
-  const t = text.trim();
-  if (t.length < 2) return true;
-
-  const lower = t.toLowerCase();
-
-  // Pattern 1: known stock hallucinations from Whisper's YouTube training set
-  const stockHallucinations = [
-    'thanks for watching',
-    'subscribe to my channel',
-    'please subscribe',
-    'thank you for watching',
-    'amara.org community',
-    'subtitles by',
-    'transcript by',
-    'subtitles provided',
-    'closed captioning',
-    'translated by',
-    'captions by'
-  ];
-  for (const h of stockHallucinations) {
-    if (lower.includes(h)) return true;
-  }
-
-  // Pattern 2: sound-effect placeholders Whisper sometimes outputs
-  // e.g. "[Music]", "(applause)", "♪", "Music", "Bell ringing"
-  const soundEffectPattern = /^[\[\(♪♫]?\s*(music|applause|laughter|silence|bell ringing|inaudible|crowd cheering|background noise)\s*[\]\)♪♫]?$/i;
-  if (soundEffectPattern.test(t)) return true;
-  if (/^[\[\(].{1,30}[\]\)]$/.test(t)) return true; // anything wrapped in brackets like "[Music]" or "(speaking)"
-  if (/^[♪♫]+$/.test(t)) return true;
-
-  // Pattern 3: caption is just onomatopoeia / vocal filler
-  // Whisper produces these on music: "do do", "la la la", "na na", "oh oh", "uh huh", "mm hmm"
-  const onomatopoeic = new Set([
-    'do', 'da', 'de', 'di', 'du',
-    'la', 'le', 'li', 'lo', 'lu',
-    'na', 'ne', 'ni', 'no', 'nu',
-    'oh', 'ah', 'eh', 'uh', 'um', 'er',
-    'mm', 'hm', 'hmm', 'mmm',
-    'yeah', 'yo', 'wow', 'huh',
-    'tra', 'ra', 'ba', 'pa',
-    'shh', 'oof', 'whoa'
-  ]);
-
-  const words = lower.replace(/[^\w\s]/g, ' ').split(/\s+/).filter(Boolean);
-
-  // Pattern 3a: ALL words are onomatopoeic (the whole caption is "do do do" or "la la la")
-  if (words.length > 0 && words.length <= 12) {
-    const onomatopoeicCount = words.filter(w => onomatopoeic.has(w)).length;
-    if (onomatopoeicCount === words.length) return true;
-    // Or 80%+ onomatopoeic with at most 1 non-onomatopoeic token
-    if (words.length >= 2 && onomatopoeicCount / words.length >= 0.8) return true;
-  }
-
-  // Pattern 3b: text is ≥50% one repeated short token (e.g. "you you you you you")
-  if (words.length >= 4) {
-    const wordCounts = new Map<string, number>();
-    for (const w of words) {
-      wordCounts.set(w, (wordCounts.get(w) ?? 0) + 1);
-    }
-    const topWord = [...wordCounts.entries()].sort((a, b) => b[1] - a[1])[0];
-    if (topWord && topWord[1] / words.length >= 0.5 && topWord[0].length <= 5) {
-      return true;
-    }
-  }
-
-  // Pattern 4: same sentence 3+ times in a row
-  const sentences = t.split(/(?<=[.!?])\s+/).filter(Boolean).map(normalize);
-  if (sentences.length >= 3) {
-    const counts = new Map<string, number>();
-    for (const s of sentences) {
-      if (s.length < 4) continue;
-      counts.set(s, (counts.get(s) ?? 0) + 1);
-    }
-    for (const c of counts.values()) {
-      if (c >= 3) return true;
-    }
-  }
-
-  // Pattern 5: caption is just a single very short non-word token
-  // e.g. "DO DO", "LA LA", "MM" (after stripping punctuation, total alphabetic chars < 6 AND ≤2 words)
-  const alphabeticChars = lower.replace(/[^a-z]/g, '').length;
-  if (alphabeticChars < 6 && words.length <= 3) {
-    // Allow real short words: "yes", "no", "ok", "hi", "hey", "bye", "wait", "stop", "go", "now"
-    const realShortWords = new Set(['yes', 'no', 'ok', 'okay', 'hi', 'hey', 'bye', 'wait', 'stop', 'go', 'now', 'why', 'how', 'who', 'wow']);
-    const isReal = words.every(w => realShortWords.has(w));
-    if (!isReal) return true;
-  }
-
-  return false;
-}
-
-function normalize(s: string): string {
-  return s.toLowerCase().replace(/[^\w]+/g, ' ').trim();
-}
-
-/**
- * Collapse internal repeats: turns "I will show you. I will show you. I will show you."
- * into "I will show you." (only keeps first occurrence of any 3+-word phrase repeated 2+ times).
- */
-function collapseRepeats(text: string): string {
-  // Try splitting on sentence terminators first
-  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
-  if (sentences.length <= 1) return text;
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const s of sentences) {
-    const key = normalize(s);
-    if (key.length < 8) { // very short fragment — keep as-is
-      out.push(s);
-      continue;
-    }
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(s);
-  }
-  return out.join(' ').trim() || text;
-}
-
-/** Heuristically split a long line into shorter caption-friendly chunks (≤ maxChars each). */
-export function splitForDisplay(line: CaptionLine, maxChars: number): CaptionLine[] {
-  if (line.text.length <= maxChars) return [line];
-  const words = line.text.split(/\s+/);
-  const chunks: string[] = [];
-  let cur = '';
-  for (const w of words) {
-    if ((cur + ' ' + w).trim().length > maxChars && cur) {
-      chunks.push(cur.trim());
-      cur = w;
-    } else {
-      cur = (cur + ' ' + w).trim();
-    }
-  }
-  if (cur) chunks.push(cur.trim());
-  const dur = line.end - line.start;
-  const each = dur / chunks.length;
-  return chunks.map((t, i) => ({ start: line.start + i * each, end: line.start + (i + 1) * each, text: t }));
 }

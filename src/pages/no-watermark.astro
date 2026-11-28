@@ -2,25 +2,19 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import WedgeHero from '../components/Wedge/WedgeHero.astro';
 import ComparisonTable from '../components/Wedge/ComparisonTable.astro';
+import { threeWayRows } from '../lib/competitors';
 
 const title = 'Add subtitles to video — no watermark, free, online';
 const description = 'BurnSub burns captions into video without a watermark. 100% free, no signup, no upload — works in your browser. Veed and Kapwing alternative.';
-const keywords = 'add subtitles to video no watermark, no watermark subtitle generator, free subtitle burner no watermark, veed alternative no watermark, kapwing alternative no watermark, free caption tool no watermark';
+const keywords = 'add subtitles to video no watermark, no watermark subtitle generator, free subtitle burner no watermark, free caption tool no watermark';
 
-const rows = [
-  { feature: 'Watermark on output',  burnsub: '✗',          veed: '✓',         kapwing: '✓',         clideo: '✓',         highlight: true },
-  { feature: 'No-watermark on free', burnsub: 'Yes',        veed: 'No',        kapwing: 'No',        clideo: 'No' },
-  { feature: 'Required to remove',   burnsub: '$0',         veed: '$24/mo',    kapwing: '$24/mo',    clideo: '$9/mo' },
-  { feature: 'Subtitle styling',     burnsub: '30+ presets', veed: 'Limited', kapwing: 'Limited',   clideo: 'Basic' },
-  { feature: 'Upload required',      burnsub: '✗',          veed: '✓',         kapwing: '✓',         clideo: '✓' },
-  { feature: 'Signup required',      burnsub: '✗',          veed: '✓',         kapwing: '✓',         clideo: '✓' }
-];
+const rows = threeWayRows(['watermark', 'cleanCost', 'upload', 'account', 'price']);
 ---
 <BaseLayout title={title} description={description} keywords={keywords}>
   <WedgeHero
     badge="Tested & verified — zero watermark on free tier"
     h1="Add subtitles to video — without a watermark"
-    pitch="Veed, Kapwing and Clideo all stamp watermarks on free outputs. BurnSub doesn't. Drop your video, burn captions, download — clean. No signup, no upload, no paywall."
+    pitch="Veed and Kapwing say their free exports carry a watermark. BurnSub adds none. Drop your video, burn captions, download — clean. No signup, no upload, no paid plan."
   />
 
   <section class="px-4 py-8">
@@ -36,27 +30,28 @@ const rows = [
     <div class="max-w-3xl mx-auto prose-burn">
       <h2>Why other tools watermark subtitle exports</h2>
       <p>
-        Veed, Kapwing and Clideo are venture-funded SaaS products. Their business model
-        forces a paywall: free users get watermarked exports so paid users have a reason
-        to upgrade. The watermark isn't a technical limitation — it's a marketing tactic.
+        Tools that process your video on their servers pay for every minute of it, and
+        most cover that with paid plans. A watermark on the free export is the usual
+        way to mark the difference: Veed and Kapwing both list watermark-free exports
+        as part of their paid plans.
       </p>
 
       <h2>Why BurnSub doesn't need a watermark</h2>
       <p>
         BurnSub runs entirely in your browser. There's no server processing your video,
-        no GPU costs to recoup, no SaaS subscription to fund. The tool is built by a
-        solo developer and pays for itself through optional Google AdSense, not paywalls.
+        no server bill to recoup and no subscription to fund. The tool is built by a
+        solo developer who covers the small running costs. There are no ads.
       </p>
       <p>
-        Your video stays on your device. The output is exactly the file you'd get from a
-        $24/month plan — minus the watermark, minus the signup, minus the wait.
+        Your video stays on your device, and the export is clean: no watermark, no
+        account, no upload.
       </p>
 
-      <h2>How to remove a watermark from a Veed or Kapwing video</h2>
+      <h2>My video already has a watermark from another tool</h2>
       <p>
-        You can't, legally — those tools embed the watermark during export. The only
-        clean path is to re-burn captions on your <strong>original</strong> video file
-        using a tool that doesn't watermark in the first place. BurnSub does exactly
+        A watermark is part of the exported picture, so no subtitle tool can take it
+        out again. The clean way is to start from your <strong>original</strong> video
+        file and burn the captions with a tool that adds no watermark. BurnSub does
         that, free, in your browser.
       </p>
 
@@ -69,7 +64,7 @@ const rows = [
 
       <h2>Is BurnSub really free forever?</h2>
       <p>
-        Yes. The tool is funded by ads, not subscriptions. There's no Pro tier to
+        Yes. There are no ads and no subscriptions; the small running costs are covered by the maker. There's no Pro tier to
         upgrade to — the watermark-free output, 4K support, all 30+ styles and the
         full Whisper auto-caption are available to everyone, on the same URL,
         without an account.

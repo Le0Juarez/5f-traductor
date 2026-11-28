@@ -4,7 +4,8 @@
 
 import type { SubtitleStyle } from '../styleSerializer';
 import type { CaptionLine } from './whisper';
-import { renderCaption, captionAt } from './subtitleRenderer';
+import { drawCaptionsAt } from './subtitleRenderer';
+import type { SecondTrack } from './secondTrack';
 
 export interface BurnOptions {
   videoEl: HTMLVideoElement;
@@ -12,6 +13,8 @@ export interface BurnOptions {
   height: number;
   durationSec: number;
   captions: CaptionLine[];
+  /** Optional second language, drawn next to the main captions */
+  second?: SecondTrack | null;
   style: SubtitleStyle;
   /** Output frame rate (default 30). */
   fps?: number;
@@ -207,12 +210,7 @@ export async function burnVideo(opts: BurnOptions, onProgress?: (p: BurnProgress
 
         // Draw caption overlay
         const t = v.currentTime;
-        const line = captionAt(opts.captions, t);
-        if (line) {
-          const dur = line.end - line.start;
-          const progress = dur > 0 ? Math.min(1, Math.max(0, (t - line.start) / dur)) : 1;
-          renderCaption({ ctx: ctx!, width: opts.width, height: opts.height }, opts.style, line.text, progress, { tSec: t, line });
-        }
+        drawCaptionsAt({ ctx: ctx!, width: opts.width, height: opts.height }, opts.style, opts.captions, t, opts.second);
 
         renderedFrames++;
         const elapsed = (performance.now() - startTimestamp) / 1000;

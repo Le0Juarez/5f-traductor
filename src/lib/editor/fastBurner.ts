@@ -10,10 +10,32 @@ import { createFile, DataStream, MP4BoxBuffer } from 'mp4box';
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
 import type { SubtitleStyle } from '../styleSerializer';
 import type { CaptionLine } from './whisper';
-import { renderCaption, captionAt } from './subtitleRenderer';
+import { drawCaptionsAt } from './subtitleRenderer';
+import type { SecondTrack } from './secondTrack';
 import type { BurnProgress, BurnResult } from './burner';
+import { planAudio, readMp4Info, checkOutput } from './burnChecks';
 
-export class FastPathError extends Error {}
+/** Where in the fast path a file gave up. Goes into the `burn_fast_failed` event. */
+export type FastStage = 'probe' | 'audio' | 'decoder' | 'encoder' | 'verify';
+
+export class FastPathError extends Error {
+  constructor(message: string, readonly stage: FastStage = 'probe') {
+    super(message);
+  }
+}
+
+/** What the parsed container looks like. Reported as soon as it is known, even for files that then fail. */
+export interface FastProbe {
+  vcodec: string;
+  /** Codec of the first audio track, null when there is none. */
+  acodec: string | null;
+  /** Audio tracks the container declares, including ones mp4box does not classify as audio. */
+  audioTracks: number;
+  fps: number;
+  frames: number;
+  /** True when `moov` sat at the end of the file, so the whole file had to be read before anything could start. */
+  moovAtEnd: boolean;
+}
 
 export interface FastBurnOptions {
   file: File;
@@ -22,9 +44,13 @@ export interface FastBurnOptions {
   height: number;
   durationSec: number;
   captions: CaptionLine[];
+  /** Optional second language, drawn next to the main captions */
+  second?: SecondTrack | null;
   style: SubtitleStyle;
   /** Bitrate hint in bps (default: same heuristic as realtime burner). */
   bitrate?: number;
+  /** Called once the container is parsed, before any decision to give up. */
+  onProbe?: (probe: FastProbe) => void;
 }
 
 /** Cheap pre-check: is this file worth attempting the fast path on? */
@@ -126,10 +152,26 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
 
   const videoTrack = readyInfo.videoTracks?.[0];
   if (!videoTrack) throw new FastPathError('No video track');
-  const audioTrack = readyInfo.audioTracks?.[0] ?? null;
-  if (audioTrack && !String(audioTrack.codec).startsWith('mp4a')) {
-    throw new FastPathError(`Audio codec ${audioTrack.codec} — passthrough needs AAC`);
-  }
+
+  // Audio is copied bit for bit, so it must really be AAC. The old test was
+  // `startsWith('mp4a')`, which MP3-in-MP4 (`mp4a.6b`) also passes and which came out as
+  // broken audio, and it only looked at tracks mp4box files under 'audio', so PCM in a
+  // .mov (filed under 'metadata') lost its sound without an error. See burnChecks.ts.
+  const plan = planAudio(iso, readyInfo);
+  const fps = Math.min(120, Math.max(10, Math.round(videoTrack.nb_samples / opts.durationSec) || 30));
+  opts.onProbe?.({
+    vcodec: String(videoTrack.codec),
+    acodec: plan.first?.codec ?? null,
+    audioTracks: plan.declared,
+    fps,
+    frames: videoTrack.nb_samples,
+    // Only meaningful for files bigger than a couple of read chunks: a small file is read in
+    // one go whatever its layout.
+    moovAtEnd: opts.file.size > 2 * READ_CHUNK && offset > opts.file.size * 0.9
+  });
+  if (plan.blocker) throw new FastPathError(plan.blocker, 'audio');
+  const audioTrack = plan.copy ? (readyInfo.audioTracks ?? []).find((t: any) => t.id === plan.copy!.id) ?? null : null;
+  if (plan.copy && !audioTrack) throw new FastPathError('Audio track could not be read', 'audio');
 
   // ── Configure decoder ─────────────────────────────────────────────
   const description = getVideoDescription(iso, videoTrack.id);
@@ -141,14 +183,13 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     hardwareAcceleration: 'no-preference'
   };
   const decSupport = await VideoDecoder.isConfigSupported(decoderConfig).catch(() => null);
-  if (!decSupport?.supported) throw new FastPathError(`Decoder unsupported: ${videoTrack.codec}`);
+  if (!decSupport?.supported) throw new FastPathError(`Decoder unsupported: ${videoTrack.codec}`, 'decoder');
 
   // ── Configure encoder + muxer ─────────────────────────────────────
   // Output canvas uses DISPLAY dimensions (rotation applied), forced even for H.264.
   const rotation = getRotation(videoTrack.matrix);
   const W = Math.max(2, Math.floor(opts.width / 2) * 2);
   const H = Math.max(2, Math.floor(opts.height / 2) * 2);
-  const fps = Math.min(120, Math.max(10, Math.round(videoTrack.nb_samples / opts.durationSec) || 30));
   const bitrate = opts.bitrate ?? Math.min(12_000_000, Math.max(2_000_000, W * H * 8));
 
   const encoderConfig: VideoEncoderConfig = {
@@ -161,7 +202,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     avc: { format: 'avc' }
   } as VideoEncoderConfig;
   const encSupport = await VideoEncoder.isConfigSupported(encoderConfig).catch(() => null);
-  if (!encSupport?.supported) throw new FastPathError('H.264 encoder unsupported');
+  if (!encSupport?.supported) throw new FastPathError('H.264 encoder unsupported', 'encoder');
 
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
@@ -211,12 +252,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         ctx.restore();
 
         const t = frame.timestamp / 1e6;
-        const line = captionAt(opts.captions, t);
-        if (line) {
-          const dur = line.end - line.start;
-          const progress = dur > 0 ? Math.min(1, Math.max(0, (t - line.start) / dur)) : 1;
-          renderCaption({ ctx, width: W, height: H }, opts.style, line.text, progress, { tSec: t, line });
-        }
+        drawCaptionsAt({ ctx, width: W, height: H }, opts.style, opts.captions, t, opts.second);
 
         const keyFrame = frame.timestamp - lastKeyUs >= KEYFRAME_INTERVAL_US;
         if (keyFrame) lastKeyUs = frame.timestamp;
@@ -302,6 +338,8 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
 
     onProgress?.({ stage: 'finalizing', percent: 99 });
 
+    // An audio track we meant to copy but got no samples from would silently drop the sound.
+    if (audioTrack && audioSamples.length === 0) throw new FastPathError('Audio track has no samples', 'audio');
     if (audioTrack && audioSamples.length) {
       const asc = getAudioSpecificConfig(
         iso, audioTrack.id,
@@ -324,6 +362,20 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
 
     muxer.finalize();
     const buffer = (muxer.target as InstanceType<typeof ArrayBufferTarget>).buffer;
+
+    // Read the finished file's header back and compare it with what was meant to go in. A
+    // file that fails here is not handed to the user as "Done": the caller falls back to
+    // the real-time path, which records what the browser actually plays.
+    const problems = checkOutput(await readMp4Info(buffer), {
+      width: W,
+      height: H,
+      durationSec: opts.durationSec,
+      videoFrames: encodedFrames,
+      sourceFrames: videoTrack.nb_samples,
+      audioSamples: audioTrack ? audioSamples.length : null
+    });
+    if (problems.length) throw new FastPathError('Output check failed: ' + problems.join('; '), 'verify');
+
     const blob = new Blob([buffer], { type: 'video/mp4' });
     onProgress?.({ stage: 'done', percent: 100 });
     console.log(`[BurnSub] Fast burn complete in ${((performance.now() - startTs) / 1000).toFixed(1)}s (${(blob.size / 1024 / 1024).toFixed(1)} MB, ${encodedFrames} frames)`);

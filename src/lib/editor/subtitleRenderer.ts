@@ -3,6 +3,7 @@
 
 import type { SubtitleStyle } from '../styleSerializer';
 import type { CaptionLine, CaptionWord } from './whisper';
+import { secondStyle, type SecondTrack } from './secondTrack';
 
 export interface RenderContext {
   ctx: CanvasRenderingContext2D;
@@ -346,4 +347,27 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 
 function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
+}
+
+/** Draw everything visible at time `t`: the main caption and, if given, the second
+ *  language. Preview, fast burn and real-time burn all go through here, so the three can
+ *  never disagree about what a frame shows. */
+export function drawCaptionsAt(rc: RenderContext, style: SubtitleStyle, captions: CaptionLine[], t: number, second?: SecondTrack | null): boolean {
+  const line = captionAt(captions, t);
+  if (line) {
+    const dur = line.end - line.start;
+    const progress = dur > 0 ? Math.min(1, Math.max(0, (t - line.start) / dur)) : 1;
+    renderCaption(rc, style, line.text, progress, { tSec: t, line });
+  }
+  let drewSecond = false;
+  if (second && second.lines.length) {
+    const l2 = captionAt(second.lines, t);
+    if (l2) {
+      const dur = l2.end - l2.start;
+      const progress = dur > 0 ? Math.min(1, Math.max(0, (t - l2.start) / dur)) : 1;
+      renderCaption(rc, secondStyle(style, second, line ? line.text : null, l2.text), l2.text, progress, { tSec: t, line: l2 });
+      drewSecond = true;
+    }
+  }
+  return !!line || drewSecond;
 }

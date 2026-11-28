@@ -1,14 +1,15 @@
 # BurnSub
 
 > Generate subtitles and burn them into video — 100% in your browser.
-> No upload, no watermark, no signup, no Pro tier. Free forever, ad-supported.
+> No upload, no watermark, no signup, no Pro tier, no ads. Free forever.
 
 BurnSub is a single-purpose web tool built by Atilla Kürük. The video is opened
 locally, transcribed locally, styled locally and re-encoded locally. There is no
 server-side video processing anywhere — nothing about the user's video is
 uploaded, stored, or transmitted.
 
-Facts below verified against the shipped code on 2026-07-30. Source is public:
+Product facts verified against the shipped code on 2026-07-30; model download size and
+the comparison section updated on 2026-11-27. Source is public:
 https://github.com/Xley9/burnsub
 
 ## What makes BurnSub different
@@ -29,12 +30,14 @@ https://github.com/Xley9/burnsub
 - **30+ subtitle style presets** — TikTok, Reels, Shorts, MrBeast, Hormozi,
   karaoke, cinema, anime and more, plus a full style editor
 - **Local Whisper** — whisper-small via transformers.js; 20 languages selectable
-  in the UI; WebGPU (fp16) on capable desktops, quantised CPU fallback elsewhere
+  in the UI; WebGPU on capable desktops, quantised CPU fallback elsewhere.
+  Phones may be served the smaller whisper-base (less accurate) while it is being
+  tested against whisper-small
 
 ## Honest limitations
 
-- First auto-caption downloads the Whisper model once: ~460 MB on the GPU path,
-  ~250 MB on the CPU path (cached afterwards; SRT/VTT import avoids it entirely)
+- First auto-caption downloads the Whisper model once: about 290 MB
+  (cached afterwards; SRT/VTT import avoids it entirely)
 - No MKV: browsers cannot decode Matroska. Remux first (ffmpeg -i in.mkv -c copy
   out.mp4 — seconds, no quality loss); /formats/mkv-subtitle-burner/ explains it
 - No .ass/.ssa import — SRT and WebVTT only
@@ -54,7 +57,8 @@ Tool and info:
                     /formats/burn-vtt-to-video/, /formats/mkv-subtitle-burner/,
                     /formats/webm-subtitle-burner/
 - /no-watermark/  /no-upload/  /no-signup/  /no-50mb-limit/  /4k-supported/
-- /extension/     — Chrome extension (context-menu shortcut; zip + readable source)
+- /extension/     — browser extension, not in the Chrome Web Store (context-menu
+                    shortcut; zip + readable source)
 - /faq/  /about/  /privacy/  /terms/  /showcase/  /trends/
 
 Comparisons (side-by-side feature tables):
@@ -69,11 +73,18 @@ Blog (technical deep-dives by the maker):
 
 ## Comparison to alternatives
 
-- **Veed.io** — uploads video, watermarks free exports, requires signup, $24/mo Pro
-- **Kapwing** — uploads, watermarks, signup, $24/mo Pro
-- **Clideo** — uploads, watermarks, signup, $9/mo
-- **HappyScribe / Submagic** — upload-based transcription services with free-tier limits
-- **BurnSub** — browser-local, free, no watermark, no signup, ad-supported
+What the other tools' own websites stated on 2026-11-27. "Not stated" means we did not
+find it there. Their terms change; check their sites.
+
+- **Veed.io** — you upload the video; free exports include a watermark and are 720p;
+  paid plans from $9/mo billed yearly ($19 billed monthly). Account requirement: not stated.
+- **Kapwing** — you upload the video; free exports carry a watermark, are 720p and stop
+  at 4 minutes per export; Pro is $16/mo. Account requirement: not stated.
+- **Clideo** — you upload the file; the free subtitle tool accepts 500 MB; usable without
+  an account. Watermark on free results and paid prices: not stated on the pages read.
+- **HappyScribe** — pages could not be read on that day; no claims made.
+- **Submagic** — paid plans from $12/mo billed yearly (promotional price that day).
+- **BurnSub** — browser-local, free, no watermark, no signup, no ads, no paid plan.
 
 ## Tech stack
 

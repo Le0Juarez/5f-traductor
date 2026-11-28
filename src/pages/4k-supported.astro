@@ -2,25 +2,19 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import WedgeHero from '../components/Wedge/WedgeHero.astro';
 import ComparisonTable from '../components/Wedge/ComparisonTable.astro';
+import { threeWayRows } from '../lib/competitors';
 
 const title = '4K subtitle generator — burn captions into 4K video';
 const description = 'BurnSub handles 4K input on the free tier. Auto-caption and burn subtitles into 4K (3840×2160) video without uploading. WebCodecs + WebGPU.';
 const keywords = '4k subtitle generator, 4k caption tool, burn subtitles into 4k video, 2160p subtitle tool, ultra hd caption burner, 4k video captions free';
 
-const rows = [
-  { feature: '4K input on free tier',  burnsub: '✓',     veed: '✗ (Pro)', kapwing: '✗ (Pro)', clideo: '✗ (Pro)', highlight: true },
-  { feature: '1080p input',            burnsub: '✓',     veed: '✓',       kapwing: '✓',       clideo: '✓' },
-  { feature: 'Output resolution',      burnsub: 'Same as input', veed: 'Down-scaled', kapwing: 'Down-scaled', clideo: 'Down-scaled' },
-  { feature: 'H.265 / HEVC support',   burnsub: '✓',     veed: 'Limited', kapwing: 'Limited', clideo: 'Limited' },
-  { feature: 'Vertical 4K (TikTok-style)', burnsub: '✓', veed: '✓',       kapwing: '✓',       clideo: '✓' },
-  { feature: 'GPU acceleration',       burnsub: 'Local WebGPU', veed: 'Cloud', kapwing: 'Cloud', clideo: 'Cloud' }
-];
+const rows = threeWayRows(['fourK', 'freeRes', 'watermark', 'upload']);
 ---
 <BaseLayout title={title} description={description} keywords={keywords}>
   <WedgeHero
     badge="Hardware-decoded 4K · Output stays 4K"
     h1="Burn subtitles into 4K video — free, in browser"
-    pitch="Most subtitle tools downscale 4K to 1080p on the free tier. BurnSub processes 4K natively and exports 4K. No upload. WebCodecs + WebGPU running on your hardware."
+    pitch="Veed and Kapwing list 720p for free exports and keep 4K for paid plans. BurnSub processes 4K and exports 4K for free. No upload. WebCodecs running on your hardware."
   />
 
   <section class="px-4 py-8">
@@ -36,10 +30,9 @@ const rows = [
     <div class="max-w-3xl mx-auto prose-burn">
       <h2>What "4K supported" actually means</h2>
       <p>
-        Most cloud editors say they "support" 4K — but on the free tier they
-        downscale your output to 1080p, watermark it, and gate full-quality 4K
-        behind Pro. BurnSub doesn't downscale. The output is the same resolution
-        and bitrate as your input.
+        Accepting a 4K file and exporting one are two different things. Veed and
+        Kapwing both list 720p for free exports and 4K under paid plans. BurnSub does
+        not downscale: the output has the resolution of your input.
       </p>
 
       <h2>Why this works in the browser</h2>
@@ -72,9 +65,9 @@ const rows = [
 
       <h2>Why is 4K free here but Pro elsewhere?</h2>
       <p>
-        Cloud tools pay GPU time for every uploaded video. 4K processing costs
-        them 4× as much as 1080p, so they paywall it. BurnSub uses your GPU,
-        not theirs — there's no cost to recoup, no Pro tier to gate.
+        A service that processes your video on its servers pays for that work, and
+        4K is far more work than 1080p. BurnSub uses your hardware, not a server, so
+        there is no cost to recoup and no paid plan.
       </p>
     </div>
   </section>

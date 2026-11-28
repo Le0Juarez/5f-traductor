@@ -1,4 +1,6 @@
 ---
+import { SUPPORT_URL } from '../../config';
+
 const now = new Date();
 const year = now.getFullYear();
 // Build date, not a pinned literal — the old hardcoded value made every page claim it
@@ -53,6 +55,7 @@ const lastUpdatedDisplay = now.toLocaleDateString('en-US', { year: 'numeric', mo
         <li><a href="/about/" class="hover:text-brand">About</a></li>
         <li><a href="/about#contact" class="hover:text-brand">Contact</a></li>
         <li><a href="/faq/" class="hover:text-brand">FAQ</a></li>
+        {SUPPORT_URL && <li><a href="/support/" class="hover:text-brand">Support BurnSub</a></li>}
         <li><a href="/compare/veed/" class="hover:text-brand">vs Veed</a></li>
         <li><a href="/compare/kapwing/" class="hover:text-brand">vs Kapwing</a></li>
         <li><a href="/compare/clideo/" class="hover:text-brand">vs Clideo</a></li>

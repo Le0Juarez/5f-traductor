@@ -1,21 +1,17 @@
 ---
-export interface Row {
-  feature: string;
-  burnsub: string;
-  veed: string;
-  kapwing: string;
-  clideo: string;
-  highlight?: boolean;
-}
+import { CHECKED, NOT_STATED, type ThreeWayRow } from '../../lib/competitors';
+
+export type Row = ThreeWayRow;
 export interface Props {
-  rows: Row[];
+  rows: ThreeWayRow[];
 }
 const { rows } = Astro.props;
 
-function classFor(v: string): string {
-  if (v === '✓' || v === 'Yes' || v === 'None' || v === 'Unlimited' || v.startsWith('$0')) return 'yes';
-  if (v === '✗' || v === 'No' || v.includes('Pro') || v.includes('paid')) return 'no';
-  return '';
+// A competitor cell is only coloured when the fact is a stated disadvantage.
+// "Not stated" is never coloured: it is not a point against anyone.
+function themClass(r: ThreeWayRow, who: 'veed' | 'kapwing' | 'clideo'): string {
+  if (r[who] === NOT_STATED) return 'text-slate-500';
+  return r.bad?.[who] ? 'no' : '';
 }
 ---
 <div class="overflow-x-auto rounded-xl border border-slate-800/60">
@@ -33,12 +29,16 @@ function classFor(v: string): string {
       {rows.map((r) => (
         <tr class={r.highlight ? 'bg-orange-500/5' : ''}>
           <td>{r.feature}</td>
-          <td class={classFor(r.burnsub)}>{r.burnsub}</td>
-          <td class={classFor(r.veed)}>{r.veed}</td>
-          <td class={classFor(r.kapwing)}>{r.kapwing}</td>
-          <td class={classFor(r.clideo)}>{r.clideo}</td>
+          <td class="yes">{r.burnsub}</td>
+          <td class={themClass(r, 'veed')}>{r.veed}</td>
+          <td class={themClass(r, 'kapwing')}>{r.kapwing}</td>
+          <td class={themClass(r, 'clideo')}>{r.clideo}</td>
         </tr>
       ))}
     </tbody>
   </table>
 </div>
+<p class="text-xs text-slate-500 mt-3">
+  Veed, Kapwing and Clideo as stated on their own websites on {CHECKED}. “{NOT_STATED}” means we did not
+  find it there, not that the answer is no. Their terms change — check their sites before you decide.
+</p>

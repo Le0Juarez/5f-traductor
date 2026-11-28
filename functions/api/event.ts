@@ -9,9 +9,12 @@
 // or caption content. The IP is hashed transiently for rate limiting only.
 
 import { sameOrigin, clientKey, withinRateLimit, silentOk } from '../_lib/guard';
+import { cachedJson } from '../_lib/edgecache';
 
 interface Env {
   DB: D1Database;
+  /** Test seam: seconds a cached readout counts as fresh. Unset in production. */
+  EVENT_FRESH_SECONDS?: string;
 }
 
 // Fixed allowlist — an unknown step name is dropped rather than stored, so the table
@@ -26,14 +29,30 @@ const STEPS = new Set([
   'subtitles_import_failed',
   'caption_clicked',
   'caption_mobile_gated',
+  'caption_long_warned',
+  'caption_abandoned',
   'model_download_start',
   'model_download_done',
   'transcribe_start',
   'transcribe_done',
   'transcribe_failed',
   'burn_clicked',
+  'burn_start',
+  'burn_fast_failed',
+  'burn_p25',
+  'burn_p50',
+  'burn_p75',
   'burn_done',
-  'burn_failed'
+  'burn_failed',
+  'support_shown',
+  'support_clicked',
+  'share_style_clicked',
+  'share_shown',
+  'share_clicked',
+  'bridge_opened',
+  'bridge_copied',
+  'bridge_applied',
+  'second_added'
 ]);
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
@@ -88,36 +107,61 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 };
 
 // GET /api/event?days=14 — aggregated funnel, for the owner. Counts only.
-export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
-  try {
-    const url = new URL(request.url);
-    const days = Math.min(90, Math.max(1, parseInt(url.searchParams.get('days') || '14', 10) || 14));
-    const since = Math.floor(Date.now() / 1000) - days * 86400;
+//
+// Each call scans the whole window four times (tens of thousands of rows), and the URL is
+// public, so a crawler or a polling script could burn through the account's free D1 read
+// allowance. The readout is therefore kept at the edge for ten minutes per `days` value
+// (see _lib/edgecache.ts); `X-Cache` and `X-Rows-Read` in the response say what happened.
+export const onRequestGet: PagesFunction<Env> = ({ request, env, waitUntil }) => {
+  const url = new URL(request.url);
+  const days = Math.min(90, Math.max(1, parseInt(url.searchParams.get('days') || '14', 10) || 14));
+  return cachedJson({
+    key: `${url.origin}/api/event?days=${days}`,
+    freshSeconds: Number(env.EVENT_FRESH_SECONDS) || 600,
+    cacheControl: 'private, max-age=60',
+    space: 1,
+    waitUntil,
+    compute: () => readFunnel(env, days),
+    fallback: (e: any) => ({ error: String(e?.message || 'query failed') })
+  });
+};
 
-    const byStep = await env.DB.prepare(
-      'SELECT step, COUNT(*) AS n, COUNT(DISTINCT session_id) AS sessions FROM events WHERE created_at >= ? GROUP BY step ORDER BY n DESC'
-    ).bind(since).all();
+async function readFunnel(env: Env, days: number) {
+  const since = Math.floor(Date.now() / 1000) - days * 86400;
 
-    const byDevice = await env.DB.prepare(
-      'SELECT device, step, COUNT(DISTINCT session_id) AS sessions FROM events WHERE created_at >= ? GROUP BY device, step'
-    ).bind(since).all();
+  const byStep = await env.DB.prepare(
+    'SELECT step, COUNT(*) AS n, COUNT(DISTINCT session_id) AS sessions FROM events WHERE created_at >= ? GROUP BY step ORDER BY n DESC'
+  ).bind(since).all();
 
-    const byReferrer = await env.DB.prepare(
-      'SELECT referrer_host, COUNT(DISTINCT session_id) AS sessions FROM events WHERE created_at >= ? AND referrer_host != "" GROUP BY referrer_host ORDER BY sessions DESC LIMIT 15'
-    ).bind(since).all();
+  const byDevice = await env.DB.prepare(
+    'SELECT device, step, COUNT(DISTINCT session_id) AS sessions FROM events WHERE created_at >= ? GROUP BY device, step'
+  ).bind(since).all();
 
-    return new Response(JSON.stringify({
+  const byReferrer = await env.DB.prepare(
+    'SELECT referrer_host, COUNT(DISTINCT session_id) AS sessions FROM events WHERE created_at >= ? AND referrer_host != "" GROUP BY referrer_host ORDER BY sessions DESC LIMIT 15'
+  ).bind(since).all();
+
+  // Speech-model A/B (phones try whisper-base against whisper-small). Rows carry the
+  // arm as meta.model. json_valid() guards the extraction: meta is capped at 300
+  // characters, so a long one can be cut mid-JSON, and json_extract on that throws.
+  // Sessions that forced a model through ?model= (meta.forced) are left out.
+  const byModel = await env.DB.prepare(
+    'SELECT model, device, step, COUNT(DISTINCT session_id) AS sessions FROM (' +
+    '  SELECT step, session_id, device,' +
+    '    CASE WHEN json_valid(meta) THEN json_extract(meta, \'$.model\') END AS model,' +
+    '    CASE WHEN json_valid(meta) THEN json_extract(meta, \'$.forced\') END AS forced' +
+    '  FROM events WHERE created_at >= ?' +
+    ') WHERE model IS NOT NULL AND forced IS NULL GROUP BY model, device, step'
+  ).bind(since).all();
+
+  return {
+    json: {
       days,
       byStep: byStep.results ?? [],
       byDevice: byDevice.results ?? [],
-      byReferrer: byReferrer.results ?? []
-    }, null, 1), {
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=60' }
-    });
-  } catch (e: any) {
-    return new Response(JSON.stringify({ error: String(e?.message || 'query failed') }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  }
-};
+      byReferrer: byReferrer.results ?? [],
+      byModel: byModel.results ?? []
+    },
+    rowsRead: [byStep, byDevice, byReferrer, byModel].reduce((n, r) => n + (r.meta?.rows_read ?? 0), 0)
+  };
+}

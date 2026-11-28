@@ -3,9 +3,12 @@
 // Country derived from CF-IPCountry header. No IP, no user identifier stored.
 
 import { sameOrigin, clientKey, withinRateLimit } from '../_lib/guard';
+import { cachedJson } from '../_lib/edgecache';
 
 interface Env {
   DB: D1Database;
+  /** Test seam: seconds the cached counter counts as fresh. Unset in production. */
+  STATS_FRESH_SECONDS?: string;
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
@@ -58,26 +61,36 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
 // GET /api/stats — aggregate burn counts for the landing-page social-proof counter.
 // Returns only totals, no per-event data.
-export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
-  try {
-    const weekAgo = Math.floor(Date.now() / 1000) - 7 * 86400;
-    const total = await env.DB.prepare('SELECT COUNT(*) AS c FROM stats').first<{ c: number }>();
-    const week = await env.DB.prepare('SELECT COUNT(*) AS c FROM stats WHERE created_at >= ?')
-      .bind(weekAgo).first<{ c: number }>();
-    return new Response(JSON.stringify({ total: total?.c ?? 0, last7days: week?.c ?? 0 }), {
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-        'Cache-Control': 'public, max-age=300'
-      }
-    });
-  } catch {
-    return new Response(JSON.stringify({ total: 0, last7days: 0 }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
-    });
-  }
-};
+//
+// This ran on every landing-page view and scanned the whole table twice, about 1,700 rows
+// a call and roughly a million rows a day — a fifth of the free D1 allowance for the whole
+// Cloudflare account, which went over its limit on 2026-10-21. Two changes:
+//   1. The answer is kept at the edge for an hour (see _lib/edgecache.ts). A counter that
+//      is up to an hour old is as good as a live one for social proof, and when D1 is
+//      down the last good numbers are shown instead of a zero.
+//   2. The total is the highest row id instead of COUNT(*): one row read instead of every
+//      row. It equals the count because `stats` only ever has rows inserted, never
+//      deleted (nothing in the code deletes from it). If rows were ever removed by hand,
+//      the total would read slightly high.
+export const onRequestGet: PagesFunction<Env> = ({ request, env, waitUntil }) =>
+  cachedJson({
+    key: `${new URL(request.url).origin}/api/stats`,
+    freshSeconds: Number(env.STATS_FRESH_SECONDS) || 3600,
+    cacheControl: 'public, max-age=600',
+    cors: true,
+    waitUntil,
+    compute: async () => {
+      const weekAgo = Math.floor(Date.now() / 1000) - 7 * 86400;
+      const total = await env.DB.prepare('SELECT MAX(event_id) AS c FROM stats').all<{ c: number | null }>();
+      const week = await env.DB.prepare('SELECT COUNT(*) AS c FROM stats WHERE created_at >= ?')
+        .bind(weekAgo).all<{ c: number }>();
+      return {
+        json: { total: total.results?.[0]?.c ?? 0, last7days: week.results?.[0]?.c ?? 0 },
+        rowsRead: (total.meta?.rows_read ?? 0) + (week.meta?.rows_read ?? 0)
+      };
+    },
+    fallback: () => ({ total: 0, last7days: 0 })
+  });
 
 export const onRequestOptions: PagesFunction<Env> = () => {
   return new Response(null, {
