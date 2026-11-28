@@ -176,13 +176,21 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   const estH = Math.max(2, Math.floor(opts.height / 2) * 2);
   const estBitrate = opts.bitrate ?? Math.min(12_000_000, Math.max(2_000_000, estW * estH * 8));
   const streamOutput = (estBitrate * opts.durationSec) / 8 > 300 * 1024 * 1024;
-  const fps = Math.min(120, Math.max(10, Math.round(videoTrack.nb_samples / opts.durationSec) || 30));
+  // A fragmented MP4 (`moov` without samples, then moof+mdat pairs) only knows the samples of
+  // the fragments parsed so far when onReady fires, so nb_samples counts those, not the file.
+  // Frame rate and frame count are then taken from that first stretch.
+  const fragmented = !!readyInfo.isFragmented;
+  const seenSec = fragmented && videoTrack.samples_duration > 0 && videoTrack.timescale > 0
+    ? videoTrack.samples_duration / videoTrack.timescale
+    : opts.durationSec;
+  const fps = Math.min(120, Math.max(10, Math.round(videoTrack.nb_samples / seenSec) || 30));
+  const expectedFrames = fragmented ? Math.round(fps * opts.durationSec) : videoTrack.nb_samples;
   opts.onProbe?.({
     vcodec: String(videoTrack.codec),
     acodec: plan.first?.codec ?? null,
     audioTracks: plan.declared,
     fps,
-    frames: videoTrack.nb_samples,
+    frames: expectedFrames,
     // Only meaningful for files bigger than a couple of read chunks: a small file is read in
     // one go whatever its layout.
     moovAtEnd: opts.file.size > 2 * READ_CHUNK && furthest > opts.file.size * 0.9,
@@ -257,7 +265,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   let fatal: any = null;
   let lastKeyUs = -Infinity;
   let encodedFrames = 0;
-  const totalFrames = Math.max(1, videoTrack.nb_samples);
+  const totalFrames = Math.max(1, expectedFrames);
   const startTs = performance.now();
 
   const encoder = new VideoEncoder({
@@ -313,7 +321,18 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
 
   let videoDelivered = 0;
   let audioDelivered = 0;
+  // Tracks we don't copy (a second audio track, subtitles, an iPhone's metadata tracks) are
+  // extracted too and dropped at once. mp4box only frees a read buffer when every sample in
+  // it has been taken; left alone, those tracks kept the whole input in the tab
+  // (measured 2026-11-28: +900 MB over a 600 MB file with a second audio and a text track).
+  const ignoredTracks = new Set<number>(
+    (readyInfo.tracks ?? []).map((t: any) => t.id).filter((id: number) => id !== videoTrack.id && id !== audioTrack?.id)
+  );
   iso.onSamples = (id: number, _user: any, samples: any[]) => {
+    if (ignoredTracks.has(id)) {
+      if (samples.length) { try { iso.releaseUsedSamples(id, samples[samples.length - 1].number + 1); } catch { /* ignore */ } }
+      return;
+    }
     for (const s of samples) {
       if (id === videoTrack.id) {
         videoQueue.push(s);
@@ -332,13 +351,15 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
       try { iso.releaseUsedSamples(id, samples[samples.length - 1].number + 1); } catch { /* ignore */ }
     }
   };
-  // Only a positive sample count can say "done": a fragmented MP4 reports 0 samples when
-  // it is first parsed, and stopping on that would end the read before it began.
+  // Stop reading early only when the sample count is the whole file's. A fragmented MP4 counts
+  // just its first fragments here; stopping on that cut a 10-minute file to 20 s (caught by
+  // the output check, 2026-11-28), so those are read to the end.
   const extractionDone = () =>
-    videoTrack.nb_samples > 0 && videoDelivered >= videoTrack.nb_samples &&
+    !fragmented && videoTrack.nb_samples > 0 && videoDelivered >= videoTrack.nb_samples &&
     (!audioTrack || ((audioTrack.nb_samples || 0) > 0 && audioDelivered >= audioTrack.nb_samples));
   iso.setExtractionOptions(videoTrack.id, null, { nbSamples: 100 });
   if (audioTrack) iso.setExtractionOptions(audioTrack.id, null, { nbSamples: 100 });
+  for (const id of ignoredTracks) iso.setExtractionOptions(id, null, { nbSamples: 100 });
   iso.start();
   // start() may already know where the first missing sample is (for a moov-at-end file
   // that is back near the start of the file).

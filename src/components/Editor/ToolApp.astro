@@ -1634,7 +1634,7 @@ Continue?`;
           bitrate,
           onProbe: p => {
             probe = p;
-            reportStart({ path: 'fast', v: p.vcodec, a: p.acodec ?? '', na: p.audioTracks, fps: p.fps, moovEnd: p.moovAtEnd });
+            reportStart({ path: 'fast', v: p.vcodec, a: p.acodec ?? '', na: p.audioTracks, fps: p.fps, moovEnd: p.moovAtEnd, st: p.streamed ? 1 : 0 });
           }
         }, p => progress({ ...p, fast: true }));
         return { result, fast: true };
