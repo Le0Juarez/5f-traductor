@@ -632,6 +632,12 @@ const stylesData = styles.map(s => s.data);
   const offsetVal = document.getElementById('offset-val')!;
 
   // ── Drop zone ────────────────────────────────────────────────────
+  // Phones: keep the picker video-only and single, so it opens the gallery rather than a
+  // generic file browser (accepting text files and several files changes that on some phones).
+  if (matchMedia('(pointer: coarse)').matches) {
+    fileInput.multiple = false;
+    fileInput.accept = 'video/*,.mp4,.mov,.webm,.mkv,.m4v';
+  }
   pickBtn.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', () => {
     const files = Array.from(fileInput.files ?? []);
@@ -738,7 +744,8 @@ const stylesData = styles.map(s => s.data);
     const kinds = files.map(f => ({ f, kind: classifyFile(f) }));
     // Unknown files: a few MB at most is text, anything bigger is media.
     const video = kinds.find(k => k.kind === 'video' || (k.kind === 'unknown' && k.f.size > 8 * 1024 * 1024))?.f;
-    const subtitle = kinds.find(k => k.kind === 'subtitle' || (k.kind === 'unknown' && k.f.size <= 8 * 1024 * 1024))?.f;
+    // Only a file with no extension at all counts as possible text; a .json or .xml does not.
+    const subtitle = kinds.find(k => k.kind === 'subtitle' || (k.kind === 'unknown' && k.f.size <= 8 * 1024 * 1024 && !/\.[a-z0-9]{1,6}$/i.test(k.f.name)))?.f;
     const other = kinds.find(k => k !== undefined && k.f !== video && k.f !== subtitle)?.f;
     if (video) {
       const previous = loadedVideo;
