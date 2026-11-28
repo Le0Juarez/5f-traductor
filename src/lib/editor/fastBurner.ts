@@ -7,13 +7,14 @@
 // back to the realtime Canvas+MediaRecorder pipeline in burner.ts.
 
 import { createFile, DataStream, MP4BoxBuffer } from 'mp4box';
-import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
+import { Muxer, ArrayBufferTarget, StreamTarget } from 'mp4-muxer';
+import { BlobSink } from './streamOutput';
 import type { SubtitleStyle } from '../styleSerializer';
 import type { CaptionLine } from './whisper';
 import { drawCaptionsAt } from './subtitleRenderer';
 import type { SecondTrack } from './secondTrack';
 import type { BurnProgress, BurnResult } from './burner';
-import { planAudio, readMp4Info, checkOutput } from './burnChecks';
+import { planAudio, readMp4InfoFromBlob, checkOutput } from './burnChecks';
 
 /** Where in the fast path a file gave up. Goes into the `burn_fast_failed` event. */
 export type FastStage = 'probe' | 'audio' | 'decoder' | 'encoder' | 'verify';
@@ -33,8 +34,10 @@ export interface FastProbe {
   audioTracks: number;
   fps: number;
   frames: number;
-  /** True when `moov` sat at the end of the file, so the whole file had to be read before anything could start. */
+  /** True when `moov` sat at the end of the file. Since 2026-11-28 the reader jumps there instead of reading everything first. */
   moovAtEnd: boolean;
+  /** True when the output is collected as Blob parts (large outputs) instead of one buffer. */
+  streamed?: boolean;
 }
 
 export interface FastBurnOptions {
@@ -136,12 +139,21 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   iso.onReady = (info: any) => { readyInfo = info; };
   iso.onError = (e: any) => { readyError = e; };
 
+  // mp4box answers every appended buffer with the file position it needs next. Following
+  // that answer (instead of reading front to back) jumps over the media data to a `moov`
+  // at the end, and later back to wherever the next sample lies. Until 2026-11-28 the
+  // whole file was read and held before the first frame was decoded.
   let offset = 0;
+  let furthest = 0;
+  let reads = 0;
+  const maxReads = Math.ceil(opts.file.size / READ_CHUNK) * 3 + 64;
   const appendNext = async (): Promise<boolean> => {
     if (offset >= opts.file.size) return false;
+    if (++reads > maxReads) throw new FastPathError('Reading the file did not converge');
     const buf = await opts.file.slice(offset, offset + READ_CHUNK).arrayBuffer();
-    iso.appendBuffer(MP4BoxBuffer.fromArrayBuffer(buf, offset));
-    offset += buf.byteLength;
+    const next = iso.appendBuffer(MP4BoxBuffer.fromArrayBuffer(buf, offset));
+    furthest = Math.max(furthest, offset + buf.byteLength);
+    offset = typeof next === 'number' && next !== offset ? next : offset + buf.byteLength;
     return true;
   };
 
@@ -158,6 +170,12 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   // broken audio, and it only looked at tracks mp4box files under 'audio', so PCM in a
   // .mov (filed under 'metadata') lost its sound without an error. See burnChecks.ts.
   const plan = planAudio(iso, readyInfo);
+  // Estimated output size from the bitrate we will encode at. Above ~300 MB the output is
+  // streamed into Blob parts instead of one buffer.
+  const estW = Math.max(2, Math.floor(opts.width / 2) * 2);
+  const estH = Math.max(2, Math.floor(opts.height / 2) * 2);
+  const estBitrate = opts.bitrate ?? Math.min(12_000_000, Math.max(2_000_000, estW * estH * 8));
+  const streamOutput = (estBitrate * opts.durationSec) / 8 > 300 * 1024 * 1024;
   const fps = Math.min(120, Math.max(10, Math.round(videoTrack.nb_samples / opts.durationSec) || 30));
   opts.onProbe?.({
     vcodec: String(videoTrack.codec),
@@ -167,7 +185,8 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     frames: videoTrack.nb_samples,
     // Only meaningful for files bigger than a couple of read chunks: a small file is read in
     // one go whatever its layout.
-    moovAtEnd: opts.file.size > 2 * READ_CHUNK && offset > opts.file.size * 0.9
+    moovAtEnd: opts.file.size > 2 * READ_CHUNK && furthest > opts.file.size * 0.9,
+    streamed: streamOutput
   });
   if (plan.blocker) throw new FastPathError(plan.blocker, 'audio');
   const audioTrack = plan.copy ? (readyInfo.audioTracks ?? []).find((t: any) => t.id === plan.copy!.id) ?? null : null;
@@ -204,8 +223,15 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   const encSupport = await VideoEncoder.isConfigSupported(encoderConfig).catch(() => null);
   if (!encSupport?.supported) throw new FastPathError('H.264 encoder unsupported', 'encoder');
 
+  // Small outputs stay as before: built in memory with `moov` first (best for web playback).
+  // Large ones are written front to back into Blob parts so the tab never holds the
+  // whole file (see streamOutput.ts).
+  const sink = streamOutput ? new BlobSink() : null;
+  let sinkError: unknown = null;
   const muxer = new Muxer({
-    target: new ArrayBufferTarget(),
+    target: sink
+      ? new StreamTarget({ onData: (data: Uint8Array, position: number) => { try { sink.write(data, position); } catch (e) { sinkError = e; } } })
+      : new ArrayBufferTarget(),
     video: { codec: 'avc', width: W, height: H },
     ...(audioTrack ? {
       audio: {
@@ -214,7 +240,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         numberOfChannels: audioTrack.audio?.channel_count || 2
       }
     } : {}),
-    fastStart: 'in-memory',
+    fastStart: sink ? false : 'in-memory',
     // 'offset' zeroes each track independently. Sources with B-frames have a first video
     // cts of 1-2 frame durations (compensated by an edit list we don't parse) — zeroing
     // per track reproduces the source's intended A/V alignment.
@@ -285,36 +311,60 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   const audioSamples: { data: Uint8Array; ts: number; dur: number }[] = [];
   const audioTimescale = audioTrack?.timescale || 1;
 
+  let videoDelivered = 0;
+  let audioDelivered = 0;
   iso.onSamples = (id: number, _user: any, samples: any[]) => {
     for (const s of samples) {
       if (id === videoTrack.id) {
         videoQueue.push(s);
+        videoDelivered++;
       } else if (audioTrack && id === audioTrack.id) {
         audioSamples.push({
           data: s.data,
           ts: Math.round(s.cts * 1e6 / s.timescale),
           dur: Math.round(s.duration * 1e6 / s.timescale)
         });
+        audioDelivered++;
       }
     }
+    // Audio data now lives in audioSamples; let mp4box drop its own reference.
+    if (audioTrack && id === audioTrack.id && samples.length) {
+      try { iso.releaseUsedSamples(id, samples[samples.length - 1].number + 1); } catch { /* ignore */ }
+    }
   };
+  // Only a positive sample count can say "done": a fragmented MP4 reports 0 samples when
+  // it is first parsed, and stopping on that would end the read before it began.
+  const extractionDone = () =>
+    videoTrack.nb_samples > 0 && videoDelivered >= videoTrack.nb_samples &&
+    (!audioTrack || ((audioTrack.nb_samples || 0) > 0 && audioDelivered >= audioTrack.nb_samples));
   iso.setExtractionOptions(videoTrack.id, null, { nbSamples: 100 });
   if (audioTrack) iso.setExtractionOptions(audioTrack.id, null, { nbSamples: 100 });
   iso.start();
+  // start() may already know where the first missing sample is (for a moov-at-end file
+  // that is back near the start of the file).
+  if (typeof iso.nextSeekPosition === 'number') {
+    offset = iso.nextSeekPosition;
+    iso.nextSeekPosition = undefined;
+  }
 
   let readingDone = false;
   const reader = (async () => {
-    while (await appendNext()) {
-      while (videoQueue.length > 400 && !fatal) await sleep(10); // cap compressed backlog
-      if (fatal) return;
+    try {
+      while (!fatal && !extractionDone() && await appendNext()) {
+        while (videoQueue.length > 400 && !fatal) await sleep(10); // cap compressed backlog
+      }
+      iso.flush();
+    } catch (e) {
+      if (!fatal) fatal = e;
     }
-    iso.flush();
     readingDone = true;
   })();
 
   try {
     // Pump: feed decoder from the queue, throttled by both codec queues
     while (!fatal) {
+      // A failed output write stops the run now, not after the whole encode.
+      if (sinkError) { fatal = sinkError; break; }
       const s = videoQueue.shift();
       if (!s) {
         if (readingDone) break;
@@ -328,6 +378,8 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         duration: Math.round(s.duration * 1e6 / s.timescale),
         data: s.data
       }));
+      // The chunk holds its own copy; drop mp4box's so read data does not pile up.
+      try { iso.releaseUsedSamples(videoTrack.id, s.number + 1); } catch { /* ignore */ }
     }
     await reader;
     if (fatal) throw fatal;
@@ -361,12 +413,15 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     }
 
     muxer.finalize();
-    const buffer = (muxer.target as InstanceType<typeof ArrayBufferTarget>).buffer;
+    if (sinkError) throw new FastPathError('Output could not be written: ' + String((sinkError as any)?.message ?? sinkError), 'verify');
+    const blob = sink
+      ? sink.finish('video/mp4')
+      : new Blob([(muxer.target as InstanceType<typeof ArrayBufferTarget>).buffer], { type: 'video/mp4' });
 
     // Read the finished file's header back and compare it with what was meant to go in. A
     // file that fails here is not handed to the user as "Done": the caller falls back to
     // the real-time path, which records what the browser actually plays.
-    const problems = checkOutput(await readMp4Info(buffer), {
+    const problems = checkOutput(await readMp4InfoFromBlob(blob), {
       width: W,
       height: H,
       durationSec: opts.durationSec,
@@ -376,7 +431,6 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     });
     if (problems.length) throw new FastPathError('Output check failed: ' + problems.join('; '), 'verify');
 
-    const blob = new Blob([buffer], { type: 'video/mp4' });
     onProgress?.({ stage: 'done', percent: 100 });
     console.log(`[BurnSub] Fast burn complete in ${((performance.now() - startTs) / 1000).toFixed(1)}s (${(blob.size / 1024 / 1024).toFixed(1)} MB, ${encodedFrames} frames)`);
 

@@ -76,6 +76,26 @@ export async function readMp4Info(buffer: ArrayBuffer, maxBytes = 32 * 1024 * 10
   return info;
 }
 
+/** Parse the header of an MP4 held in a Blob, wherever its `moov` sits. mp4box says which
+ *  byte it needs next and, with mdat data discarded, jumps over the media data, so only
+ *  the headers are read — a few MB even for a multi-GB file. */
+export async function readMp4InfoFromBlob(blob: Blob, chunk = 1024 * 1024): Promise<any | null> {
+  const iso: any = createFile();
+  let info: any = null;
+  iso.onReady = (i: any) => { info = i; };
+  iso.onError = () => { /* a broken file simply yields no info */ };
+  let offset = 0;
+  let reads = 0;
+  while (!info && offset < blob.size && reads < 256) {
+    const buf = await blob.slice(offset, offset + chunk).arrayBuffer();
+    const next = iso.appendBuffer(MP4BoxBuffer.fromArrayBuffer(buf, offset));
+    reads++;
+    offset = typeof next === 'number' && next > offset ? next : offset + buf.byteLength;
+  }
+  try { iso.flush(); } catch { /* ignore */ }
+  return info;
+}
+
 export interface OutputExpectation {
   width: number;
   height: number;
