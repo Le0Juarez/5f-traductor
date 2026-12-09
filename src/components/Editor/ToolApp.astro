@@ -104,7 +104,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               <button id="export-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Descargar subtítulos .srt (sirve para YouTube, CapCut y cualquier editor)">↓ SRT</button>
               <button id="export-vtt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Descargar subtítulos .vtt">↓ VTT</button>
               <button id="bridge-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="bridge-panel" title="Máxima calidad: copiás el texto a ChatGPT o Claude gratis y pegás la respuesta; los tiempos no cambian">⇄ Traducir con ChatGPT/Claude</button>
-              <button id="local-tr-btn" class="btn-ghost text-sm !py-1.5 !px-3 !border-amber-400/60" title="Traduce español ↔ inglés en esta computadora con el traductor de Chrome, gratis, y aplica el glosario cristiano">⇄ Traducir gratis ES↔EN</button>
+              <button id="local-tr-btn" class="btn-ghost text-sm !py-1.5 !px-3 !border-amber-400/60" title="Traduce español ↔ inglés gratis en tu dispositivo: las citas bíblicas salen exactas (Reina-Valera 1909 ↔ King James) y el resto lo traduce Chrome o el Motor Biblia">⇄ Traducir gratis ES↔EN</button>
+              <select id="local-tr-engine" class="bg-ink-soft border border-slate-700 rounded-lg text-xs text-slate-200 px-2 py-1.5" title="Automático: Chrome (en computadora) + Motor Biblia para las citas. Motor Biblia: todo con el traductor propio, sin internet, también en tablet y celular." aria-label="Motor de traducción">
+                <option value="auto">Motor: automático</option>
+                <option value="biblia">Motor: sólo Biblia (sin internet)</option>
+              </select>
               <button id="timing-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="timing-panel" title="¿Los subtítulos aparecen antes o después? Ajustalos acá">⏱ Ajustar tiempos</button>
               <button id="second-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Cargá el .srt del otro idioma para quemarlo junto al principal">↑ 2º idioma (.srt)</button>
               <input id="second-file-input" type="file" accept=".srt,.vtt,.ass,.ssa,.sbv,.txt,text/plain,text/vtt,application/x-subrip" class="hidden" />
@@ -453,7 +457,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   import { loadWhisper, reloadWhisperOnWasm, transcribe, getActiveDevice, modelDownloadMb, modelArm, modelMeta, wordTimestampsEnabled, wordMeta, type WhisperTask, getLastTimestampMode, checkBackend, getGpuVendor, looksDegenerate, gpuDtypeName, getDownloadRetries, getLiveProgress, getRunnerInfo, fmtDuration, type CaptionLine, type LoadProgress } from '../../lib/editor/whisper';
   import { renderCaption, drawCaptionsAt } from '../../lib/editor/subtitleRenderer';
   import { SECOND_DEFAULTS, secondFromTexts, type SecondTrack } from '../../lib/editor/secondTrack';
-  import { translateLines } from '../../lib/editor/translateLocal';
+  import { translateLines, lastTranslateInfo, type TranslateEngine } from '../../lib/editor/translateLocal';
   import { setQuality, getQuality } from '../../lib/editor/whisper';
   import { burnVideo, pickMimeType, extensionForMime, type BurnProgress, type BurnResult } from '../../lib/editor/burner';
   import { fastBurnVideo, fastPathAvailable, FastPathError, type FastProbe } from '../../lib/editor/fastBurner';
@@ -1569,13 +1573,17 @@ Continue?`;
     const src = lang as 'es' | 'en';
     const tgt = src === 'es' ? 'en' : 'es';
     localTrBtn.disabled = true;
-    localTrStatus.textContent = 'Preparando el traductor de Chrome…';
+    localTrStatus.textContent = 'Preparando el traductor…';
+    const engine = (document.getElementById('local-tr-engine') as HTMLSelectElement).value as TranslateEngine;
     try {
       const out = await translateLines(captions, src, tgt, (p) => {
         localTrStatus.textContent = p.stage === 'download'
-          ? `Descargando el idioma (solo la primera vez)… ${Math.round(p.fraction * 100)}%`
-          : `Traduciendo… ${Math.round(p.fraction * 100)}%`;
-      });
+          ? `Descargando el idioma de Chrome (solo la primera vez)… ${Math.round(p.fraction * 100)}%`
+          : p.stage === 'biblia'
+            ? `Cargando el Motor Biblia (RV1909 + King James, ~5 MB solo la primera vez)… ${Math.round(p.fraction * 100)}%`
+            : `Traduciendo… ${Math.round(p.fraction * 100)}%`;
+      }, undefined, engine);
+      const info = lastTranslateInfo();
       // Orden: español en amarillo ARRIBA (2º idioma) e inglés en blanco ABAJO (principal).
       if (src === 'es') {
         const es = captions.map(l => ({ start: l.start, end: l.end, text: l.text }));
@@ -1586,7 +1594,11 @@ Continue?`;
       } else {
         setSecond(out, 'bridge');
       }
-      localTrStatus.textContent = `✓ ${out.length} líneas traducidas: español arriba (amarillo) e inglés abajo (blanco). Revisá la lista; "⇅ Swap" cambia cuál editás.`;
+      const motor = info?.engine === 'biblia' ? 'Motor Biblia' : info?.engine === 'chrome' ? 'Chrome' : 'Chrome + Motor Biblia';
+      const citas = info && info.verses.length
+        ? ` ${info.verses.length} cita${info.verses.length === 1 ? '' : 's'} bíblica${info.verses.length === 1 ? '' : 's'} con el texto exacto (${[...new Set(info.verses.map(v => v.ref))].slice(0, 4).join(', ')}${info.verses.length > 4 ? '…' : ''}).`
+        : '';
+      localTrStatus.textContent = `✓ ${out.length} líneas traducidas con ${motor}: español arriba (amarillo) e inglés abajo (blanco).${citas} Revisá la lista; "⇅ Swap" cambia cuál editás.`;
     } catch (e: any) {
       localTrStatus.textContent = '✗ ' + (e?.message || String(e));
     } finally {

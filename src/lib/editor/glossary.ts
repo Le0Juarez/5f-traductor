@@ -2,6 +2,8 @@
 // alabanza, prédica, ministración y liberación. Se aplica DESPUÉS de traducir.
 // Cada regla: patrón (sin distinguir mayúsculas) → reemplazo. Agregá reglas acá.
 
+import { rewriteReferences } from './bibleBooks';
+
 type Rule = [RegExp, string];
 
 const w = (s: string) => new RegExp(`\\b${s}\\b`, 'gi');
@@ -31,6 +33,12 @@ const TO_ES: Rule[] = [
   [w('estás libre'), 'eres libre'],
   [w('llamada sobre tu vida'), 'llamado sobre tu vida'],
   [w('llamada especial'), 'llamado especial'],
+  // Libros que un traductor genérico traduce como palabras comunes (sólo seguidos de capítulo)
+  [/\b(?:Jaime|Diego)(?= \d)/g, 'Santiago'],
+  [/\bActos(?= \d)/g, 'Hechos'],
+  [/\bRevelaci[oó]n(?:es)?(?= \d)/g, 'Apocalipsis'],
+  [/\bCanci[oó]n de (?:Salom[oó]n|las canciones|los cantares)(?= \d)/gi, 'Cantares'],
+  [/\bEclesi[aá]stico(?= \d)/g, 'Eclesiastés'],
 ];
 
 /** Correcciones sobre texto ya traducido al INGLÉS. */
@@ -51,6 +59,15 @@ const TO_EN: Rule[] = [
   [w('move of god'), 'move of God'],
   [w('ministration'), 'ministry'],
   [w('you are released'), 'you are free'],
+  // Libros que un traductor genérico traduce como palabras comunes (sólo seguidos de capítulo)
+  [/\b(?:Facts|Deeds|Acts of the Apostles)(?= \d)/g, 'Acts'],
+  [/\bSantiago(?= \d)/g, 'James'],
+  [/\bApocalypse(?= \d)/g, 'Revelation'],
+  [/\bRevelations(?= \d)/g, 'Revelation'],
+  [/\b(?:Songs|Song of Songs|Canticles)(?= \d)/g, 'Song of Solomon'],
+  [/\bEcclesiastic(?= \d)/g, 'Ecclesiastes'],
+  [/\bHebrew(?= \d)/g, 'Hebrews'],
+  [/\bPhilippines(?= \d)/g, 'Philippians'],
 ];
 
 /** Texto de contexto para el puente a ChatGPT/Claude (traducción de máxima calidad). */
@@ -67,5 +84,6 @@ export const CHURCH_CONTEXT = [
 export function applyGlossary(text: string, target: 'es' | 'en'): string {
   let out = text;
   for (const [re, rep] of target === 'es' ? TO_ES : TO_EN) out = out.replace(re, rep);
-  return out;
+  // Citas con formato uniforme: "Juan 3 16" / "John 3, 16" → "Juan 3:16" / "John 3:16".
+  return rewriteReferences(out, target, target);
 }
