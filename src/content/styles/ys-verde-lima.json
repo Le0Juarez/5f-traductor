@@ -1,10 +1,10 @@
 {
-  "slug": "5f-fuego",
-  "name": "Fuego",
-  "description": "Rojo intenso con borde negro grueso y salto.",
+  "slug": "ys-verde-lima",
+  "name": "Verde lima",
+  "description": "Verde llamativo para Reels y TikTok.",
   "tags": [
-    "5f",
-    "capcut"
+    "capcut",
+    "yeshua"
   ],
   "platforms": [
     "reels",
@@ -18,12 +18,12 @@
     "font": "Inter",
     "weight": 900,
     "italic": false,
-    "size": 0.068,
+    "size": 0.055,
     "tracking": 0.0,
     "leading": 1.2,
-    "color": "#FF3B1F",
+    "color": "#B6FF3B",
     "stroke": "#000000",
-    "strokeWidth": 0.14,
+    "strokeWidth": 0.12,
     "bg": "",
     "bgOpacity": 0,
     "bgRadius": 0.3,
@@ -35,8 +35,8 @@
     "animation": "bounce",
     "shadow": "soft",
     "uppercase": true,
-    "maxLineChars": 22,
-    "preset": "5f-fuego",
-    "name": "Fuego"
+    "maxLineChars": 32,
+    "preset": "ys-verde-lima",
+    "name": "Verde lima"
   }
 }

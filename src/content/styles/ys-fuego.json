@@ -1,10 +1,10 @@
 {
-  "slug": "5f-titular-centro",
-  "name": "Titular al centro",
-  "description": "Grande y en el medio de la pantalla, para frases fuertes.",
+  "slug": "ys-fuego",
+  "name": "Fuego",
+  "description": "Rojo intenso con borde negro grueso y salto.",
   "tags": [
-    "5f",
-    "capcut"
+    "capcut",
+    "yeshua"
   ],
   "platforms": [
     "reels",
@@ -18,25 +18,25 @@
     "font": "Inter",
     "weight": 900,
     "italic": false,
-    "size": 0.085,
+    "size": 0.068,
     "tracking": 0.0,
     "leading": 1.2,
-    "color": "#FFFFFF",
+    "color": "#FF3B1F",
     "stroke": "#000000",
-    "strokeWidth": 0.1,
+    "strokeWidth": 0.14,
     "bg": "",
     "bgOpacity": 0,
     "bgRadius": 0.3,
     "bgPadX": 0.5,
     "bgPadY": 0.25,
-    "position": "center",
-    "offsetY": 0,
+    "position": "bottom",
+    "offsetY": 0.08,
     "align": "center",
     "animation": "bounce",
     "shadow": "soft",
     "uppercase": true,
-    "maxLineChars": 16,
-    "preset": "5f-titular-centro",
-    "name": "Titular al centro"
+    "maxLineChars": 22,
+    "preset": "ys-fuego",
+    "name": "Fuego"
   }
 }

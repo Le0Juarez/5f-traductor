@@ -77,8 +77,8 @@ export const DEFAULT_STYLE: SubtitleStyle = {
   shadow: 'soft',
   uppercase: false,
   maxLineChars: 42,
-  preset: '5f-bilingue-clasico',
-  name: '5F Bilingüe Clásico'
+  preset: 'ys-bilingue-clasico',
+  name: 'Bilingüe Clásico'
 };
 
 /** Encode a style to a URL-safe short string. */

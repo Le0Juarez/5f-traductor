@@ -1,10 +1,10 @@
 {
-  "slug": "5f-karaoke-amarillo",
-  "name": "Karaoke amarillo",
-  "description": "Resalta palabra por palabra en amarillo, como en CapCut.",
+  "slug": "ys-neon-celeste",
+  "name": "Neón celeste",
+  "description": "Celeste brillante con sombra marcada.",
   "tags": [
-    "5f",
-    "capcut"
+    "capcut",
+    "yeshua"
   ],
   "platforms": [
     "reels",
@@ -18,10 +18,10 @@
     "font": "Inter",
     "weight": 800,
     "italic": false,
-    "size": 0.065,
+    "size": 0.055,
     "tracking": 0.0,
     "leading": 1.2,
-    "color": "#FFFFFF",
+    "color": "#38E1FF",
     "stroke": "#000000",
     "strokeWidth": 0.1,
     "bg": "",
@@ -32,12 +32,11 @@
     "position": "bottom",
     "offsetY": 0.08,
     "align": "center",
-    "animation": "karaoke",
-    "shadow": "soft",
+    "animation": "pop",
+    "shadow": "hard",
     "uppercase": true,
-    "maxLineChars": 24,
-    "preset": "5f-karaoke-amarillo",
-    "name": "Karaoke amarillo",
-    "highlightColor": "#FFE600"
+    "maxLineChars": 32,
+    "preset": "ys-neon-celeste",
+    "name": "Neón celeste"
   }
 }

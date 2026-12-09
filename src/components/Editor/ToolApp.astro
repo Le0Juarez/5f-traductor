@@ -3,8 +3,8 @@ import { getCollection } from 'astro:content';
 import { SUPPORT_URL } from '../../config';
 
 const styles = await getCollection('styles');
-// 5F: nuestros estilos primero.
-const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWith('5f-')) - Number(a.slug.startsWith('5f-')));
+// Nuestros estilos primero.
+const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWith('ys-')) - Number(a.slug.startsWith('ys-')));
 ---
 <section id="tool" class="px-4 pb-12">
   <div class="max-w-6xl mx-auto">
@@ -58,10 +58,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <!-- aspect-ratio is replaced with the real video ratio on load; without that a
                1080×1920 phone clip renders squashed into this 16:9 placeholder box. -->
           <div id="preview-wrap" class="relative bg-black rounded-xl overflow-hidden border border-slate-800/60 mx-auto" style="aspect-ratio: 16/9; max-height: 70vh;">
-            <canvas id="preview-canvas" class="w-full h-full block" width="1920" height="1080"></canvas>
+            <canvas id="preview-canvas" class="w-full h-full block cursor-ns-resize" style="touch-action: none;" width="1920" height="1080"></canvas>
             <video id="hidden-video" class="hidden" playsinline muted></video>
             <div id="preview-status" class="absolute top-3 left-3 right-3 text-xs text-slate-300 bg-black/60 backdrop-blur rounded px-3 py-1.5 hidden"></div>
           </div>
+
+          <p class="mt-2 text-xs text-amber-300 text-center">✋ Arrastrá sobre el video hacia arriba o abajo para mover el subtítulo que elegiste abajo (1 o 2).</p>
 
           <!-- Playback controls -->
           <div class="mt-3 flex items-center gap-3">
@@ -82,6 +84,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                 <div id="caption-bar" class="h-full brand-gradient transition-all" style="width: 0%"></div>
               </div>
+            </div>
+            <!-- Elegir qué subtítulo se edita y se mueve -->
+            <div id="edit-tabs" class="mb-2 grid grid-cols-2 gap-2" role="tablist">
+              <button id="tab-main" type="button" role="tab" aria-selected="true" class="edit-tab rounded-lg border px-3 py-2 text-sm font-semibold border-amber-400 bg-amber-400/15 text-white">Subtítulo 1 <span class="font-normal text-slate-400">(principal)</span></button>
+              <button id="tab-second" type="button" role="tab" aria-selected="false" disabled class="opacity-40 edit-tab rounded-lg border px-3 py-2 text-sm font-semibold border-slate-700 text-slate-300">Subtítulo 2 <span class="font-normal text-slate-400">(otro idioma)</span></button>
             </div>
             <div id="captions-list" class="space-y-2 max-h-[280px] overflow-y-auto rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3">
               <div class="text-xs text-slate-500 text-center py-6">Todavía no hay subtítulos: tocá "Transcribir" o "+ Agregar línea".</div>
@@ -313,7 +320,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
             </label>
           </div>
 
-          <!-- 5F: calidad de transcripción -->
+          <!-- Calidad de transcripción -->
           <div>
             <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Calidad de transcripción</label>
             <select id="ctl-quality" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
@@ -425,16 +432,16 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   <div id="showcase-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center px-4">
     <div class="bg-ink-soft border border-slate-800 rounded-2xl max-w-md w-full p-6">
       <h3 class="text-xl font-bold text-white mb-2">🎉 ¡Video listo!</h3>
-      <p class="text-sm text-slate-300 mb-4">Want to share this style on the public showcase? It sends the style settings, your handle if you enter one, and the sample text you type below. No video, and nothing from your captions.</p>
-      <label class="block text-xs text-slate-400 mb-1">Your handle (optional)</label>
+      <p class="text-sm text-slate-300 mb-4">¿Querés compartir este estilo? Solo se envían los ajustes del estilo y el texto de ejemplo; nada de tu video.</p>
+      <label class="block text-xs text-slate-400 mb-1">Tu usuario (opcional)</label>
       <input id="showcase-handle" type="text" placeholder="@yourhandle" maxlength="32" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm mb-3" />
-      <label class="block text-xs text-slate-400 mb-1">Sample caption text (max 80 chars)</label>
-      <input id="showcase-sample" type="text" placeholder="YOUR CAPTION HERE" maxlength="80" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm mb-4" />
+      <label class="block text-xs text-slate-400 mb-1">Texto de ejemplo (máx. 80 caracteres)</label>
+      <input id="showcase-sample" type="text" placeholder="TU SUBTÍTULO ACÁ" maxlength="80" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm mb-4" />
       <div class="flex gap-2">
         <button id="showcase-skip" class="btn-ghost flex-1 !py-2 text-sm">Omitir</button>
-        <button id="showcase-submit" class="btn-burn flex-1 !py-2 text-sm">🚀 Add to Showcase</button>
+        <button id="showcase-submit" class="btn-burn flex-1 !py-2 text-sm">🚀 Compartir</button>
       </div>
-      <p class="text-xs text-slate-500 mt-3 text-center">Your handle and style become public. Email <a href="mailto:hello@burnsub.com" class="text-orange-400">hello@burnsub.com</a> to remove anytime.</p>
+      <p class="text-xs text-slate-500 mt-3 text-center">Tu usuario y el estilo quedan públicos.</p>
     </div>
   </div>
 </section>
@@ -551,7 +558,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   shareBtnEl?.addEventListener('click', async () => {
     if (useNativeShare) {
       try {
-        await navigator.share({ title: 'BurnSub', text: 'Burn subtitles into a video in the browser — free, no upload, no watermark.', url: passOnUrl });
+        await navigator.share({ title: 'BurnSub', text: 'Subtítulos en español e inglés, gratis y en tu navegador.', url: passOnUrl });
         trackStep('share_clicked', { method: 'native' });
       } catch { /* dismissed the sheet: not a share */ }
       return;
@@ -719,10 +726,10 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       await handleFile(new File([blob], 'burnsub-sample.mp4', { type: 'video/mp4' }));
       if (loadedVideo) {
         captions = [
-          { start: 0.0, end: 1.5, text: 'This is BurnSub 🔥' },
-          { start: 1.5, end: 3.2, text: 'Captions burn right into your video' },
+          { start: 0.0, end: 1.5, text: 'Esto es Yeshua 🔥' },
+          { start: 1.5, end: 3.2, text: 'Los subtítulos quedan dentro del video' },
           { start: 3.2, end: 4.8, text: 'Pick any of 30+ styles' },
-          { start: 4.8, end: 6.4, text: 'Nothing ever leaves your device' },
+          { start: 4.8, end: 6.4, text: 'Nada sale de tu computadora' },
           { start: 6.4, end: 7.9, text: '¡Ahora probá con tu video!' }
         ];
         renderCaptionsList();
@@ -910,7 +917,44 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   });
 
   // ── Captions UI ─────────────────────────────────────────────────
+  // Qué subtítulo se edita en la lista y se mueve arrastrando: 1 = principal, 2 = otro idioma.
+  let editTarget: 'main' | 'second' = 'main';
   function renderCaptionsList() {
+    if (editTarget === 'second' && !second) editTarget = 'main';
+    paintEditTabs();
+    if (editTarget === 'second' && second) {
+      const arr = second.lines;
+      captionsList.innerHTML = arr.map((c, i) => `
+      <div class="rounded-lg border border-amber-500/30 bg-slate-900/40 p-2.5">
+        <div class="flex items-center gap-2 mb-1.5 text-xs text-slate-500">
+          <input type="number" data-i="${i}" data-k="start" value="${c.start.toFixed(2)}" step="0.05" class="cap2-edit w-16 bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-slate-300 mono" />
+          <span>→</span>
+          <input type="number" data-i="${i}" data-k="end" value="${c.end.toFixed(2)}" step="0.05" class="cap2-edit w-16 bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-slate-300 mono" />
+          <span class="ml-auto text-[10px] text-slate-600">${(c.end - c.start).toFixed(1)}s</span>
+          <button data-del2="${i}" class="text-red-400 hover:text-red-300 text-xs">✕</button>
+        </div>
+        <textarea data-i="${i}" data-k="text" rows="2" class="cap2-edit w-full bg-slate-800 border border-slate-700 rounded px-2 py-1 text-sm" style="color:${second.color}">${c.text.replace(/</g, '&lt;')}</textarea>
+      </div>`).join('') || '<div class="text-xs text-slate-500 text-center py-6">El subtítulo 2 está vacío.</div>';
+      captionsList.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.cap2-edit').forEach(el => {
+        el.addEventListener('input', () => {
+          if (!second) return;
+          const i = parseInt(el.dataset.i!);
+          const k = el.dataset.k as 'start' | 'end' | 'text';
+          if (k === 'text') second.lines[i].text = el.value;
+          else second.lines[i][k] = parseFloat(el.value) || 0;
+          if (loadedVideo) drawPreview(hiddenVideo.currentTime);
+        });
+      });
+      captionsList.querySelectorAll<HTMLButtonElement>('button[data-del2]').forEach(b => {
+        b.addEventListener('click', () => {
+          if (!second) return;
+          second.lines.splice(parseInt(b.dataset.del2!), 1);
+          renderCaptionsList();
+          if (loadedVideo) drawPreview(hiddenVideo.currentTime);
+        });
+      });
+      return;
+    }
     if (captions.length === 0) {
       captionsList.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">Todavía no hay subtítulos: tocá "Transcribir" o "+ Agregar línea".</div>';
       return;
@@ -931,7 +975,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       el.addEventListener('input', () => {
         const i = parseInt(el.dataset.i!);
         const k = el.dataset.k as 'start' | 'end' | 'text';
-        if (k === 'text') (captions[i] as any)[k] = el.value;
+        if (k === 'text') { (captions[i] as any)[k] = el.value; if (loadedVideo) drawPreview(hiddenVideo.currentTime); }
         else {
           (captions[i] as any)[k] = parseFloat(el.value) || 0;
           // Word timings are absolute; once the line moves they no longer fit it. Karaoke
@@ -949,6 +993,55 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       });
     });
   }
+
+  function paintEditTabs() {
+    const tabMain = document.getElementById('tab-main') as HTMLButtonElement | null;
+    const tabSecond = document.getElementById('tab-second') as HTMLButtonElement | null;
+    if (!tabMain || !tabSecond) return;
+    const on = 'border-amber-400 bg-amber-400/15 text-white';
+    const off = 'border-slate-700 text-slate-300';
+    for (const [btn, active] of [[tabMain, editTarget === 'main'], [tabSecond, editTarget === 'second']] as const) {
+      btn.classList.remove(...on.split(' '), ...off.split(' '));
+      btn.classList.add(...(active ? on : off).split(' '));
+      btn.setAttribute('aria-selected', String(active));
+    }
+    tabSecond.disabled = !second;
+    tabSecond.title = second ? '' : 'Primero agregá el otro idioma (Traducir gratis o 2º idioma)';
+    tabSecond.classList.toggle('opacity-40', !second);
+  }
+  document.getElementById('tab-main')!.addEventListener('click', () => { editTarget = 'main'; renderCaptionsList(); });
+  document.getElementById('tab-second')!.addEventListener('click', () => { if (second) { editTarget = 'second'; renderCaptionsList(); } });
+
+  // Arrastrar sobre el video mueve el subtítulo elegido (1 = principal, 2 = otro idioma).
+  let drag: { y: number; start: number; h: number; target: 'main' | 'second' } | null = null;
+  previewCanvas.addEventListener('pointerdown', (e) => {
+    if (!loadedVideo) return;
+    const target = editTarget === 'second' && second ? 'second' : 'main';
+    drag = {
+      y: e.clientY,
+      h: previewCanvas.getBoundingClientRect().height || 1,
+      target,
+      start: target === 'second' ? (second!.dy || 0) : (style.offsetY ?? 0)
+    };
+    previewCanvas.setPointerCapture(e.pointerId);
+  });
+  previewCanvas.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const down = (e.clientY - drag.y) / drag.h; // fracción del alto; positivo = hacia abajo
+    // En "Abajo" el desplazamiento se mide desde el borde inferior: subir = más desplazamiento.
+    const sign = style.position === 'bottom' ? -1 : 1;
+    if (drag.target === 'second' && second) {
+      second.dy = Math.max(-0.6, Math.min(0.6, drag.start + sign * down));
+      drawPreview(hiddenVideo.currentTime);
+    } else {
+      const v = Math.max(0, Math.min(0.4, drag.start + sign * down));
+      ctlOffsetY.value = String(Math.round(v * 200) / 2);
+      ctlOffsetY.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  });
+  const endDrag = () => { drag = null; };
+  previewCanvas.addEventListener('pointerup', endDrag);
+  previewCanvas.addEventListener('pointercancel', endDrag);
 
   // Auto-caption
   captionBtn.addEventListener('click', async () => {
@@ -1409,6 +1502,8 @@ Continue?`;
       : null;
     secondBar.classList.toggle('hidden', !second);
     if (second) secondInfo.textContent = `2º idioma: ${second.lines.length} líneas — se quema arriba de los subtítulos principales.`;
+    if (!second && editTarget === 'second') editTarget = 'main';
+    renderCaptionsList();
     if (second && source) trackStep('second_added', { src: source, lines: second.lines.length });
     if (loadedVideo) drawPreview(hiddenVideo.currentTime);
   }
@@ -1461,7 +1556,7 @@ Continue?`;
     bridgeStatus.textContent = `✓ ${lines.length} líneas traducidas agregadas como 2º idioma. Los subtítulos de arriba no cambian.`;
   });
 
-  // ── 5F: traducción gratis ES↔EN en el dispositivo + calidad ───────────
+  // ── Traducción gratis ES↔EN en el dispositivo + calidad ───────────
   const ctlQuality = document.getElementById('ctl-quality') as HTMLSelectElement;
   ctlQuality.value = getQuality();
   ctlQuality.addEventListener('change', () => setQuality(ctlQuality.value === 'high' ? 'high' : 'standard'));
@@ -1481,7 +1576,7 @@ Continue?`;
           ? `Descargando el idioma (solo la primera vez)… ${Math.round(p.fraction * 100)}%`
           : `Traduciendo… ${Math.round(p.fraction * 100)}%`;
       });
-      // Orden 5F: español en amarillo ARRIBA (2º idioma) e inglés en blanco ABAJO (principal).
+      // Orden: español en amarillo ARRIBA (2º idioma) e inglés en blanco ABAJO (principal).
       if (src === 'es') {
         const es = captions.map(l => ({ start: l.start, end: l.end, text: l.text }));
         captions = out;

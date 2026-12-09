@@ -24,11 +24,11 @@ env.allowRemoteModels = true;
 const MODELS = {
   small: 'onnx-community/whisper-small_timestamped',
   base: 'onnx-community/whisper-base_timestamped',
-  // 5F: calidad alta, para PCs con placa de video. Se elige en el editor ("Calidad").
+  // calidad alta, para PCs con placa de video. Se elige en el editor ("Calidad").
   turbo: 'onnx-community/whisper-large-v3-turbo_timestamped'
 } as const;
 
-/** 5F: preferencia de calidad guardada por el selector del editor. */
+/** preferencia de calidad guardada por el selector del editor. */
 export const QUALITY_KEY = '5f_model';
 
 export type ModelArm = keyof typeof MODELS;
@@ -702,7 +702,7 @@ export async function transcribe(
   return split;
 }
 
-/** 5F: cambia la calidad (estándar = whisper-small, alta = whisper-large-v3-turbo).
+/** cambia la calidad (estándar = whisper-small, alta = whisper-large-v3-turbo).
  *  Descarta el modelo cargado para que la próxima transcripción use el elegido. */
 export function setQuality(q: 'standard' | 'high'): void {
   try {

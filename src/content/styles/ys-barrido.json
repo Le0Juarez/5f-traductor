@@ -1,10 +1,10 @@
 {
-  "slug": "5f-dorado-elegante",
-  "name": "Dorado elegante",
-  "description": "Letra con serifa dorada, ideal para versículos.",
+  "slug": "ys-barrido",
+  "name": "Barrido",
+  "description": "El texto entra con un barrido suave.",
   "tags": [
-    "5f",
-    "capcut"
+    "capcut",
+    "yeshua"
   ],
   "platforms": [
     "reels",
@@ -15,15 +15,15 @@
   "creator": "Yeshua",
   "sample": "Dios tiene un propósito",
   "style": {
-    "font": "Playfair Display",
-    "weight": 700,
+    "font": "Inter",
+    "weight": 800,
     "italic": false,
-    "size": 0.058,
+    "size": 0.055,
     "tracking": 0.0,
     "leading": 1.2,
-    "color": "#F5C542",
+    "color": "#FFFFFF",
     "stroke": "#000000",
-    "strokeWidth": 0.06,
+    "strokeWidth": 0.1,
     "bg": "",
     "bgOpacity": 0,
     "bgRadius": 0.3,
@@ -32,11 +32,11 @@
     "position": "bottom",
     "offsetY": 0.08,
     "align": "center",
-    "animation": "fade",
+    "animation": "wipe",
     "shadow": "soft",
     "uppercase": false,
     "maxLineChars": 32,
-    "preset": "5f-dorado-elegante",
-    "name": "Dorado elegante"
+    "preset": "ys-barrido",
+    "name": "Barrido"
   }
 }

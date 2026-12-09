@@ -1,10 +1,10 @@
 {
-  "slug": "5f-neon-celeste",
-  "name": "Neón celeste",
-  "description": "Celeste brillante con sombra marcada.",
+  "slug": "ys-titular-centro",
+  "name": "Titular al centro",
+  "description": "Grande y en el medio de la pantalla, para frases fuertes.",
   "tags": [
-    "5f",
-    "capcut"
+    "capcut",
+    "yeshua"
   ],
   "platforms": [
     "reels",
@@ -16,12 +16,12 @@
   "sample": "Dios tiene un propósito",
   "style": {
     "font": "Inter",
-    "weight": 800,
+    "weight": 900,
     "italic": false,
-    "size": 0.055,
+    "size": 0.085,
     "tracking": 0.0,
     "leading": 1.2,
-    "color": "#38E1FF",
+    "color": "#FFFFFF",
     "stroke": "#000000",
     "strokeWidth": 0.1,
     "bg": "",
@@ -29,14 +29,14 @@
     "bgRadius": 0.3,
     "bgPadX": 0.5,
     "bgPadY": 0.25,
-    "position": "bottom",
-    "offsetY": 0.08,
+    "position": "center",
+    "offsetY": 0,
     "align": "center",
-    "animation": "pop",
-    "shadow": "hard",
+    "animation": "bounce",
+    "shadow": "soft",
     "uppercase": true,
-    "maxLineChars": 32,
-    "preset": "5f-neon-celeste",
-    "name": "Neón celeste"
+    "maxLineChars": 16,
+    "preset": "ys-titular-centro",
+    "name": "Titular al centro"
   }
 }

@@ -1,10 +1,10 @@
 {
-  "slug": "5f-capsula-negra",
-  "name": "Cápsula negra",
-  "description": "Texto blanco sobre una cápsula negra redondeada.",
+  "slug": "ys-dorado-elegante",
+  "name": "Dorado elegante",
+  "description": "Letra con serifa dorada, ideal para versículos.",
   "tags": [
-    "5f",
-    "capcut"
+    "capcut",
+    "yeshua"
   ],
   "platforms": [
     "reels",
@@ -15,18 +15,18 @@
   "creator": "Yeshua",
   "sample": "Dios tiene un propósito",
   "style": {
-    "font": "Inter",
+    "font": "Playfair Display",
     "weight": 700,
     "italic": false,
-    "size": 0.055,
+    "size": 0.058,
     "tracking": 0.0,
     "leading": 1.2,
-    "color": "#FFFFFF",
-    "stroke": "",
-    "strokeWidth": 0,
-    "bg": "#000000",
-    "bgOpacity": 0.75,
-    "bgRadius": 0.5,
+    "color": "#F5C542",
+    "stroke": "#000000",
+    "strokeWidth": 0.06,
+    "bg": "",
+    "bgOpacity": 0,
+    "bgRadius": 0.3,
     "bgPadX": 0.5,
     "bgPadY": 0.25,
     "position": "bottom",
@@ -36,7 +36,7 @@
     "shadow": "soft",
     "uppercase": false,
     "maxLineChars": 32,
-    "preset": "5f-capsula-negra",
-    "name": "Cápsula negra"
+    "preset": "ys-dorado-elegante",
+    "name": "Dorado elegante"
   }
 }

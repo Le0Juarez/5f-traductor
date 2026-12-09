@@ -1,10 +1,10 @@
 {
-  "slug": "5f-verde-lima",
-  "name": "Verde lima",
-  "description": "Verde llamativo para Reels y TikTok.",
+  "slug": "ys-minimal",
+  "name": "Minimal",
+  "description": "Blanco fino, sin animación, para prédicas largas.",
   "tags": [
-    "5f",
-    "capcut"
+    "capcut",
+    "yeshua"
   ],
   "platforms": [
     "reels",
@@ -16,14 +16,14 @@
   "sample": "Dios tiene un propósito",
   "style": {
     "font": "Inter",
-    "weight": 900,
+    "weight": 600,
     "italic": false,
-    "size": 0.055,
+    "size": 0.048,
     "tracking": 0.0,
     "leading": 1.2,
-    "color": "#B6FF3B",
+    "color": "#FFFFFF",
     "stroke": "#000000",
-    "strokeWidth": 0.12,
+    "strokeWidth": 0.06,
     "bg": "",
     "bgOpacity": 0,
     "bgRadius": 0.3,
@@ -32,11 +32,11 @@
     "position": "bottom",
     "offsetY": 0.08,
     "align": "center",
-    "animation": "bounce",
+    "animation": "none",
     "shadow": "soft",
-    "uppercase": true,
-    "maxLineChars": 32,
-    "preset": "5f-verde-lima",
-    "name": "Verde lima"
+    "uppercase": false,
+    "maxLineChars": 42,
+    "preset": "ys-minimal",
+    "name": "Minimal"
   }
 }

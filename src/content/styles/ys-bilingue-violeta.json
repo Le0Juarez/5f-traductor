@@ -1,11 +1,11 @@
 {
-  "slug": "5f-bilingue-violeta",
-  "name": "5F Bilingüe Violeta",
+  "slug": "ys-bilingue-violeta",
+  "name": "Bilingüe Violeta",
   "description": "Igual que el clásico pero con fondo violeta semitransparente detrás del texto.",
   "tags": [
-    "5f",
     "iglesia",
-    "bilingue"
+    "bilingue",
+    "yeshua"
   ],
   "platforms": [
     "youtube",
@@ -13,7 +13,7 @@
     "tiktok",
     "shorts"
   ],
-  "creator": "5F Church",
+  "creator": "Yeshua",
   "sample": "En el nombre de Jesús",
   "style": {
     "font": "Inter",
@@ -37,7 +37,7 @@
     "shadow": "soft",
     "uppercase": false,
     "maxLineChars": 42,
-    "preset": "5f-bilingue-violeta",
-    "name": "5F Bilingüe Violeta"
+    "preset": "ys-bilingue-violeta",
+    "name": "Bilingüe Violeta"
   }
 }

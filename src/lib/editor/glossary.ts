@@ -1,4 +1,4 @@
-// Glosario cristiano 5F: corrige lo que un traductor genérico traduce mal en cultos de
+// Glosario cristiano: corrige lo que un traductor genérico traduce mal en cultos de
 // alabanza, prédica, ministración y liberación. Se aplica DESPUÉS de traducir.
 // Cada regla: patrón (sin distinguir mayúsculas) → reemplazo. Agregá reglas acá.
 

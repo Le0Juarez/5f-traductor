@@ -1,10 +1,10 @@
 {
-  "slug": "5f-maquina-escribir",
+  "slug": "ys-maquina-escribir",
   "name": "Máquina de escribir",
   "description": "Aparece letra por letra en tipografía de máquina.",
   "tags": [
-    "5f",
-    "capcut"
+    "capcut",
+    "yeshua"
   ],
   "platforms": [
     "reels",
@@ -36,7 +36,7 @@
     "shadow": "soft",
     "uppercase": false,
     "maxLineChars": 32,
-    "preset": "5f-maquina-escribir",
+    "preset": "ys-maquina-escribir",
     "name": "Máquina de escribir"
   }
 }

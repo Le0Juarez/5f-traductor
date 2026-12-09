@@ -1,10 +1,10 @@
 {
-  "slug": "5f-minimal",
-  "name": "Minimal",
-  "description": "Blanco fino, sin animación, para prédicas largas.",
+  "slug": "ys-karaoke-amarillo",
+  "name": "Karaoke amarillo",
+  "description": "Resalta palabra por palabra en amarillo, como en CapCut.",
   "tags": [
-    "5f",
-    "capcut"
+    "capcut",
+    "yeshua"
   ],
   "platforms": [
     "reels",
@@ -16,14 +16,14 @@
   "sample": "Dios tiene un propósito",
   "style": {
     "font": "Inter",
-    "weight": 600,
+    "weight": 800,
     "italic": false,
-    "size": 0.048,
+    "size": 0.065,
     "tracking": 0.0,
     "leading": 1.2,
     "color": "#FFFFFF",
     "stroke": "#000000",
-    "strokeWidth": 0.06,
+    "strokeWidth": 0.1,
     "bg": "",
     "bgOpacity": 0,
     "bgRadius": 0.3,
@@ -32,11 +32,12 @@
     "position": "bottom",
     "offsetY": 0.08,
     "align": "center",
-    "animation": "none",
+    "animation": "karaoke",
     "shadow": "soft",
-    "uppercase": false,
-    "maxLineChars": 42,
-    "preset": "5f-minimal",
-    "name": "Minimal"
+    "uppercase": true,
+    "maxLineChars": 24,
+    "preset": "ys-karaoke-amarillo",
+    "name": "Karaoke amarillo",
+    "highlightColor": "#FFE600"
   }
 }

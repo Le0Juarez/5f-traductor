@@ -18,6 +18,8 @@ export interface SecondTrack {
   color: string;
   /** Size relative to the main captions (0.5–1) */
   scale: number;
+  /** Desplazamiento propio del 2º subtítulo (fracción del alto del video; lo mueve el usuario arrastrando). */
+  dy?: number;
 }
 
 export const SECOND_DEFAULTS = { color: '#FFFF00', scale: 0.95 } as const;
@@ -40,7 +42,7 @@ export function wrappedLineCount(text: string, maxChars: number): number {
  * shown at the same time (null when none: the second line then keeps the place it would
  * have next to a one-line main caption, so it does not jump).
  */
-export function secondStyle(style: SubtitleStyle, track: Pick<SecondTrack, 'color' | 'scale'>, mainText: string | null, secondText: string): SubtitleStyle {
+export function secondStyle(style: SubtitleStyle, track: Pick<SecondTrack, 'color' | 'scale' | 'dy'>, mainText: string | null, secondText: string): SubtitleStyle {
   const scale = Math.min(1, Math.max(0.5, track.scale || SECOND_DEFAULTS.scale));
   const leading = style.leading ?? 1.2;
   const maxChars = style.maxLineChars ?? 32;
@@ -69,6 +71,7 @@ export function secondStyle(style: SubtitleStyle, track: Pick<SecondTrack, 'colo
   } else {
     out.offsetY = (style.offsetY || 0) + mainBlock / 2 + gap + secondBlock / 2;
   }
+  out.offsetY = (out.offsetY || 0) + (track.dy || 0);
   return out;
 }
 
