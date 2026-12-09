@@ -1,0 +1,42 @@
+{
+  "slug": "5f-minimal",
+  "name": "Minimal",
+  "description": "Blanco fino, sin animación, para prédicas largas.",
+  "tags": [
+    "5f",
+    "capcut"
+  ],
+  "platforms": [
+    "reels",
+    "tiktok",
+    "shorts",
+    "youtube"
+  ],
+  "creator": "LeoJuarez",
+  "sample": "Dios tiene un propósito",
+  "style": {
+    "font": "Inter",
+    "weight": 600,
+    "italic": false,
+    "size": 0.048,
+    "tracking": 0.0,
+    "leading": 1.2,
+    "color": "#FFFFFF",
+    "stroke": "#000000",
+    "strokeWidth": 0.06,
+    "bg": "",
+    "bgOpacity": 0,
+    "bgRadius": 0.3,
+    "bgPadX": 0.5,
+    "bgPadY": 0.25,
+    "position": "bottom",
+    "offsetY": 0.08,
+    "align": "center",
+    "animation": "none",
+    "shadow": "soft",
+    "uppercase": false,
+    "maxLineChars": 42,
+    "preset": "5f-minimal",
+    "name": "Minimal"
+  }
+}

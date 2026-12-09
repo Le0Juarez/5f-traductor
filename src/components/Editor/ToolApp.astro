@@ -12,22 +12,22 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     <!-- ── STAGE 1: Drop Zone (visible until video loaded) ─────────── -->
     <div id="stage-drop" class="dropzone p-12 md:p-20 text-center">
       <svg class="mx-auto mb-4 text-orange-400" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
-      <h2 class="text-2xl font-semibold text-white mb-2">Drop video to caption + burn</h2>
-      <p class="text-slate-400 mb-6">MP4, MOV, WebM — up to 4K. Have subtitles? Drop the video and the .srt together. Stays on your device.</p>
+      <h2 class="text-2xl font-semibold text-white mb-2">Arrastrá tu video para subtitularlo</h2>
+      <p class="text-slate-400 mb-6">MP4, MOV o WebM, hasta 4K, horizontal o vertical. ¿Ya tenés subtítulos? Soltá el video junto con el .srt. Todo queda en tu computadora.</p>
       <input id="file-input" type="file" multiple accept="video/*,.mp4,.mov,.webm,.mkv,.m4v,.srt,.vtt,.ass,.ssa,.sbv,.txt,text/plain,text/vtt,application/x-subrip" class="hidden" />
       <div class="flex items-center justify-center gap-3 flex-wrap">
         <button id="pick-file" class="btn-burn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
-          Choose video file
+          Elegir video
         </button>
-        <button id="try-sample" class="btn-ghost" title="Loads a bundled 8-second demo clip with ready-made captions — see the whole flow without your own file">
+        <button id="try-sample" class="btn-ghost" title="Carga un video de ejemplo de 8 segundos con subtítulos listos">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-          Try a sample video
+          Probar con un video de ejemplo
         </button>
       </div>
       <p class="mt-6 text-xs text-slate-500">
-        Auto-captioning downloads the Whisper model once (about 290 MB) — cached for instant reload.
-        Already have subtitles? Importing an .srt or .vtt skips it entirely.
+        La primera transcripción descarga el modelo Whisper una sola vez (290 MB, o 640 MB en calidad alta) y queda guardado.
+        ¿Ya tenés subtítulos? Importando un .srt o .vtt no hace falta.
       </p>
       <div id="compat-warn" class="mt-4 text-xs text-amber-400 hidden"></div>
       <div id="compat-block" class="mt-4 text-sm text-red-400 hidden"></div>
@@ -45,8 +45,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <span id="output-format-badge" class="ml-2 text-xs px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">→ MP4</span>
         </div>
         <div class="flex gap-2">
-          <button id="reset-btn" class="btn-ghost text-sm !py-1.5 !px-3">↺ New file</button>
-          <button id="share-style-btn" class="btn-ghost text-sm !py-1.5 !px-3">🔗 Share style</button>
+          <button id="reset-btn" class="btn-ghost text-sm !py-1.5 !px-3">↺ Otro video</button>
+          <button id="share-style-btn" class="btn-ghost text-sm !py-1.5 !px-3">🔗 Compartir estilo</button>
         </div>
       </div>
 
@@ -65,8 +65,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 
           <!-- Playback controls -->
           <div class="mt-3 flex items-center gap-3">
-            <button id="play-pause" class="btn-ghost !py-1.5 !px-3 text-sm">▶ Play</button>
-            <button id="mute-toggle" class="btn-ghost !py-1.5 !px-3 text-sm" title="Mute / unmute preview">🔇</button>
+            <button id="play-pause" class="btn-ghost !py-1.5 !px-3 text-sm">▶ Reproducir</button>
+            <button id="mute-toggle" class="btn-ghost !py-1.5 !px-3 text-sm" title="Activar o silenciar el sonido">🔇</button>
             <input id="seek-bar" type="range" min="0" max="100" value="0" step="0.1" class="flex-1 accent-orange-500" />
             <span id="time-display" class="text-xs text-slate-400 mono">0:00 / 0:00</span>
           </div>
@@ -74,8 +74,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <!-- Captions list -->
           <div class="mt-6">
             <div class="flex items-center justify-between mb-3 gap-3">
-              <h3 class="text-white font-semibold text-sm whitespace-nowrap">Captions</h3>
-              <div id="caption-status" class="text-xs text-slate-400 truncate text-right">Auto-caption or add lines by hand</div>
+              <h3 class="text-white font-semibold text-sm whitespace-nowrap">Subtítulos</h3>
+              <div id="caption-status" class="text-xs text-slate-400 truncate text-right">Transcribí automáticamente o agregá líneas a mano</div>
             </div>
             <!-- Big visible progress bar during caption gen -->
             <div id="caption-progress" class="hidden mb-3">
@@ -84,74 +84,74 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               </div>
             </div>
             <div id="captions-list" class="space-y-2 max-h-[280px] overflow-y-auto rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3">
-              <div class="text-xs text-slate-500 text-center py-6">No captions yet — click "Auto-caption" or "+ Add line".</div>
+              <div class="text-xs text-slate-500 text-center py-6">Todavía no hay subtítulos: tocá "Transcribir" o "+ Agregar línea".</div>
             </div>
             <div class="mt-3 flex gap-2 flex-wrap">
               <button id="caption-btn" class="btn-burn text-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
-                Auto-caption
+                Transcribir
               </button>
-              <button id="import-subs-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Already have subtitles? Load an .srt, .vtt, .ass, .sbv or plain .txt file — no model download needed">↑ Import subtitles</button>
+              <button id="import-subs-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="¿Ya tenés subtítulos? Cargá un .srt, .vtt, .ass, .sbv o .txt">↑ Importar subtítulos</button>
               <input id="subs-file-input" type="file" accept=".srt,.vtt,.ass,.ssa,.sbv,.txt,text/plain,text/vtt,application/x-subrip" class="hidden" />
-              <button id="add-line-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Add an empty caption line you can fill in by hand">+ Add line</button>
-              <button id="export-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Download captions as .srt (works in any video player and editor)">↓ SRT</button>
-              <button id="export-vtt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Download captions as .vtt (web-standard format for HTML5 video)">↓ VTT</button>
-              <button id="bridge-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="bridge-panel" title="Translate the caption text with ChatGPT or any chatbot — the timings stay as they are">⇄ Translate via ChatGPT</button>
+              <button id="add-line-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Agrega una línea vacía para escribir a mano">+ Agregar línea</button>
+              <button id="export-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Descargar subtítulos .srt (sirve para YouTube, CapCut y cualquier editor)">↓ SRT</button>
+              <button id="export-vtt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Descargar subtítulos .vtt">↓ VTT</button>
+              <button id="bridge-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="bridge-panel" title="Máxima calidad: copiás el texto a ChatGPT o Claude gratis y pegás la respuesta; los tiempos no cambian">⇄ Traducir con ChatGPT/Claude</button>
               <button id="local-tr-btn" class="btn-ghost text-sm !py-1.5 !px-3 !border-amber-400/60" title="Traduce español ↔ inglés en esta computadora con el traductor de Chrome, gratis, y aplica el glosario cristiano">⇄ Traducir gratis ES↔EN</button>
-              <button id="timing-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="timing-panel" title="Subtitles too early, too late, or drifting? Fix the timing here">⏱ Fix timing</button>
-              <button id="second-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Burn a second language too: load its .srt or .vtt — it appears smaller, next to the main captions">↑ 2nd language</button>
+              <button id="timing-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="timing-panel" title="¿Los subtítulos aparecen antes o después? Ajustalos acá">⏱ Ajustar tiempos</button>
+              <button id="second-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Cargá el .srt del otro idioma para quemarlo junto al principal">↑ 2º idioma (.srt)</button>
               <input id="second-file-input" type="file" accept=".srt,.vtt,.ass,.ssa,.sbv,.txt,text/plain,text/vtt,application/x-subrip" class="hidden" />
             </div>
             <!-- Translate bridge: only caption text leaves, via the user's own clipboard. -->
             <div id="bridge-panel" class="hidden mt-3 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-2 text-xs text-slate-300">
               <p class="leading-relaxed">
-                Translate with ChatGPT or any chatbot, and keep every timing. <strong class="text-slate-200">1.</strong> Copy the text and
-                paste it into the chat. <strong class="text-slate-200">2.</strong> Paste the answer below and apply. Only the caption
-                text goes to your clipboard; BurnSub does not send your captions anywhere.
+                Traducí con ChatGPT o Claude y conservá todos los tiempos. <strong class="text-slate-200">1.</strong> Copiá el texto y
+                pegalo en el chat. <strong class="text-slate-200">2.</strong> Pegá la respuesta abajo y aplicala. Solo el texto
+                pasa por tu portapapeles; la app no envía tus subtítulos a ningún lado.
               </p>
               <label class="flex items-center gap-2">
-                <span class="text-slate-400 shrink-0">Into</span>
+                <span class="text-slate-400 shrink-0">A</span>
                 <input id="bridge-lang" type="text" value="English" maxlength="40" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs" />
               </label>
               <div id="bridge-parts" class="flex flex-wrap gap-2"></div>
-              <textarea id="bridge-answer" rows="5" placeholder="Paste the chatbot's answer here (numbered lines)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs"></textarea>
+              <textarea id="bridge-answer" rows="5" placeholder="Pegá acá la respuesta del chat (líneas numeradas)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs"></textarea>
               <div class="flex flex-wrap gap-2">
-                <button id="bridge-apply" type="button" class="btn-ghost text-sm !py-1.5 !px-3">Replace with translation</button>
-                <button id="bridge-apply-second" type="button" class="btn-ghost text-sm !py-1.5 !px-3" title="Keep these captions and burn the translation as a second line">Add as 2nd language</button>
-                <button id="bridge-undo" type="button" class="btn-ghost text-sm !py-1.5 !px-3 hidden">↺ Undo</button>
+                <button id="bridge-apply" type="button" class="btn-ghost text-sm !py-1.5 !px-3">Reemplazar por la traducción</button>
+                <button id="bridge-apply-second" type="button" class="btn-ghost text-sm !py-1.5 !px-3" title="Mantiene estos subtítulos y suma la traducción como segunda línea">Agregar como 2º idioma</button>
+                <button id="bridge-undo" type="button" class="btn-ghost text-sm !py-1.5 !px-3 hidden">↺ Deshacer</button>
               </div>
               <p id="bridge-status" class="text-slate-400" role="status" aria-live="polite"></p>
             </div>
             <!-- Timing: shift everything, or convert between frame rates. -->
             <div id="timing-panel" class="hidden mt-3 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-2 text-xs text-slate-300">
-              <p class="leading-relaxed">Subtitles appear too early or too late? Move them all at once. Play the video and watch the preview.</p>
+              <p class="leading-relaxed">¿Aparecen antes o después de tiempo? Movelos todos juntos y mirá la vista previa.</p>
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" data-shift="-1" class="btn-ghost text-sm !py-1.5 !px-3">−1 s</button>
                 <button type="button" data-shift="-0.1" class="btn-ghost text-sm !py-1.5 !px-3">−0.1 s</button>
                 <button type="button" data-shift="0.1" class="btn-ghost text-sm !py-1.5 !px-3">+0.1 s</button>
                 <button type="button" data-shift="1" class="btn-ghost text-sm !py-1.5 !px-3">+1 s</button>
-                <label class="flex items-center gap-1.5">or <input id="timing-sec" type="number" step="0.1" placeholder="e.g. -2.5" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs" /> s</label>
-                <button id="timing-apply" type="button" class="btn-ghost text-sm !py-1.5 !px-3">Move</button>
+                <label class="flex items-center gap-1.5">o <input id="timing-sec" type="number" step="0.1" placeholder="ej. -2,5" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs" /> s</label>
+                <button id="timing-apply" type="button" class="btn-ghost text-sm !py-1.5 !px-3">Mover</button>
               </div>
-              <p class="leading-relaxed mt-1">Right at the start but further and further off later on? The file was made for a different frame rate.</p>
+              <p class="leading-relaxed mt-1">¿Al principio están bien pero después se desfasan? El archivo es de otra velocidad de cuadros.</p>
               <div class="flex flex-wrap items-center gap-2">
                 <select id="timing-fps" class="w-0 flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs"></select>
-                <button id="timing-fps-apply" type="button" class="btn-ghost text-sm !py-1.5 !px-3">Convert</button>
+                <button id="timing-fps-apply" type="button" class="btn-ghost text-sm !py-1.5 !px-3">Convertir</button>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <span id="timing-total" class="text-slate-400"></span>
-                <button id="timing-undo" type="button" class="btn-ghost text-sm !py-1.5 !px-3 hidden">↺ Undo all timing changes</button>
+                <button id="timing-undo" type="button" class="btn-ghost text-sm !py-1.5 !px-3 hidden">↺ Deshacer todos los cambios de tiempo</button>
               </div>
             </div>
             <p id="local-tr-status" class="mt-2 text-xs text-amber-300" role="status" aria-live="polite"></p>
             <!-- Second language: burned smaller, next to the main captions. -->
             <div id="second-bar" class="hidden mt-3 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-wrap items-center gap-2 text-xs text-slate-300">
               <span id="second-info" class="w-full text-slate-200"></span>
-              <label class="flex items-center gap-1.5">Colour <input id="second-color" type="color" value="#FFFF00" class="h-7 w-9 bg-transparent border border-slate-700 rounded" /></label>
-              <label class="flex items-center gap-1.5">Size <input id="second-scale" type="range" min="50" max="100" step="5" value="95" class="w-24 accent-orange-500" /></label>
-              <button id="second-swap" type="button" class="btn-ghost text-sm !py-1.5 !px-3" title="Make the second language the main captions (and edit it in the list)">⇅ Swap</button>
+              <label class="flex items-center gap-1.5">Color <input id="second-color" type="color" value="#FFFF00" class="h-7 w-9 bg-transparent border border-slate-700 rounded" /></label>
+              <label class="flex items-center gap-1.5">Tamaño <input id="second-scale" type="range" min="50" max="100" step="5" value="95" class="w-24 accent-orange-500" /></label>
+              <button id="second-swap" type="button" class="btn-ghost text-sm !py-1.5 !px-3" title="Pasa el 2º idioma a la lista para editarlo">⇅ Intercambiar</button>
               <button id="second-export" type="button" class="btn-ghost text-sm !py-1.5 !px-3">↓ SRT</button>
-              <button id="second-remove" type="button" class="btn-ghost text-sm !py-1.5 !px-3">✕ Remove</button>
+              <button id="second-remove" type="button" class="btn-ghost text-sm !py-1.5 !px-3">✕ Quitar</button>
             </div>
             <p class="mt-3 text-xs text-slate-500">
               Already have subtitles (.srt, .vtt, .ass, .sbv or plain text)? <strong class="text-slate-400">Import subtitles</strong> skips the model download entirely — or just drop the file here.
@@ -167,9 +167,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 
           <!-- Preset picker -->
           <div>
-            <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Style preset</label>
+            <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Estilo de subtítulos</label>
             <select id="preset-select" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-orange-500 outline-none">
-              <option value="custom">— Custom —</option>
+              <option value="custom">— Personalizado —</option>
               {stylesData.map(s => <option value={s.slug}>{s.name}</option>)}
             </select>
           </div>
@@ -177,7 +177,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <!-- Font / weight -->
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Font</label>
+              <label class="block text-xs text-slate-400 mb-1">Fuente</label>
               <select id="ctl-font" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
                 <option>Inter</option>
                 <option>Impact</option>
@@ -192,14 +192,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               </select>
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Weight</label>
+              <label class="block text-xs text-slate-400 mb-1">Grosor</label>
               <select id="ctl-weight" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
-                <option value="400">400 Regular</option>
-                <option value="500">500 Medium</option>
-                <option value="600">600 SemiBold</option>
-                <option value="700">700 Bold</option>
-                <option value="800" selected>800 ExtraBold</option>
-                <option value="900">900 Black</option>
+                <option value="400">400 Normal</option>
+                <option value="500">500 Medio</option>
+                <option value="600">600 Semi negrita</option>
+                <option value="700">700 Negrita</option>
+                <option value="800" selected>800 Extra negrita</option>
+                <option value="900">900 Gruesa</option>
               </select>
             </div>
           </div>
@@ -207,11 +207,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <!-- Size + tracking -->
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Size <span id="size-val" class="text-slate-500">5.8%</span></label>
+              <label class="block text-xs text-slate-400 mb-1">Tamaño <span id="size-val" class="text-slate-500">5.8%</span></label>
               <input id="ctl-size" type="range" min="2" max="14" step="0.1" value="5.8" class="w-full accent-orange-500" />
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Tracking <span id="tracking-val" class="text-slate-500">0%</span></label>
+              <label class="block text-xs text-slate-400 mb-1">Espaciado <span id="tracking-val" class="text-slate-500">0%</span></label>
               <input id="ctl-tracking" type="range" min="-5" max="10" step="0.5" value="0" class="w-full accent-orange-500" />
             </div>
           </div>
@@ -219,14 +219,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <!-- Colors -->
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Color</label>
+              <label class="block text-xs text-slate-400 mb-1">Color del texto</label>
               <div class="flex items-center gap-2">
                 <input id="ctl-color" type="color" value="#00FFFF" class="w-10 h-9 shrink-0 rounded border border-slate-700 cursor-pointer" />
                 <input id="ctl-color-text" type="text" value="#00FFFF" class="flex-1 min-w-0 bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white mono" />
               </div>
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Stroke</label>
+              <label class="block text-xs text-slate-400 mb-1">Borde</label>
               <div class="flex items-center gap-2">
                 <input id="ctl-stroke" type="color" value="#000000" class="w-10 h-9 shrink-0 rounded border border-slate-700 cursor-pointer" />
                 <input id="ctl-stroke-text" type="text" value="#000000" class="flex-1 min-w-0 bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white mono" />
@@ -236,14 +236,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 
           <!-- Stroke width -->
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Stroke width <span id="stroke-width-val" class="text-slate-500">8%</span></label>
+            <label class="block text-xs text-slate-400 mb-1">Grosor del borde <span id="stroke-width-val" class="text-slate-500">8%</span></label>
             <input id="ctl-stroke-width" type="range" min="0" max="15" step="0.5" value="8" class="w-full accent-orange-500" />
           </div>
 
           <!-- Background pill -->
           <div>
             <label class="block text-xs text-slate-400 mb-1 flex items-center justify-between">
-              <span>Background pill</span>
+              <span>Fondo detrás del texto</span>
               <input id="ctl-bg-enabled" type="checkbox" class="accent-orange-500" />
             </label>
             <div class="grid grid-cols-2 gap-2">
@@ -255,48 +255,49 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <!-- Position + alignment -->
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Position</label>
+              <label class="block text-xs text-slate-400 mb-1">Posición</label>
               <select id="ctl-position" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
-                <option value="top">Top</option>
-                <option value="center">Center</option>
-                <option value="bottom" selected>Bottom</option>
+                <option value="top">Arriba</option>
+                <option value="center">Centro</option>
+                <option value="bottom" selected>Abajo</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Align</label>
+              <label class="block text-xs text-slate-400 mb-1">Alineación</label>
               <select id="ctl-align" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
-                <option value="left">Left</option>
-                <option value="center" selected>Center</option>
-                <option value="right">Right</option>
+                <option value="left">Izquierda</option>
+                <option value="center" selected>Centro</option>
+                <option value="right">Derecha</option>
               </select>
             </div>
           </div>
 
           <!-- Offset Y -->
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Offset from edge <span id="offset-val" class="text-slate-500">12%</span></label>
+            <label class="block text-xs text-slate-400 mb-1">Distancia al borde <span id="offset-val" class="text-slate-500">12%</span></label>
             <input id="ctl-offset-y" type="range" min="0" max="40" step="0.5" value="12" class="w-full accent-orange-500" />
           </div>
 
           <!-- Animation + uppercase -->
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Animation</label>
+              <label class="block text-xs text-slate-400 mb-1">Animación</label>
               <select id="ctl-animation" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
-                <option value="none">None</option>
-                <option value="fade">Fade</option>
-                <option value="pop" selected>Pop</option>
-                <option value="bounce">Bounce</option>
-                <option value="typewriter">Typewriter</option>
-                <option value="karaoke">Karaoke (word highlight)</option>
+                <option value="none">Ninguna</option>
+                <option value="fade">Aparecer suave</option>
+                <option value="pop" selected>Rebote corto</option>
+                <option value="bounce">Salto</option>
+                <option value="typewriter">Máquina de escribir</option>
+                <option value="wipe">Barrido</option>
+                <option value="karaoke">Karaoke (resalta palabra por palabra)</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Shadow</label>
+              <label class="block text-xs text-slate-400 mb-1">Sombra</label>
               <select id="ctl-shadow" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
-                <option value="none">None</option>
-                <option value="soft" selected>Soft</option>
-                <option value="hard">Hard</option>
+                <option value="none">Ninguna</option>
+                <option value="soft" selected>Suave</option>
+                <option value="hard">Marcada</option>
               </select>
             </div>
           </div>
@@ -304,11 +305,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <div class="grid grid-cols-2 gap-2">
             <label class="flex items-center gap-2 text-sm text-slate-300">
               <input id="ctl-uppercase" type="checkbox" class="accent-orange-500" />
-              Uppercase
+              Mayúsculas
             </label>
             <label class="flex items-center gap-2 text-sm text-slate-300">
               <input id="ctl-italic" type="checkbox" class="accent-orange-500" />
-              Italic
+              Cursiva
             </label>
           </div>
 
@@ -323,55 +324,55 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 
           <!-- Language picker (Whisper) -->
           <div>
-            <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Language</label>
+            <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Idioma del video</label>
             <select id="ctl-language" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
-              <option value="en">English</option>
-              <option value="es" selected>Spanish</option>
-              <option value="pt">Portuguese</option>
-              <option value="fr">French</option>
-              <option value="de">German</option>
-              <option value="it">Italian</option>
-              <option value="nl">Dutch</option>
-              <option value="ru">Russian</option>
-              <option value="pl">Polish</option>
-              <option value="tr">Turkish</option>
-              <option value="ar">Arabic</option>
+              <option value="en">Inglés</option>
+              <option value="es" selected>Español</option>
+              <option value="pt">Portugués</option>
+              <option value="fr">Francés</option>
+              <option value="de">Alemán</option>
+              <option value="it">Italiano</option>
+              <option value="nl">Neerlandés</option>
+              <option value="ru">Ruso</option>
+              <option value="pl">Polaco</option>
+              <option value="tr">Turco</option>
+              <option value="ar">Árabe</option>
               <option value="hi">Hindi</option>
-              <option value="zh">Chinese</option>
-              <option value="ja">Japanese</option>
-              <option value="ko">Korean</option>
-              <option value="id">Indonesian</option>
-              <option value="vi">Vietnamese</option>
-              <option value="th">Thai</option>
-              <option value="uk">Ukrainian</option>
-              <option value="sv">Swedish</option>
+              <option value="zh">Chino</option>
+              <option value="ja">Japonés</option>
+              <option value="ko">Coreano</option>
+              <option value="id">Indonesio</option>
+              <option value="vi">Vietnamita</option>
+              <option value="th">Tailandés</option>
+              <option value="uk">Ucraniano</option>
+              <option value="sv">Sueco</option>
             </select>
             <label id="translate-row" class="mt-2 flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
               <input id="ctl-translate" type="checkbox" class="mt-0.5 accent-orange-500" />
-              <span>Translate to English while captioning <span class="text-slate-500">(on this device, free; rough for some languages — please proofread)</span></span>
+              <span>Traducir al inglés mientras transcribe <span class="text-slate-500">(básico; para ES↔EN usá "Traducir gratis")</span></span>
             </label>
           </div>
 
           <!-- Burn button -->
           <button id="burn-btn" class="btn-burn w-full text-base py-3 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-            Burn + Download
+            Quemar subtítulos y descargar
           </button>
-          <p id="burn-hint" class="text-xs text-slate-500 text-center -mt-2">Generate captions first, then burn.</p>
+          <p id="burn-hint" class="text-xs text-slate-500 text-center -mt-2">Primero generá los subtítulos y después quemá el video.</p>
 
           <!-- Discord export + recipe import/export -->
           <div class="grid grid-cols-2 gap-2">
-            <button id="burn-discord-btn" class="btn-ghost text-xs !py-2 !px-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled title="Calculates bitrate so the result fits Discord's 25 MB upload limit">
-              💬 Discord (≤25 MB)
+            <button id="burn-discord-btn" class="btn-ghost text-xs !py-2 !px-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled title="Ajusta la calidad para que pese menos de 25 MB">
+              📦 Liviano (≤25 MB)
             </button>
-            <button id="export-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Save your style as a small .json file you can re-import later">
-              ↓ Recipe
+            <button id="export-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Guardá tu estilo en un archivo para usarlo después">
+              ↓ Guardar estilo
             </button>
-            <button id="import-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Load a previously-saved .burnsub.json recipe">
-              ↑ Recipe
+            <button id="import-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Cargar un estilo guardado">
+              ↑ Cargar estilo
             </button>
             <input id="recipe-file-input" type="file" accept=".json,application/json" class="hidden" />
-            <a href="/embed/" target="_blank" rel="noopener" class="btn-ghost text-xs !py-2 !px-2 text-center" title="Embed BurnSub on your own site">
+            <a href="/embed/" target="_blank" rel="noopener" class="hidden btn-ghost text-xs !py-2 !px-2 text-center" title="Embed BurnSub on your own site">
               ⌐ Embed
             </a>
           </div>
@@ -379,19 +380,19 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <!-- Burn progress -->
           <div id="burn-progress" class="hidden">
             <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
-              <span id="burn-stage">Preparing…</span>
+              <span id="burn-stage">Preparando…</span>
               <span id="burn-percent">0%</span>
             </div>
             <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
               <div id="burn-bar" class="h-full brand-gradient transition-all" style="width: 0%"></div>
             </div>
             <div id="burn-eta" class="text-xs text-slate-500 mt-1"></div>
-            <div class="text-[10px] text-slate-600 mt-1">Keep this tab in the foreground while encoding — switching away slows or pauses the burn.</div>
+            <div class="text-[10px] text-slate-600 mt-1">Dejá esta pestaña abierta y al frente mientras se genera el video.</div>
 
             <!-- "Pass it on" line, revealed after a finished export. The finished video
                  never carries a BurnSub mark, so this is the only moment we ask; the link
                  is the bare site plus a source tag, nothing from the user's video. -->
-            <div id="share-line" class="support-line hidden mt-4 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-3">
+            <div id="share-line" data-off class="support-line hidden !hidden mt-4 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-3">
               <p class="text-xs leading-relaxed text-slate-300">
                 Know someone who needs subtitles? Pass BurnSub on — the link is just burnsub.com, nothing from your video.
               </p>
@@ -423,14 +424,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   <!-- ── Post-burn Showcase Modal ─────────────────────────────── -->
   <div id="showcase-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center px-4">
     <div class="bg-ink-soft border border-slate-800 rounded-2xl max-w-md w-full p-6">
-      <h3 class="text-xl font-bold text-white mb-2">🎉 Burn complete!</h3>
+      <h3 class="text-xl font-bold text-white mb-2">🎉 ¡Video listo!</h3>
       <p class="text-sm text-slate-300 mb-4">Want to share this style on the public showcase? It sends the style settings, your handle if you enter one, and the sample text you type below. No video, and nothing from your captions.</p>
       <label class="block text-xs text-slate-400 mb-1">Your handle (optional)</label>
       <input id="showcase-handle" type="text" placeholder="@yourhandle" maxlength="32" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm mb-3" />
       <label class="block text-xs text-slate-400 mb-1">Sample caption text (max 80 chars)</label>
       <input id="showcase-sample" type="text" placeholder="YOUR CAPTION HERE" maxlength="80" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm mb-4" />
       <div class="flex gap-2">
-        <button id="showcase-skip" class="btn-ghost flex-1 !py-2 text-sm">Skip</button>
+        <button id="showcase-skip" class="btn-ghost flex-1 !py-2 text-sm">Omitir</button>
         <button id="showcase-submit" class="btn-burn flex-1 !py-2 text-sm">🚀 Add to Showcase</button>
       </div>
       <p class="text-xs text-slate-500 mt-3 text-center">Your handle and style become public. Email <a href="mailto:hello@burnsub.com" class="text-orange-400">hello@burnsub.com</a> to remove anytime.</p>
@@ -558,8 +559,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     trackStep('share_clicked', { method: 'copy' });
     try {
       await navigator.clipboard.writeText(passOnUrl);
-      shareBtnEl.textContent = '✓ Copied';
-      setTimeout(() => { shareBtnEl.textContent = 'Copy link'; }, 1800);
+      shareBtnEl.textContent = '✓ Copiado';
+      setTimeout(() => { shareBtnEl.textContent = 'Copiar link'; }, 1800);
     } catch {
       // No clipboard permission: leave the link selected for Ctrl+C.
       shareUrlInput?.focus();
@@ -722,14 +723,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           { start: 1.5, end: 3.2, text: 'Captions burn right into your video' },
           { start: 3.2, end: 4.8, text: 'Pick any of 30+ styles' },
           { start: 4.8, end: 6.4, text: 'Nothing ever leaves your device' },
-          { start: 6.4, end: 7.9, text: 'Now try your own video!' }
+          { start: 6.4, end: 7.9, text: '¡Ahora probá con tu video!' }
         ];
         renderCaptionsList();
         syncBurnButtonsState();
-        captionStatus.textContent = '✓ Demo captions loaded — pick a style and hit Burn';
+        captionStatus.textContent = '✓ Ejemplo cargado — elegí un estilo y generá el video';
       }
     } catch (e: any) {
-      alert('Could not load the sample video (' + (e?.message || 'unknown') + ') — drop your own file instead.');
+      alert('No se pudo cargar el video de ejemplo (' + (e?.message || 'unknown') + ') — probá con tu propio video.');
     } finally {
       trySampleBtn.disabled = false;
       trySampleBtn.innerHTML = origHtml;
@@ -777,11 +778,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if (!video && !subtitle && other) {
       const kind = classifyFile(other);
       const hint = kind === 'audio'
-        ? 'This is an audio file. BurnSub burns subtitles into video — choose a video file.'
-        : kind === 'document' ? 'This is a document. Save the subtitles as .srt (or plain .txt) and drop that.'
-        : kind === 'archive' ? 'This is an archive. Unzip it first, then drop the video and the .srt inside.'
-        : kind === 'image' ? 'This is an image. Choose a video file.'
-        : 'This file type cannot be used here.';
+        ? 'Esto es un audio. Elegí un archivo de video.'
+        : kind === 'document' ? 'Esto es un documento. Guardá los subtítulos como .srt o .txt y soltá ese archivo.'
+        : kind === 'archive' ? 'Esto es un archivo comprimido. Descomprimilo y soltá el video y el .srt.'
+        : kind === 'image' ? 'Esto es una imagen. Elegí un archivo de video.'
+        : 'Este tipo de archivo no se puede usar acá.';
       trackStep('video_load_failed', { reason: 'wrong_kind', kind, via });
       alert(hint);
     }
@@ -790,7 +791,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   async function handleFile(file: File) {
     trackStep('file_selected', { ext: (file.name.split('.').pop() || '').toLowerCase().slice(0, 6), mb: Math.round(file.size / 1024 / 1024) });
     if (compat.blockers.length) {
-      alert('Your browser is missing required features. Try Chrome 113+, Edge, or Safari 17+.');
+      alert('A tu navegador le faltan funciones. Usá Chrome o Edge actualizado en una computadora.');
       trackStep('video_load_failed', { reason: 'compat_blocked' });
       return;
     }
@@ -822,7 +823,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     stageDrop.classList.add('hidden');
     stageEditor.classList.remove('hidden');
     captionBtn.disabled = false;
-    captionStatus.textContent = 'Ready — auto-caption or add lines';
+    captionStatus.textContent = 'Listo — transcribí o agregá líneas';
     burnBtn.disabled = true; // enabled after captions exist
     seekBar.max = String(loadedVideo.durationSec);
     timeDisplay.textContent = `0:00 / ${fmtTime(loadedVideo.durationSec)}`;
@@ -875,7 +876,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   let userMuted = false; // user-controlled (not the autoplay-required initial mute)
   function updateMuteUi() {
     muteToggle.textContent = userMuted ? '🔇' : '🔊';
-    muteToggle.title = userMuted ? 'Click to unmute preview' : 'Click to mute preview';
+    muteToggle.title = userMuted ? 'Activar sonido' : 'Silenciar';
   }
   updateMuteUi();
   muteToggle.addEventListener('click', () => {
@@ -911,7 +912,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   // ── Captions UI ─────────────────────────────────────────────────
   function renderCaptionsList() {
     if (captions.length === 0) {
-      captionsList.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">No captions yet — click "Auto-caption" or "+ Add line".</div>';
+      captionsList.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">Todavía no hay subtítulos: tocá "Transcribir" o "+ Agregar línea".</div>';
       return;
     }
     captionsList.innerHTML = captions.map((c, i) => `
@@ -1052,14 +1053,14 @@ Continue?`;
     };
     window.addEventListener('pagehide', onLeave);
     try {
-      captionStatus.textContent = 'Extracting audio from video…';
+      captionStatus.textContent = 'Separando el audio del video…';
       setBar(2);
       const audio = await extractAudioForWhisper(loadedVideo.file, p => {
         captionStatus.textContent = `Extracting audio: ${Math.round(p)}%`;
         setBar(p * 0.10);
       });
 
-      captionStatus.textContent = 'Loading Whisper model…';
+      captionStatus.textContent = 'Cargando el modelo Whisper…';
       setBar(10);
       // The model download is the single biggest suspected drop-off point, so both
       // ends of it are measured separately.
@@ -1069,10 +1070,10 @@ Continue?`;
         if (p.status === 'downloading') {
           captionStatus.textContent = /retrying|falling back/.test(p.message ?? '')
             ? p.message!
-            : `Downloading speech model (${modelDownloadMb()} MB, once): ${Math.round((p.percent ?? 0))}%`;
+            : `Descargando el modelo de voz (${modelDownloadMb()} MB, solo la primera vez): ${Math.round((p.percent ?? 0))}%`;
           setBar(10 + (p.percent ?? 0) * 0.20);
         } else if (p.status === 'ready') {
-          captionStatus.textContent = 'Model loaded — starting transcription…';
+          captionStatus.textContent = 'Modelo listo — transcribiendo…';
           setBar(30);
         } else if (p.status === 'error') {
           throw new Error(p.message ?? 'Whisper load error');
@@ -1123,7 +1124,7 @@ Continue?`;
         if (getActiveDevice() !== 'webgpu' || !/token_ids must be a non-empty array/.test(String(err?.message))) throw err;
         console.warn('[BurnSub] WebGPU returned no text, retrying on CPU:', err);
         retriedOnCpu = true;
-        captionStatus.textContent = 'The GPU returned no text — retrying on the processor…';
+        captionStatus.textContent = 'La placa de video no devolvió texto — reintentando con el procesador…';
         setBar(10);
         await reloadWhisperOnWasm(onLoad);
         lines = await transcribe(audio, ctlLanguage.value, onInfer, { task: whisperTask(), portrait: isPortrait() });
@@ -1135,7 +1136,7 @@ Continue?`;
         gpuDegenerate = true;
         retriedOnCpu = true;
         console.warn('[BurnSub] WebGPU result looks degenerate, retrying on CPU:', lines.map(l => l.text).join(' ').slice(0, 80));
-        captionStatus.textContent = 'The graphics chip returned an unusable result — retrying on the processor…';
+        captionStatus.textContent = 'La placa de video dio un resultado inservible — reintentando con el procesador…';
         setBar(10);
         await reloadWhisperOnWasm(onLoad);
         lines = await transcribe(audio, ctlLanguage.value, onInfer, { task: whisperTask(), portrait: isPortrait() });
@@ -1152,22 +1153,22 @@ Continue?`;
       // The smaller model (phone A/B arm) is less accurate, so say so where the result
       // appears. Kept short: this status line is a single truncated line on a phone.
       captionStatus.textContent = whisperTask() === 'translate'
-        ? `✓ ${lines.length} lines in English — machine translation, please proofread`
+        ? `✓ ${lines.length} líneas en inglés — traducción automática, revisala`
         : modelArm() === 'base'
-          ? `✓ ${lines.length} lines — smaller model, please proofread`
-          : `✓ ${lines.length} caption lines generated`;
+          ? `✓ ${lines.length} líneas — modelo chico, revisalas`
+          : `✓ ${lines.length} líneas de subtítulos generadas`;
       burnBtn.disabled = false;
       const _bd = document.getElementById('burn-discord-btn') as HTMLButtonElement | null;
       if (_bd) _bd.disabled = false;
       const burnHint = document.getElementById('burn-hint');
-      if (burnHint) burnHint.textContent = 'Ready to burn — click above.';
+      if (burnHint) burnHint.textContent = 'Listo para generar el video — tocá el botón de arriba.';
       // Hide progress bar after 1.5s so user sees completion
       setTimeout(() => captionProgress.classList.add('hidden'), 1500);
     } catch (e: any) {
       console.error('[BurnSub] Auto-caption error:', e);
       trackStep('transcribe_failed', { error: scrubFileName(e?.message, loadedVideo?.file.name), device: getActiveDevice() || 'unknown', mode: wordTimestampsEnabled(ctlLanguage.value, whisperTask()) ? 'word' : 'sentence', sec: Math.round(dur), ...wordMeta(), ...modelMeta() });
-      alert('Auto-caption failed: ' + (e?.message || 'unknown error — check console'));
-      captionStatus.textContent = '❌ Failed — see console for details';
+      alert('No se pudo transcribir: ' + (e?.message || 'unknown error — check console'));
+      captionStatus.textContent = '❌ Falló — mirá la consola para más detalles';
       captionProgress.classList.add('hidden');
       if (captions.length === 0) renderCaptionsList();
     } finally {
@@ -1181,11 +1182,11 @@ Continue?`;
   addLineBtn.addEventListener('click', () => {
     const last = captions[captions.length - 1];
     const start = last ? last.end : 0;
-    captions.push({ start, end: start + 2, text: 'New caption' });
+    captions.push({ start, end: start + 2, text: 'Nuevo subtítulo' });
     renderCaptionsList();
     burnBtn.disabled = captions.length === 0;
     const burnHint = document.getElementById('burn-hint');
-    if (burnHint && !burnBtn.disabled) burnHint.textContent = 'Ready to burn — click above.';
+    if (burnHint && !burnBtn.disabled) burnHint.textContent = 'Listo para generar el video — tocá el botón de arriba.';
   });
 
   // ── Import existing subtitles (skips Whisper entirely) ──────────
@@ -1203,7 +1204,7 @@ Continue?`;
   async function importMainSubtitles(file: File, via: string) {
     try {
       const result = await importSubtitleFile(file, { durationSec: loadedVideo?.durationSec ?? 0, langHint: ctlLanguage.value });
-      if (captions.length > 0 && !confirm(`Replace the ${captions.length} caption line(s) currently loaded with ${result.captions.length} from ${file.name}?`)) {
+      if (captions.length > 0 && !confirm(`¿Reemplazar las ${captions.length} líneas actuales por las ${result.captions.length} de ${file.name}?`)) {
         return;
       }
       captions = result.captions;
@@ -1212,18 +1213,18 @@ Continue?`;
       renderCaptionsList();
       syncBurnButtonsState();
       const burnHint = document.getElementById('burn-hint');
-      if (burnHint) burnHint.textContent = 'Ready to burn — click above.';
+      if (burnHint) burnHint.textContent = 'Listo para generar el video — tocá el botón de arriba.';
       const last = captions[captions.length - 1];
       if (loadedVideo && last && last.end > loadedVideo.durationSec + 1) {
         result.warnings.push(`Subtitles run to ${fmtTime(last.end)} but the video is ${fmtTime(loadedVideo.durationSec)} long — later lines won't appear.`);
       }
       captionStatus.textContent = result.format === 'text'
-        ? `✓ ${captions.length} lines spread over the video — check the timings`
-        : `✓ ${captions.length} line${captions.length === 1 ? '' : 's'} from ${result.format.toUpperCase()}`;
+        ? `✓ ${captions.length} líneas repartidas en el video — revisá los tiempos`
+        : `✓ ${captions.length} líneas desde ${result.format.toUpperCase()}`;
       trackStep('subtitles_imported', { format: result.format, lines: captions.length, enc: result.encoding, via, ext: (file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'none').toLowerCase() });
       if (result.warnings.length) {
         console.warn('[BurnSub] Subtitle import warnings:', result.warnings);
-        alert(`Imported ${captions.length} caption line${captions.length === 1 ? '' : 's'}.\n\nNote:\n• ${result.warnings.join('\n• ')}`);
+        alert(`Se importaron ${captions.length} líneas.\n\nNota:\n• ${result.warnings.join('\n• ')}`);
       }
       drawPreview(hiddenVideo.currentTime);
     } catch (e: any) {
@@ -1232,7 +1233,7 @@ Continue?`;
       // the funnel (the privacy page says no file names are stored), so only the
       // extension is kept — which is the part that says what to support next.
       trackStep('subtitles_import_failed', { error: scrubFileName(e?.message, file.name), via });
-      alert('Could not import subtitles: ' + (e?.message || 'unknown error'));
+      alert('No se pudieron importar los subtítulos: ' + (e?.message || 'unknown error'));
     }
   }
 
@@ -1326,7 +1327,7 @@ Continue?`;
   function renderBridgeParts() {
     bridgeParts.textContent = '';
     if (captions.length === 0) {
-      bridgeStatus.textContent = 'No captions yet — auto-caption or import first.';
+      bridgeStatus.textContent = 'Todavía no hay subtítulos: transcribí o importá primero.';
       return;
     }
     const n = partCount(captions.length);
@@ -1334,7 +1335,7 @@ Continue?`;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn-ghost text-sm !py-1.5 !px-3';
-      const label = n === 1 ? 'Copy text for the chat' : `Copy part ${i + 1} of ${n}`;
+      const label = n === 1 ? 'Copiar texto para el chat' : `Copiar parte ${i + 1} de ${n}`;
       b.textContent = label;
       b.addEventListener('click', async () => {
         const text = buildPart(captions, bridgeLang.value, i);
@@ -1342,19 +1343,19 @@ Continue?`;
         trackStep('bridge_copied', { lines: captions.length, parts: n });
         try {
           await navigator.clipboard.writeText(text);
-          b.textContent = '✓ Copied — paste it into the chat';
+          b.textContent = '✓ Copiado — pegalo en el chat';
           setTimeout(() => { b.textContent = label; }, 2200);
         } catch {
           // No clipboard permission: put the text where it can be copied by hand.
           bridgeAnswer.value = text;
           bridgeAnswer.focus();
           bridgeAnswer.select();
-          bridgeStatus.textContent = 'Copy failed — the text is selected in the box; press Ctrl+C, then replace it with the answer.';
+          bridgeStatus.textContent = 'No se pudo copiar: el texto está seleccionado, apretá Ctrl+C y después reemplazalo por la respuesta.';
         }
       });
       bridgeParts.appendChild(b);
     }
-    if (n > 1) bridgeStatus.textContent = `${captions.length} lines, in ${n} parts so the chat does not stop half-way. Paste each answer and apply it.`;
+    if (n > 1) bridgeStatus.textContent = `${captions.length} líneas, en ${n} partes para que el chat no se corte. Pegá cada respuesta y aplicala.`;
   }
   bridgeBtn.addEventListener('click', () => {
     const open = bridgePanel.classList.toggle('hidden') === false;
@@ -1368,12 +1369,12 @@ Continue?`;
   bridgeApply.addEventListener('click', () => {
     const answer = parseAnswer(bridgeAnswer.value);
     if (answer.size === 0) {
-      bridgeStatus.textContent = 'No numbered lines found. Paste the answer as it came, with "1. …", "2. …".';
+      bridgeStatus.textContent = 'No encontré líneas numeradas. Pegá la respuesta tal cual, con "1. …", "2. …".';
       return;
     }
     const r = applyTranslation(captions, answer);
     if (r.replaced === 0) {
-      bridgeStatus.textContent = 'None of the numbers match these captions.';
+      bridgeStatus.textContent = 'Ningún número coincide con estos subtítulos.';
       return;
     }
     bridgeBackup = captions;
@@ -1384,7 +1385,7 @@ Continue?`;
     const notes: string[] = [];
     if (r.missing.length) notes.push(`missing in the answer: ${r.missing.slice(0, 8).join(', ')}${r.missing.length > 8 ? '…' : ''} (kept as they were)`);
     if (r.unknown.length) notes.push(`${r.unknown.length} extra number${r.unknown.length === 1 ? '' : 's'} ignored`);
-    bridgeStatus.textContent = `✓ ${r.replaced} of ${captions.length} lines replaced, timings unchanged${notes.length ? ' — ' + notes.join('; ') : ''}.`;
+    bridgeStatus.textContent = `✓ ${r.replaced} de ${captions.length} líneas reemplazadas, tiempos sin cambios${notes.length ? ' — ' + notes.join('; ') : ''}.`;
     trackStep('bridge_applied', { replaced: r.replaced, total: captions.length, missing: r.missing.length, unknown: r.unknown.length });
   });
   bridgeUndo.addEventListener('click', () => {
@@ -1393,7 +1394,7 @@ Continue?`;
     bridgeBackup = null;
     renderCaptionsList();
     bridgeUndo.classList.add('hidden');
-    bridgeStatus.textContent = 'Translation undone.';
+    bridgeStatus.textContent = 'Traducción deshecha.';
   });
 
   // ── Second language ─────────────────────────────────────────────
@@ -1407,14 +1408,14 @@ Continue?`;
       ? { lines, color: secondColor.value || SECOND_DEFAULTS.color, scale: (parseInt(secondScale.value, 10) || 75) / 100 }
       : null;
     secondBar.classList.toggle('hidden', !second);
-    if (second) secondInfo.textContent = `2nd language: ${second.lines.length} lines — burned smaller, next to the main captions.`;
+    if (second) secondInfo.textContent = `2º idioma: ${second.lines.length} líneas — se quema arriba de los subtítulos principales.`;
     if (second && source) trackStep('second_added', { src: source, lines: second.lines.length });
     if (loadedVideo) drawPreview(hiddenVideo.currentTime);
   }
   secondColor.addEventListener('input', () => { if (second) { second.color = secondColor.value; drawPreview(hiddenVideo.currentTime); } });
   secondScale.addEventListener('input', () => { if (second) { second.scale = (parseInt(secondScale.value, 10) || 75) / 100; drawPreview(hiddenVideo.currentTime); } });
   document.getElementById('second-srt-btn')!.addEventListener('click', () => {
-    if (!loadedVideo) { alert('Load a video first.'); return; }
+    if (!loadedVideo) { alert('Primero cargá un video.'); return; }
     secondFileInput.click();
   });
   secondFileInput.addEventListener('change', async () => {
@@ -1426,7 +1427,7 @@ Continue?`;
       setSecond(result.captions, 'srt');
     } catch (e: any) {
       trackStep('subtitles_import_failed', { error: scrubFileName(e?.message, file.name), second: 1 });
-      alert('Could not load the second language: ' + (e?.message || 'unknown error'));
+      alert('No se pudo cargar el 2º idioma: ' + (e?.message || 'unknown error'));
     }
   });
   document.getElementById('second-swap')!.addEventListener('click', () => {
@@ -1448,7 +1449,7 @@ Continue?`;
     const answer = parseAnswer(bridgeAnswer.value);
     const lines = secondFromTexts(captions, answer);
     if (lines.length === 0) {
-      bridgeStatus.textContent = 'No numbered lines found that match these captions.';
+      bridgeStatus.textContent = 'No encontré líneas numeradas que coincidan con estos subtítulos.';
       return;
     }
     // Lines from earlier parts stay when a later part is added.
@@ -1457,7 +1458,7 @@ Continue?`;
     for (const l of lines) merged.set(Math.round(l.start * 1000), l);
     setSecond([...merged.values()].sort((a, b) => a.start - b.start), 'bridge');
     bridgeAnswer.value = '';
-    bridgeStatus.textContent = `✓ ${lines.length} translated lines added as the 2nd language. The captions above stay as they are.`;
+    bridgeStatus.textContent = `✓ ${lines.length} líneas traducidas agregadas como 2º idioma. Los subtítulos de arriba no cambian.`;
   });
 
   // ── 5F: traducción gratis ES↔EN en el dispositivo + calidad ───────────
@@ -1467,9 +1468,9 @@ Continue?`;
   const localTrBtn = document.getElementById('local-tr-btn') as HTMLButtonElement;
   const localTrStatus = document.getElementById('local-tr-status')!;
   localTrBtn.addEventListener('click', async () => {
-    if (captions.length === 0) { alert('Primero generá los subtítulos (Auto-caption) o importá un .srt.'); return; }
+    if (captions.length === 0) { alert('Primero generá los subtítulos (Transcribir) o importá un .srt.'); return; }
     const lang = ctlLanguage.value;
-    if (lang !== 'es' && lang !== 'en') { alert('Elegí "Spanish" o "English" como idioma del video.'); return; }
+    if (lang !== 'es' && lang !== 'en') { alert('Elegí "Español" o "Inglés" como idioma del video.'); return; }
     const src = lang as 'es' | 'en';
     const tgt = src === 'es' ? 'en' : 'es';
     localTrBtn.disabled = true;
@@ -1500,7 +1501,7 @@ Continue?`;
 
   exportSrtBtn.addEventListener('click', () => {
     if (captions.length === 0) {
-      alert('No captions yet — click "🎤 Auto-caption" first, or "+ Add line" to create one manually.');
+      alert('Todavía no hay subtítulos: tocá "Transcribir" o "+ Agregar línea".');
       return;
     }
     const srt = captionsToSrt(captions);
@@ -1510,7 +1511,7 @@ Continue?`;
   });
   exportVttBtn.addEventListener('click', () => {
     if (captions.length === 0) {
-      alert('No captions yet — click "🎤 Auto-caption" first, or "+ Add line" to create one manually.');
+      alert('Todavía no hay subtítulos: tocá "Transcribir" o "+ Agregar línea".');
       return;
     }
     const vtt = captionsToVtt(captions);
@@ -1620,7 +1621,7 @@ Continue?`;
     try {
       await navigator.clipboard.writeText(displayUrl);
       const orig = shareBtn.textContent;
-      shareBtn.textContent = '✓ Copied!';
+      shareBtn.textContent = '✓ ¡Copiado!';
       setTimeout(() => { shareBtn.textContent = orig; }, 1800);
     } catch {
       prompt('Copy this share link:', displayUrl);
@@ -1705,7 +1706,7 @@ Continue?`;
           sec: facts.sec
         });
         note = stage === 'audio' && probe?.acodec
-          ? `its ${audioLabel(probe.acodec)} audio can't be copied directly`
+          ? `su audio ${audioLabel(probe.acodec)} no se puede copiar directo`
           : stage === 'verify'
             ? 'the fast result failed a check'
             : "fast mode isn't possible for this file";
@@ -1755,11 +1756,11 @@ Continue?`;
         burnPercent.textContent = `${Math.round(p.percent)}%`;
         burnBar.style.width = `${p.percent}%`;
         if (p.stage === 'paused') {
-          burnEta.textContent = 'Tab in background — burn paused. Switch back to resume.';
+          burnEta.textContent = 'La pestaña quedó en segundo plano y se pausó. Volvé para seguir.';
         } else if (p.remainingSec && p.remainingSec > 1) {
-          burnEta.textContent = `~${Math.round(p.remainingSec)}s remaining (encoding to ${p.fast ? 'MP4' : targetExt}${p.fast ? ' — fast mode' : ` — real time${p.note ? ': ' + p.note : ''}`})`;
+          burnEta.textContent = `~${Math.round(p.remainingSec)}s restantes (generando ${p.fast ? 'MP4' : targetExt}${p.fast ? ' — modo rápido' : ` — real time${p.note ? ': ' + p.note : ''}`})`;
         } else if (p.note && !p.fast) {
-          burnEta.textContent = `Real time: ${p.note}. This takes about as long as the video, so keep this tab open.`;
+          burnEta.textContent = `Modo tiempo real: ${p.note}. Tarda lo mismo que dura el video; dejá la pestaña abierta.`;
         }
       });
       const baseName = (loadedVideo.file.name || 'video').replace(/\.[^.]+$/, '');
@@ -1768,7 +1769,7 @@ Continue?`;
       trackBurn(style, loadedVideo.durationSec, { encodePath: fast ? 'fast' : 'realtime', preset: style.preset });
       trackStep('burn_done', { fast, ext: result.extension, mb: Math.round(result.blob.size / 1024 / 1024), took: Math.round((performance.now() - burnT0) / 1000), ...(second ? { l2: 1 } : {}), ...(captionModel ? { ...modelMeta(), ...wordMeta() } : {}) });
       exportedThisFile = true;
-      burnStage.textContent = `✓ Done — ${result.extension.toUpperCase()}`;
+      burnStage.textContent = `✓ Listo — ${result.extension.toUpperCase()}`;
       burnEta.textContent = `Saved as ${filename} (${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`;
       console.log(`[BurnSub] Burn complete: ${filename} (${result.mimeType}, ${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`);
       // The showcase dialog used to open here. It is held back: 84 submissions were
@@ -1779,8 +1780,8 @@ Continue?`;
     } catch (e: any) {
       console.error('[BurnSub] Burn error:', e);
       trackStep('burn_failed', { error: scrubFileName(e?.message, loadedVideo?.file.name), took: Math.round((performance.now() - burnT0) / 1000) });
-      alert('Burn failed: ' + (e?.message || 'unknown — check console'));
-      burnStage.textContent = '❌ Failed';
+      alert('No se pudo generar el video: ' + (e?.message || 'unknown — check console'));
+      burnStage.textContent = '❌ Falló';
       burnEta.textContent = e?.message || '';
     } finally {
       releaseAwake();
@@ -1818,11 +1819,11 @@ Continue?`;
         burnPercent.textContent = `${Math.round(p.percent)}%`;
         burnBar.style.width = `${p.percent}%`;
         if (p.stage === 'paused') {
-          burnEta.textContent = 'Tab in background — burn paused. Switch back to resume.';
+          burnEta.textContent = 'La pestaña quedó en segundo plano y se pausó. Volvé para seguir.';
         } else if (p.remainingSec && p.remainingSec > 1) {
           burnEta.textContent = `~${Math.round(p.remainingSec)}s remaining (encoding for Discord${p.fast ? '' : ` — real time${p.note ? ': ' + p.note : ''}`})`;
         } else if (p.note && !p.fast) {
-          burnEta.textContent = `Real time: ${p.note}. This takes about as long as the video, so keep this tab open.`;
+          burnEta.textContent = `Modo tiempo real: ${p.note}. Tarda lo mismo que dura el video; dejá la pestaña abierta.`;
         }
       });
       const baseName = (loadedVideo.file.name || 'video').replace(/\.[^.]+$/, '');
@@ -1838,8 +1839,8 @@ Continue?`;
       revealSupport();
     } catch (e: any) {
       console.error('[BurnSub Discord] error:', e);
-      alert('Discord burn failed: ' + (e?.message || 'unknown'));
-      burnStage.textContent = '❌ Failed';
+      alert('No se pudo generar la versión liviana: ' + (e?.message || 'unknown'));
+      burnStage.textContent = '❌ Falló';
     } finally {
       releaseAwake();
       burnBtn.disabled = false;
@@ -1877,7 +1878,7 @@ Continue?`;
       presetSelect.value = 'custom';
       alert('✓ Recipe loaded.');
     } catch (e: any) {
-      alert('Could not load recipe: ' + (e?.message || 'invalid JSON'));
+      alert('No se pudo cargar el estilo: ' + (e?.message || 'invalid JSON'));
     } finally {
       recipeFileInput.value = '';
     }
@@ -1955,8 +1956,8 @@ Continue?`;
     stageDrop.classList.remove('hidden');
     const pw = document.getElementById('preview-wrap');
     if (pw) pw.style.aspectRatio = '16 / 9';
-    captionsList.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">No captions yet — click "Auto-caption" or "+ Add line".</div>';
-    captionStatus.textContent = 'Auto-caption or add lines by hand';
+    captionsList.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">Todavía no hay subtítulos: tocá "Transcribir" o "+ Agregar línea".</div>';
+    captionStatus.textContent = 'Transcribí automáticamente o agregá líneas a mano';
     exportedThisFile = false;
     hideSupport();
     hideShare();

@@ -1,21 +1,12 @@
 ---
-const path = Astro.url.pathname;
-const isActive = (p: string) => path === p || path.startsWith(p + '/');
 ---
 <header class="border-b border-slate-800/60 bg-ink/80 backdrop-blur sticky top-0 z-40">
   <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
     <a href="/" class="flex items-center gap-2 text-white font-bold text-lg">
-      <span class="text-2xl">🔥</span>
-      <span class="brand-gradient-text">BurnSub</span>
+      <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400 text-black font-black text-sm">LJ</span>
+      <span class="brand-gradient-text">LeoJuarez</span>
+      <span class="hidden sm:inline text-slate-400 font-medium text-sm">· Traductor de subtítulos</span>
     </a>
-    <!-- Nav links are hidden on narrow screens: the full row overflowed a 390px viewport
-         by 65px and pushed the CTA off-screen. Every link here also lives in the footer. -->
-    <nav class="flex items-center gap-1 sm:gap-3 text-sm">
-      <a href="/styles/" class={`hidden sm:inline-block px-3 py-1.5 rounded hover:text-brand transition ${isActive('/styles') ? 'text-brand' : 'text-slate-300'}`}>Styles</a>
-      <a href="/showcase/" class={`hidden md:inline-block px-3 py-1.5 rounded hover:text-brand transition ${isActive('/showcase') ? 'text-brand' : 'text-slate-300'}`}>Showcase</a>
-      <a href="/blog/" class={`hidden md:inline-block px-3 py-1.5 rounded hover:text-brand transition ${isActive('/blog') ? 'text-brand' : 'text-slate-300'}`}>Blog</a>
-      <a href="/faq/" class={`hidden sm:inline-block px-3 py-1.5 rounded hover:text-brand transition ${isActive('/faq') ? 'text-brand' : 'text-slate-300'}`}>FAQ</a>
-      <a href="/#tool" class="btn-burn !py-2 !px-3 sm:!px-4 text-sm whitespace-nowrap">Burn Subs</a>
-    </nav>
+    <a href="/#tool" class="btn-burn !py-2 !px-4 text-sm whitespace-nowrap">Subtitular un video</a>
   </div>
 </header>

@@ -1,6 +1,4 @@
 ---
-import ComparisonTable from '../components/Wedge/ComparisonTable.astro';
-import { threeWayRows } from '../lib/competitors';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ToolApp from '../components/Editor/ToolApp.astro';
@@ -55,14 +53,12 @@ const howToSchema = {
       <div class="flex items-center justify-center gap-3 flex-wrap">
         <a href="#tool" class="btn-burn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-          Start Burning
+          Empezar
         </a>
-        <a href="/styles/" class="btn-ghost">
-          Browse 30+ Styles
-        </a>
+
       </div>
       <p class="mt-5 text-xs text-slate-500">
-        No watermark, no upload, no account. <span class="text-orange-300">Free, with no paid plan.</span>
+        Sin marca de agua, sin subir el video, sin cuenta. <span class="text-orange-300">Gratis.</span>
       </p>
       <p id="burn-counter" class="mt-2 text-xs text-slate-400 hidden"></p>
     </div>
@@ -71,78 +67,16 @@ const howToSchema = {
   <!-- ── EDITOR ───────────────────────────────────────────────── -->
   <ToolApp />
 
-  <!-- ── WHY BURNSUB ───────────────────────────────────────────── -->
-  <section class="px-4 py-12 bg-ink-soft/40">
-    <div class="max-w-5xl mx-auto">
-      <h2 class="text-2xl md:text-3xl font-bold text-white text-center mb-10">
-        BurnSub next to three big online editors
-      </h2>
-      <ComparisonTable rows={threeWayRows(['watermark', 'upload', 'account', 'freeRes', 'freeLimits', 'price'])} />
-    </div>
-  </section>
-
-  <!-- ── HOW IT WORKS ──────────────────────────────────────────── -->
   <section class="px-4 py-12">
     <div class="max-w-4xl mx-auto">
-      <h2 class="text-2xl md:text-3xl font-bold text-white text-center mb-10">How it works</h2>
-      <div class="grid md:grid-cols-4 gap-6">
-        {[
-          { n: '1', t: 'Drop video', d: 'MP4, MOV, WebM. Up to 4K. Stays in browser.' },
-          { n: '2', t: 'Auto-caption', d: 'Whisper runs locally on your GPU via WebGPU.' },
-          { n: '3', t: 'Pick a style', d: '30+ presets — TikTok, Reels, Shorts, MrBeast, Hormozi.' },
-          { n: '4', t: 'Burn + download', d: 'WebCodecs hardware encoding — 3–10× realtime on MP4/MOV. Saves directly.' }
-        ].map((s) => (
-          <div class="rounded-xl border border-slate-800/60 bg-ink-soft/40 p-5">
-            <div class="text-3xl font-bold brand-gradient-text mb-2">{s.n}</div>
-            <h3 class="text-white font-semibold mb-1">{s.t}</h3>
-            <p class="text-slate-400 text-sm">{s.d}</p>
-          </div>
-        ))}
-      </div>
+      <h2 class="text-2xl md:text-3xl font-bold text-white text-center mb-8">Cómo funciona</h2>
+      <ol class="grid gap-4 md:grid-cols-4 text-slate-300 text-sm">
+        <li class="rounded-xl border border-slate-800 p-4"><strong class="block text-white mb-1">1. Elegí el video</strong>Horizontal o vertical, de cualquier duración. No se sube a ningún lado.</li>
+        <li class="rounded-xl border border-slate-800 p-4"><strong class="block text-white mb-1">2. Transcribir</strong>Whisper escucha el audio en tu PC y arma los subtítulos con sus tiempos.</li>
+        <li class="rounded-xl border border-slate-800 p-4"><strong class="block text-white mb-1">3. Traducir</strong>"Traducir gratis ES↔EN" suma el otro idioma con el glosario cristiano.</li>
+        <li class="rounded-xl border border-slate-800 p-4"><strong class="block text-white mb-1">4. Estilo y descarga</strong>Elegí el diseño, revisá y descargá el video con los subtítulos.</li>
+      </ol>
+      <p class="mt-6 text-center text-xs text-slate-500">Funciona mejor en Chrome o Edge de computadora con placa de video.</p>
     </div>
   </section>
-
-  <!-- ── CTA ───────────────────────────────────────────────────── -->
-  <section class="px-4 py-16 text-center">
-    <h2 class="text-2xl md:text-3xl font-bold text-white mb-4">
-      Stop fighting paywalls.
-    </h2>
-    <p class="text-slate-300 mb-6 max-w-xl mx-auto">
-      Burn captions in seconds without uploading a single byte. No signup. Forever free.
-    </p>
-    <a href="#tool" class="btn-burn">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-      Start Burning
-    </a>
-  </section>
-
-  <!-- Inject style presets for instant client-side switching -->
-  <script id="burnsub-presets-data" type="application/json" set:html={JSON.stringify(presetsForClient)}></script>
-  <script is:inline>
-    (function () {
-      try {
-        var el = document.getElementById('burnsub-presets-data');
-        window.__BURNSUB_STYLES__ = el ? JSON.parse(el.textContent || '[]') : [];
-      } catch (e) {
-        window.__BURNSUB_STYLES__ = [];
-      }
-    })();
-    // Social proof counter — only shown once the numbers are actually impressive,
-    // small counts stay hidden (they'd signal the opposite).
-    (function () {
-      try {
-        fetch('/api/stats').then(function (r) { return r.json(); }).then(function (d) {
-          var el = document.getElementById('burn-counter');
-          if (!el || !d) return;
-          if (d.last7days >= 25) {
-            el.textContent = '🔥 ' + d.last7days.toLocaleString() + ' videos burned in the last 7 days';
-            el.classList.remove('hidden');
-          } else if (d.total >= 100) {
-            el.textContent = '🔥 ' + d.total.toLocaleString() + ' videos burned so far';
-            el.classList.remove('hidden');
-          }
-        }).catch(function () {});
-      } catch (e) { /* ignore */ }
-    })();
-  </script>
 </BaseLayout>

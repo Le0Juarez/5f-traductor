@@ -1,0 +1,43 @@
+{
+  "slug": "5f-karaoke-amarillo",
+  "name": "Karaoke amarillo",
+  "description": "Resalta palabra por palabra en amarillo, como en CapCut.",
+  "tags": [
+    "5f",
+    "capcut"
+  ],
+  "platforms": [
+    "reels",
+    "tiktok",
+    "shorts",
+    "youtube"
+  ],
+  "creator": "LeoJuarez",
+  "sample": "Dios tiene un propósito",
+  "style": {
+    "font": "Inter",
+    "weight": 800,
+    "italic": false,
+    "size": 0.065,
+    "tracking": 0.0,
+    "leading": 1.2,
+    "color": "#FFFFFF",
+    "stroke": "#000000",
+    "strokeWidth": 0.1,
+    "bg": "",
+    "bgOpacity": 0,
+    "bgRadius": 0.3,
+    "bgPadX": 0.5,
+    "bgPadY": 0.25,
+    "position": "bottom",
+    "offsetY": 0.08,
+    "align": "center",
+    "animation": "karaoke",
+    "shadow": "soft",
+    "uppercase": true,
+    "maxLineChars": 24,
+    "preset": "5f-karaoke-amarillo",
+    "name": "Karaoke amarillo",
+    "highlightColor": "#FFE600"
+  }
+}

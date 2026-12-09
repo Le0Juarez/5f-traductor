@@ -30,7 +30,7 @@ const {
 } = Astro.props;
 
 const SITE = 'https://burnsub.com';
-const fullTitle = title.includes('BurnSub') ? title : `${title} — BurnSub`;
+const fullTitle = title.includes('LeoJuarez') ? title : `${title} — LeoJuarez`;
 const canonicalUrl = new URL(Astro.url.pathname, SITE).toString();
 const ogImageUrl = ogImage || `${SITE}/og-default.png`;
 // Stamped at build time. Was pinned to 2026-05-19, so every page kept claiming it had
@@ -220,7 +220,7 @@ const baseSchema = {
 };
 ---
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -249,7 +249,7 @@ const baseSchema = {
 
     <!-- Author + Publisher -->
     <meta name="author" content="Atilla Kürük" />
-    <meta name="publisher" content="BurnSub" />
+    <meta name="publisher" content="LeoJuarez" />
     <meta name="last-modified" content={dateModified} />
 
     <!-- Open Graph -->
@@ -257,12 +257,12 @@ const baseSchema = {
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:site_name" content="BurnSub" />
+    <meta property="og:site_name" content="LeoJuarez" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:image" content={ogImageUrl} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="BurnSub — Burn subtitles into video. Locally." />
+    <meta property="og:image:alt" content="LeoJuarez — Subtítulos en español e inglés" />
     <meta property="og:image:type" content="image/png" />
 
     <!-- Twitter -->
@@ -270,7 +270,7 @@ const baseSchema = {
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
-    <meta name="twitter:image:alt" content="BurnSub subtitle burner" />
+    <meta name="twitter:image:alt" content="LeoJuarez traductor de subtítulos" />
     <meta name="twitter:creator" content="@atillakuruk" />
 
     <!-- Favicons + Icons -->
