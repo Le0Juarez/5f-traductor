@@ -20,7 +20,7 @@ export interface SecondTrack {
   scale: number;
 }
 
-export const SECOND_DEFAULTS = { color: '#FFE066', scale: 0.75 } as const;
+export const SECOND_DEFAULTS = { color: '#FFFF00', scale: 0.95 } as const;
 
 /** How many visual lines `text` wraps into — the same rule the renderer uses. */
 export function wrappedLineCount(text: string, maxChars: number): number {

@@ -1,0 +1,43 @@
+{
+  "slug": "5f-bilingue-clasico",
+  "name": "5F Bilingüe Clásico",
+  "description": "Español amarillo e inglés blanco con borde negro, abajo y sin fondo: el estilo de las prédicas de 5F.",
+  "tags": [
+    "5f",
+    "iglesia",
+    "bilingue"
+  ],
+  "platforms": [
+    "youtube",
+    "reels",
+    "tiktok",
+    "shorts"
+  ],
+  "creator": "5F Church",
+  "sample": "En el nombre de Jesús",
+  "style": {
+    "font": "Inter",
+    "weight": 800,
+    "italic": false,
+    "size": 0.05,
+    "tracking": 0.0,
+    "leading": 1.2,
+    "color": "#FFFFFF",
+    "stroke": "#000000",
+    "strokeWidth": 0.1,
+    "bg": "",
+    "bgOpacity": 0,
+    "bgRadius": 0.25,
+    "bgPadX": 0.5,
+    "bgPadY": 0.25,
+    "position": "bottom",
+    "offsetY": 0.06,
+    "align": "center",
+    "animation": "none",
+    "shadow": "soft",
+    "uppercase": false,
+    "maxLineChars": 42,
+    "preset": "5f-bilingue-clasico",
+    "name": "5F Bilingüe Clásico"
+  }
+}

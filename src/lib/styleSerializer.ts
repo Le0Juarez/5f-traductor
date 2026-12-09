@@ -56,29 +56,29 @@ export interface SubtitleStyle {
 }
 
 export const DEFAULT_STYLE: SubtitleStyle = {
-  preset: 'tiktok-neon-bottom',
-  name: 'TikTok Neon Bottom',
   font: 'Inter',
   weight: 800,
   italic: false,
-  size: 0.058,
+  size: 0.05,
   tracking: 0.0,
   leading: 1.2,
-  color: '#00FFFF',
+  color: '#FFFFFF',
   stroke: '#000000',
-  strokeWidth: 0.08,
+  strokeWidth: 0.1,
   bg: '',
   bgOpacity: 0,
-  bgRadius: 0.3,
-  bgPadX: 0.6,
-  bgPadY: 0.3,
+  bgRadius: 0.25,
+  bgPadX: 0.5,
+  bgPadY: 0.25,
   position: 'bottom',
-  offsetY: 0.12,
+  offsetY: 0.06,
   align: 'center',
-  animation: 'pop',
+  animation: 'none',
   shadow: 'soft',
-  uppercase: true,
-  maxLineChars: 28
+  uppercase: false,
+  maxLineChars: 42,
+  preset: '5f-bilingue-clasico',
+  name: '5F Bilingüe Clásico'
 };
 
 /** Encode a style to a URL-safe short string. */

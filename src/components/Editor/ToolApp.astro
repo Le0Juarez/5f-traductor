@@ -3,7 +3,8 @@ import { getCollection } from 'astro:content';
 import { SUPPORT_URL } from '../../config';
 
 const styles = await getCollection('styles');
-const stylesData = styles.map(s => s.data);
+// 5F: nuestros estilos primero.
+const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWith('5f-')) - Number(a.slug.startsWith('5f-')));
 ---
 <section id="tool" class="px-4 pb-12">
   <div class="max-w-6xl mx-auto">
@@ -96,6 +97,7 @@ const stylesData = styles.map(s => s.data);
               <button id="export-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Download captions as .srt (works in any video player and editor)">↓ SRT</button>
               <button id="export-vtt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Download captions as .vtt (web-standard format for HTML5 video)">↓ VTT</button>
               <button id="bridge-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="bridge-panel" title="Translate the caption text with ChatGPT or any chatbot — the timings stay as they are">⇄ Translate via ChatGPT</button>
+              <button id="local-tr-btn" class="btn-ghost text-sm !py-1.5 !px-3 !border-amber-400/60" title="Traduce español ↔ inglés en esta computadora con el traductor de Chrome, gratis, y aplica el glosario cristiano">⇄ Traducir gratis ES↔EN</button>
               <button id="timing-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="timing-panel" title="Subtitles too early, too late, or drifting? Fix the timing here">⏱ Fix timing</button>
               <button id="second-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Burn a second language too: load its .srt or .vtt — it appears smaller, next to the main captions">↑ 2nd language</button>
               <input id="second-file-input" type="file" accept=".srt,.vtt,.ass,.ssa,.sbv,.txt,text/plain,text/vtt,application/x-subrip" class="hidden" />
@@ -141,11 +143,12 @@ const stylesData = styles.map(s => s.data);
                 <button id="timing-undo" type="button" class="btn-ghost text-sm !py-1.5 !px-3 hidden">↺ Undo all timing changes</button>
               </div>
             </div>
+            <p id="local-tr-status" class="mt-2 text-xs text-amber-300" role="status" aria-live="polite"></p>
             <!-- Second language: burned smaller, next to the main captions. -->
             <div id="second-bar" class="hidden mt-3 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-wrap items-center gap-2 text-xs text-slate-300">
               <span id="second-info" class="w-full text-slate-200"></span>
-              <label class="flex items-center gap-1.5">Colour <input id="second-color" type="color" value="#FFE066" class="h-7 w-9 bg-transparent border border-slate-700 rounded" /></label>
-              <label class="flex items-center gap-1.5">Size <input id="second-scale" type="range" min="50" max="100" step="5" value="75" class="w-24 accent-orange-500" /></label>
+              <label class="flex items-center gap-1.5">Colour <input id="second-color" type="color" value="#FFFF00" class="h-7 w-9 bg-transparent border border-slate-700 rounded" /></label>
+              <label class="flex items-center gap-1.5">Size <input id="second-scale" type="range" min="50" max="100" step="5" value="95" class="w-24 accent-orange-500" /></label>
               <button id="second-swap" type="button" class="btn-ghost text-sm !py-1.5 !px-3" title="Make the second language the main captions (and edit it in the list)">⇅ Swap</button>
               <button id="second-export" type="button" class="btn-ghost text-sm !py-1.5 !px-3">↓ SRT</button>
               <button id="second-remove" type="button" class="btn-ghost text-sm !py-1.5 !px-3">✕ Remove</button>
@@ -300,7 +303,7 @@ const stylesData = styles.map(s => s.data);
 
           <div class="grid grid-cols-2 gap-2">
             <label class="flex items-center gap-2 text-sm text-slate-300">
-              <input id="ctl-uppercase" type="checkbox" class="accent-orange-500" checked />
+              <input id="ctl-uppercase" type="checkbox" class="accent-orange-500" />
               Uppercase
             </label>
             <label class="flex items-center gap-2 text-sm text-slate-300">
@@ -309,12 +312,21 @@ const stylesData = styles.map(s => s.data);
             </label>
           </div>
 
+          <!-- 5F: calidad de transcripción -->
+          <div>
+            <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Calidad de transcripción</label>
+            <select id="ctl-quality" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="standard">Estándar — Whisper small (~290 MB, más rápido)</option>
+              <option value="high">Alta — Whisper Turbo (~640 MB, PC con placa de video)</option>
+            </select>
+          </div>
+
           <!-- Language picker (Whisper) -->
           <div>
             <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Language</label>
             <select id="ctl-language" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
-              <option value="en" selected>English</option>
-              <option value="es">Spanish</option>
+              <option value="en">English</option>
+              <option value="es" selected>Spanish</option>
               <option value="pt">Portuguese</option>
               <option value="fr">French</option>
               <option value="de">German</option>
@@ -433,6 +445,8 @@ const stylesData = styles.map(s => s.data);
   import { loadWhisper, reloadWhisperOnWasm, transcribe, getActiveDevice, modelDownloadMb, modelArm, modelMeta, wordTimestampsEnabled, wordMeta, type WhisperTask, getLastTimestampMode, checkBackend, getGpuVendor, looksDegenerate, gpuDtypeName, getDownloadRetries, getLiveProgress, getRunnerInfo, fmtDuration, type CaptionLine, type LoadProgress } from '../../lib/editor/whisper';
   import { renderCaption, drawCaptionsAt } from '../../lib/editor/subtitleRenderer';
   import { SECOND_DEFAULTS, secondFromTexts, type SecondTrack } from '../../lib/editor/secondTrack';
+  import { translateLines } from '../../lib/editor/translateLocal';
+  import { setQuality, getQuality } from '../../lib/editor/whisper';
   import { burnVideo, pickMimeType, extensionForMime, type BurnProgress, type BurnResult } from '../../lib/editor/burner';
   import { fastBurnVideo, fastPathAvailable, FastPathError, type FastProbe } from '../../lib/editor/fastBurner';
   import { audioLabel } from '../../lib/editor/burnChecks';
@@ -501,7 +515,7 @@ const stylesData = styles.map(s => s.data);
   // The speech model behind this tab's captions, once auto-caption has produced some.
   // Burn events carry it so the phone A/B can be read all the way to a finished burn,
   // not just to a finished transcription. A tab that imported an SRT has none.
-  let captionModel: 'small' | 'base' | null = null;
+  let captionModel: 'small' | 'base' | 'turbo' | null = null;
   function revealSupport() {
     if (!supportLine || !exportedThisFile) return;
     if (!supportLine.classList.contains('hidden')) return;
@@ -1444,6 +1458,44 @@ Continue?`;
     setSecond([...merged.values()].sort((a, b) => a.start - b.start), 'bridge');
     bridgeAnswer.value = '';
     bridgeStatus.textContent = `✓ ${lines.length} translated lines added as the 2nd language. The captions above stay as they are.`;
+  });
+
+  // ── 5F: traducción gratis ES↔EN en el dispositivo + calidad ───────────
+  const ctlQuality = document.getElementById('ctl-quality') as HTMLSelectElement;
+  ctlQuality.value = getQuality();
+  ctlQuality.addEventListener('change', () => setQuality(ctlQuality.value === 'high' ? 'high' : 'standard'));
+  const localTrBtn = document.getElementById('local-tr-btn') as HTMLButtonElement;
+  const localTrStatus = document.getElementById('local-tr-status')!;
+  localTrBtn.addEventListener('click', async () => {
+    if (captions.length === 0) { alert('Primero generá los subtítulos (Auto-caption) o importá un .srt.'); return; }
+    const lang = ctlLanguage.value;
+    if (lang !== 'es' && lang !== 'en') { alert('Elegí "Spanish" o "English" como idioma del video.'); return; }
+    const src = lang as 'es' | 'en';
+    const tgt = src === 'es' ? 'en' : 'es';
+    localTrBtn.disabled = true;
+    localTrStatus.textContent = 'Preparando el traductor de Chrome…';
+    try {
+      const out = await translateLines(captions, src, tgt, (p) => {
+        localTrStatus.textContent = p.stage === 'download'
+          ? `Descargando el idioma (solo la primera vez)… ${Math.round(p.fraction * 100)}%`
+          : `Traduciendo… ${Math.round(p.fraction * 100)}%`;
+      });
+      // Orden 5F: español en amarillo ARRIBA (2º idioma) e inglés en blanco ABAJO (principal).
+      if (src === 'es') {
+        const es = captions.map(l => ({ start: l.start, end: l.end, text: l.text }));
+        captions = out;
+        forgetBridgeUndo();
+        renderCaptionsList();
+        setSecond(es, 'bridge');
+      } else {
+        setSecond(out, 'bridge');
+      }
+      localTrStatus.textContent = `✓ ${out.length} líneas traducidas: español arriba (amarillo) e inglés abajo (blanco). Revisá la lista; "⇅ Swap" cambia cuál editás.`;
+    } catch (e: any) {
+      localTrStatus.textContent = '✗ ' + (e?.message || String(e));
+    } finally {
+      localTrBtn.disabled = false;
+    }
   });
 
   exportSrtBtn.addEventListener('click', () => {

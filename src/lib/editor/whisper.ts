@@ -23,8 +23,13 @@ env.allowRemoteModels = true;
 // rate, same download size, and word mode works where the plain export throws.
 const MODELS = {
   small: 'onnx-community/whisper-small_timestamped',
-  base: 'onnx-community/whisper-base_timestamped'
+  base: 'onnx-community/whisper-base_timestamped',
+  // 5F: calidad alta, para PCs con placa de video. Se elige en el editor ("Calidad").
+  turbo: 'onnx-community/whisper-large-v3-turbo_timestamped'
 } as const;
+
+/** 5F: preferencia de calidad guardada por el selector del editor. */
+export const QUALITY_KEY = '5f_model';
 
 export type ModelArm = keyof typeof MODELS;
 
@@ -76,8 +81,13 @@ export function modelArm(): ModelArm {
   let pick: ModelArm = 'small';
   let forced: string | null = null;
   try { forced = new URLSearchParams(location.search).get('model'); } catch { /* ignore */ }
-  if (forced === 'base' || forced === 'small') {
+  let pref: string | null = null;
+  try { pref = localStorage.getItem(QUALITY_KEY); } catch { /* storage blocked */ }
+  if (forced === 'base' || forced === 'small' || forced === 'turbo') {
     pick = forced;
+    armForced = true;
+  } else if (pref === 'turbo' && !isPhoneUA()) {
+    pick = 'turbo';
     armForced = true;
   } else if (isPhoneUA()) {
     let stored: string | null = null;
@@ -443,6 +453,8 @@ export function modelDownloadMb(): number {
   // whisper-base: encoder 18.8 + merged decoder 123.7 MB as q4 (fp16 on WebGPU is within
   // 3 MB of that), measured from the Hugging Face file list on 2026-10-21.
   if (modelArm() === 'base') return 136;
+  // whisper-large-v3-turbo q4: encoder ~ 400 MB + decoder ~ 230 MB (aprox.).
+  if (modelArm() === 'turbo') return 640;
   // GPU and CPU now share the q4 files: encoder 66 MB + merged decoder 233 MB.
   if (wantsGpu() && gpuDtypeName() === 'fp16') return 463;
   return 286;
@@ -688,4 +700,19 @@ export async function transcribe(
 
   onProgress?.({ stage: 'done', percent: 100 });
   return split;
+}
+
+/** 5F: cambia la calidad (estándar = whisper-small, alta = whisper-large-v3-turbo).
+ *  Descarta el modelo cargado para que la próxima transcripción use el elegido. */
+export function setQuality(q: 'standard' | 'high'): void {
+  try {
+    if (q === 'high') localStorage.setItem(QUALITY_KEY, 'turbo');
+    else localStorage.removeItem(QUALITY_KEY);
+  } catch { /* storage blocked */ }
+  chosenArm = null;
+  armForced = false;
+  whisperPromise = null;
+}
+export function getQuality(): 'standard' | 'high' {
+  try { return localStorage.getItem(QUALITY_KEY) === 'turbo' ? 'high' : 'standard'; } catch { return 'standard'; }
 }

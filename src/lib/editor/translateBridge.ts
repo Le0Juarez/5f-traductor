@@ -7,6 +7,7 @@
 // Numbered plain lines in parts of PART_SIZE avoid both problems.
 
 import type { CaptionLine } from './captionCleanup';
+import { CHURCH_CONTEXT } from './glossary';
 
 export const PART_SIZE = 150;
 
@@ -24,6 +25,7 @@ export function buildPart(captions: CaptionLine[], targetLanguage: string, index
     `Translate the numbered subtitle lines below into ${lang}.`,
     'Rules: keep every number exactly as it is, one line per number, the same number of lines,',
     'no notes, no explanations, nothing else.',
+    CHURCH_CONTEXT,
     parts > 1 ? `This is part ${index + 1} of ${parts}.` : ''
   ].filter(Boolean).join('\n');
   const body = slice

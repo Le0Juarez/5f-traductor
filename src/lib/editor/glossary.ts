@@ -1,0 +1,71 @@
+// Glosario cristiano 5F: corrige lo que un traductor genérico traduce mal en cultos de
+// alabanza, prédica, ministración y liberación. Se aplica DESPUÉS de traducir.
+// Cada regla: patrón (sin distinguir mayúsculas) → reemplazo. Agregá reglas acá.
+
+type Rule = [RegExp, string];
+
+const w = (s: string) => new RegExp(`\\b${s}\\b`, 'gi');
+
+/** Correcciones sobre texto ya traducido al ESPAÑOL. */
+const TO_ES: Rule[] = [
+  [w('salir fuera'), 'sal fuera'],
+  [w('expulsar'), 'echar fuera'],
+  [w('expulsa'), 'echa fuera'],
+  [w('expulsado'), 'echado fuera'],
+  [w("en el nombre de Jesus"), 'en el nombre de Jesús'],
+  [w('renacimiento'), 'avivamiento'],
+  [w('resurgimiento'), 'avivamiento'],
+  [w('ungimiento'), 'unción'],
+  [w('Espíritu santo'), 'Espíritu Santo'],
+  [w('el espíritu santo'), 'el Espíritu Santo'],
+  [w('la palabra de Dios'), 'la Palabra de Dios'],
+  [w('predicar la palabra'), 'predicar la Palabra'],
+  [w('mano derecha de Dios'), 'diestra de Dios'],
+  [w('alabado sea dios'), 'alabado sea Dios'],
+  [w('señor'), 'Señor'],
+  [w('mover de dios'), 'mover de Dios'],
+  [w('movimiento de Dios'), 'mover de Dios'],
+  [w('ser liberado'), 'ser libre'],
+  [w('ella está libre'), 'ella es libre'],
+  [w('él está libre'), 'él es libre'],
+  [w('estás libre'), 'eres libre'],
+  [w('llamada sobre tu vida'), 'llamado sobre tu vida'],
+  [w('llamada especial'), 'llamado especial'],
+];
+
+/** Correcciones sobre texto ya traducido al INGLÉS. */
+const TO_EN: Rule[] = [
+  [w('liberation'), 'deliverance'],
+  [w('get out'), 'come out'],
+  [w('go out'), 'come out'],
+  [w('in the name of Jesus'), "in Jesus' name"],
+  [w('rebirth'), 'revival'],
+  [w('awakening'), 'revival'],
+  [w('unction'), 'anointing'],
+  [w('holy spirit'), 'Holy Spirit'],
+  [w('the word of god'), 'the Word of God'],
+  [w('preach the word'), 'preach the Word'],
+  [w('right hand of god'), 'right hand of God'],
+  [w('praised be god'), 'praise God'],
+  [w('lord'), 'Lord'],
+  [w('move of god'), 'move of God'],
+  [w('ministration'), 'ministry'],
+  [w('you are released'), 'you are free'],
+];
+
+/** Texto de contexto para el puente a ChatGPT/Claude (traducción de máxima calidad). */
+export const CHURCH_CONTEXT = [
+  'Context: this is a Pentecostal/charismatic church service (worship, preaching, prophecy, ministry and',
+  'deliverance — casting out demons). Translate with the vocabulary evangelical churches use:',
+  "deliverance=liberación, cast out=echar fuera, come out=sal fuera, in Jesus' name=en el nombre de Jesús,",
+  'revival=avivamiento, anointing=unción, Holy Spirit=Espíritu Santo, the Word=la Palabra, calling=llamado,',
+  'move of God=mover de Dios, right hand=diestra. Capitalize You/Your/He when referring to God in English.',
+  'Fix obvious speech-recognition mistakes (e.g. "administración" in Spanish is usually "ministración").',
+  'If a demon speaks through a person, start the line with (demon) / (demonio).'
+].join('\n');
+
+export function applyGlossary(text: string, target: 'es' | 'en'): string {
+  let out = text;
+  for (const [re, rep] of target === 'es' ? TO_ES : TO_EN) out = out.replace(re, rep);
+  return out;
+}

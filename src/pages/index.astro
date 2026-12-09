@@ -5,8 +5,8 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ToolApp from '../components/Editor/ToolApp.astro';
 
-const title = 'BurnSub — Burn subtitles into video. Locally.';
-const description = 'Auto-generate captions and burn them into your video — 100% in your browser. No upload. No watermark. No signup. Free forever.';
+const title = '5F Traductor — Subtítulos español e inglés, gratis';
+const description = 'Subtitulá prédicas y cultos en español e inglés a la vez, gratis y en tu navegador. Sin subir el video, sin marca de agua, sin cuenta.';
 
 // Serialize all style presets so the client can apply them instantly when picked
 const allStyles = await getCollection('styles');
@@ -40,17 +40,17 @@ const howToSchema = {
     <div class="max-w-4xl mx-auto text-center">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-300 text-sm font-medium mb-6">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        <span>100% browser-based · no upload · no watermark</span>
+        <span>Gratis · en tu navegador · sin subir el video</span>
       </div>
       <h1 class="text-4xl md:text-6xl font-bold leading-tight mb-5 text-white">
-        Burn subtitles into video.<br/>
-        <span class="brand-gradient-text">Locally. In your browser.</span>
+        5F Traductor<br/>
+        <span class="brand-gradient-text">Español e inglés, en un solo video.</span>
       </h1>
       <p class="text-lg md:text-xl text-slate-300 max-w-2xl mx-auto mb-8 leading-relaxed">
-        Drop your video. Auto-generate captions with Whisper. Pick a style. Download.
-        Nothing ever leaves your device, and there's no render queue —
-        <strong class="text-white">hardware encoding burns MP4 and MOV files at 3–10× realtime</strong>.
-        <strong class="text-white">Free, forever.</strong>
+        1) Elegí el video (horizontal o vertical). 2) <strong class="text-white">Auto-caption</strong> transcribe con Whisper en tu PC.
+        3) <strong class="text-white">Traducir gratis ES↔EN</strong> agrega el otro idioma con el glosario cristiano.
+        4) Elegí el estilo <strong class="text-white">5F Bilingüe</strong> y quemá el video. Nada sale de tu computadora.
+        <span class="block mt-2 text-base text-slate-400">Funciona en Chrome o Edge de computadora.</span>
       </p>
       <div class="flex items-center justify-center gap-3 flex-wrap">
         <a href="#tool" class="btn-burn">
