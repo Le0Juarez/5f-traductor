@@ -372,6 +372,24 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
             <button id="burn-discord-btn" class="btn-ghost text-xs !py-2 !px-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled title="Ajusta la calidad para que pese menos de 25 MB">
               📦 Liviano (≤25 MB)
             </button>
+            <!-- WhatsApp: 720p y partes de hasta N MB, cada una se descarga apenas termina -->
+            <div class="col-span-2 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-2.5 space-y-2">
+              <button id="wa-split-btn" class="btn-ghost w-full text-sm !py-2 !border-emerald-400/70 disabled:opacity-50 disabled:cursor-not-allowed" disabled title="Comprime a 720p y corta el video en partes que entran en WhatsApp. Cada parte se descarga apenas está lista.">
+                📲 Dividir para WhatsApp
+              </button>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-300">
+                <label class="flex items-center gap-1.5">
+                  Máx. por parte
+                  <input id="wa-max-mb" type="number" min="10" max="2000" step="5" value="170" class="w-16 bg-ink-soft border border-slate-700 rounded-md px-1.5 py-0.5 text-slate-100" aria-label="Tamaño máximo de cada parte en MB" />
+                  MB
+                </label>
+                <label id="wa-burn-row" class="flex items-center gap-1.5 cursor-pointer" title="Quema los subtítulos y divide en un solo paso">
+                  <input id="wa-burn" type="checkbox" class="accent-emerald-500" checked />
+                  Con subtítulos quemados
+                </label>
+              </div>
+              <p id="wa-hint" class="text-[11px] text-slate-500">Si Chrome pregunta, permití "descargar varios archivos".</p>
+            </div>
             <button id="export-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Guardá tu estilo en un archivo para usarlo después">
               ↓ Guardar estilo
             </button>
@@ -456,7 +474,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   import { translateLines } from '../../lib/editor/translateLocal';
   import { setQuality, getQuality } from '../../lib/editor/whisper';
   import { burnVideo, pickMimeType, extensionForMime, type BurnProgress, type BurnResult } from '../../lib/editor/burner';
-  import { fastBurnVideo, fastPathAvailable, FastPathError, type FastProbe } from '../../lib/editor/fastBurner';
+  import { fastBurnVideo, fastPathAvailable, FastPathError, scaleToShortSide, type FastProbe } from '../../lib/editor/fastBurner';
   import { audioLabel } from '../../lib/editor/burnChecks';
   import { keepAwake, wakeLockSupported } from '../../lib/editor/wakeLock';
   import { importSubtitleFile, classifyFile } from '../../lib/editor/subtitleImport';
@@ -832,6 +850,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     captionBtn.disabled = false;
     captionStatus.textContent = 'Listo — transcribí o agregá líneas';
     burnBtn.disabled = true; // enabled after captions exist
+    syncWhatsAppState();
     seekBar.max = String(loadedVideo.durationSec);
     timeDisplay.textContent = `0:00 / ${fmtTime(loadedVideo.durationSec)}`;
     hideStatus();
@@ -1251,6 +1270,7 @@ Continue?`;
           ? `✓ ${lines.length} líneas — modelo chico, revisalas`
           : `✓ ${lines.length} líneas de subtítulos generadas`;
       burnBtn.disabled = false;
+      syncWhatsAppState();
       const _bd = document.getElementById('burn-discord-btn') as HTMLButtonElement | null;
       if (_bd) _bd.disabled = false;
       const burnHint = document.getElementById('burn-hint');
@@ -1278,6 +1298,7 @@ Continue?`;
     captions.push({ start, end: start + 2, text: 'Nuevo subtítulo' });
     renderCaptionsList();
     burnBtn.disabled = captions.length === 0;
+    syncWhatsAppState();
     const burnHint = document.getElementById('burn-hint');
     if (burnHint && !burnBtn.disabled) burnHint.textContent = 'Listo para generar el video — tocá el botón de arriba.';
   });
@@ -1943,6 +1964,103 @@ Continue?`;
     }
   });
 
+  // ── Dividir para WhatsApp ──────────────────────────────────────
+  // 720p (lado corto) y partes de hasta N MB (170 por defecto, se recuerda). Usa el quemado
+  // rápido (WebCodecs) con `split`: un solo pase de codificación; cada parte se descarga
+  // apenas se cierra, mientras sigue la siguiente. Con subtítulos: quema y divide a la vez.
+  const waBtn = document.getElementById('wa-split-btn') as HTMLButtonElement;
+  const waMax = document.getElementById('wa-max-mb') as HTMLInputElement;
+  const waBurn = document.getElementById('wa-burn') as HTMLInputElement;
+  const waBurnRow = document.getElementById('wa-burn-row')!;
+  const waHint = document.getElementById('wa-hint')!;
+  try { const saved = localStorage.getItem('yeshua.waMaxMb'); if (saved) waMax.value = saved; } catch { /* sin storage */ }
+  waMax.addEventListener('change', () => {
+    const v = Math.min(2000, Math.max(10, Math.round(Number(waMax.value) || 170)));
+    waMax.value = String(v);
+    try { localStorage.setItem('yeshua.waMaxMb', String(v)); } catch { /* sin storage */ }
+  });
+  function syncWhatsAppState() {
+    waBtn.disabled = !loadedVideo;
+    const hasCaps = captions.length > 0;
+    waBurn.disabled = !hasCaps;
+    waBurnRow.classList.toggle('opacity-50', !hasCaps);
+    waBurnRow.title = hasCaps ? 'Quema los subtítulos y divide en un solo paso' : 'Todavía no hay subtítulos: se divide el video tal cual';
+  }
+
+  waBtn.addEventListener('click', async () => {
+    if (!loadedVideo) return;
+    const lv = loadedVideo;
+    if (!fastPathAvailable(lv.file)) {
+      alert('Dividir para WhatsApp necesita un video MP4 o MOV y Chrome o Edge actualizados (computadora, tablet o celular Android).');
+      return;
+    }
+    const maxMb = Math.min(2000, Math.max(10, Math.round(Number(waMax.value) || 170)));
+    const withSubs = waBurn.checked && captions.length > 0;
+    const { width, height } = scaleToShortSide(lv.width, lv.height, 720);
+    // ~3,5 Mbps a 720p: se ve bien y WhatsApp lo recomprime igual.
+    const bitrate = Math.round(Math.min(3_500_000, Math.max(800_000, width * height * 3.8)));
+    const estParts = Math.max(1, Math.ceil(((bitrate + 160_000) * lv.durationSec / 8) / (maxMb * 1024 * 1024 * 0.95)));
+    const baseName = (lv.file.name || 'video').replace(/\.[^.]+$/, '');
+    const saved: string[] = [];
+
+    exportedThisFile = false;
+    hideSupport();
+    hideShare();
+    waBtn.disabled = true;
+    burnBtn.disabled = true;
+    burnDiscordBtn.disabled = true;
+    burnProgress.classList.remove('hidden');
+    burnStage.textContent = `📲 Preparando ${width}×${height}${withSubs ? ' con subtítulos' : ''}…`;
+    burnPercent.textContent = '0%';
+    burnBar.style.width = '0%';
+    burnEta.textContent = `Unas ${estParts} parte${estParts === 1 ? '' : 's'} de hasta ${maxMb} MB.`;
+    const releaseAwake = keepAwake();
+    const t0 = performance.now();
+    try {
+      await fastBurnVideo({
+        file: lv.file,
+        width,
+        height,
+        durationSec: lv.durationSec,
+        captions: withSubs ? captions : [],
+        second: withSubs ? second : null,
+        style,
+        bitrate,
+        split: {
+          maxBytes: maxMb * 1024 * 1024,
+          onPart: (part) => {
+            const name = `${baseName}-whatsapp-parte${part.index}.mp4`;
+            downloadBlob(part.blob, name);
+            saved.push(`${part.index}) ${fmtTime(part.startSec)}–${fmtTime(part.endSec)} · ${(part.blob.size / 1048576).toFixed(1)} MB`);
+            waHint.textContent = `Descargadas: ${saved.join(' | ')}`;
+          }
+        }
+      }, p => {
+        burnStage.textContent = `📲 WhatsApp — parte ${saved.length + 1}${p.stage === 'finalizing' ? ' (cerrando)' : ''}…`;
+        burnPercent.textContent = `${Math.round(p.percent)}%`;
+        burnBar.style.width = `${p.percent}%`;
+        if (p.remainingSec && p.remainingSec > 1) burnEta.textContent = `~${Math.round(p.remainingSec)}s restantes · ${saved.length} de ~${estParts} partes descargadas`;
+      });
+      exportedThisFile = true;
+      burnStage.textContent = `✓ Listo para WhatsApp: ${saved.length} parte${saved.length === 1 ? '' : 's'} (${width}×${height})`;
+      burnEta.textContent = `Tardó ${Math.round((performance.now() - t0) / 1000)}s. Archivos: ${baseName}-whatsapp-parte1…${saved.length}.mp4`;
+      revealShare();
+      revealSupport();
+    } catch (e: any) {
+      console.error('[Yeshua WhatsApp] error:', e);
+      const why = e instanceof FastPathError && e.stage === 'audio'
+        ? 'el audio de este video no es AAC y no se puede copiar directo (pasalo primero por "Quemar subtítulos")'
+        : (e?.message || 'error desconocido');
+      alert(`No se pudo dividir para WhatsApp${saved.length ? ` (ya se descargaron ${saved.length} partes)` : ''}: ${why}`);
+      burnStage.textContent = '❌ Falló';
+      burnEta.textContent = why;
+    } finally {
+      releaseAwake();
+      syncWhatsAppState();
+      syncBurnButtonsState();
+    }
+  });
+
   // ── Recipe export ──────────────────────────────────────────────
   const exportRecipeBtn = document.getElementById('export-recipe-btn')!;
   exportRecipeBtn.addEventListener('click', () => {
@@ -1984,6 +2102,7 @@ Continue?`;
     const enabled = !!loadedVideo && captions.length > 0;
     burnBtn.disabled = !enabled;
     burnDiscordBtn.disabled = !enabled;
+    syncWhatsAppState();
   }
   // Hook into existing caption + burn-state updates
   const originalRender = renderCaptionsList;
