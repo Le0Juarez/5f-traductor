@@ -1,9 +1,11 @@
-// Traducción gratis y en el dispositivo con el traductor incorporado de Chrome/Edge
-// (API Translator, Chrome 138+ de escritorio). Nada sale de la computadora del usuario.
+// Traducción gratis y en el dispositivo: el traductor incorporado de Chrome/Edge (API
+// Translator, Chrome 138+ de escritorio) más el Motor Biblia propio (bibleEngine.ts), que
+// reconoce citas de versículos y traduce solo donde Chrome no puede. Nada sale del equipo.
 // Después de traducir se aplica el glosario cristiano (glossary.ts).
 
 import type { CaptionLine } from './captionCleanup';
 import { applyGlossary } from './glossary';
+import { loadBibleEngine, translateText, translateWithVerses, type BibleEngine } from './bibleEngine';
 
 declare global {
   // eslint-disable-next-line no-var
@@ -22,45 +24,100 @@ export function localTranslatorSupported(): boolean {
 }
 
 export interface LocalTranslateProgress {
-  stage: 'download' | 'translate';
+  /** download = paquete de idioma de Chrome · biblia = descarga del Motor Biblia */
+  stage: 'download' | 'biblia' | 'translate';
   /** 0–1 */
   fraction: number;
+}
+
+/** Motor elegido: auto = Chrome si está (mejor para charla) + Motor Biblia para citas;
+ *  biblia = sólo el Motor Biblia (sin internet, cualquier dispositivo). */
+export type TranslateEngine = 'auto' | 'biblia';
+
+export interface TranslateInfo {
+  engine: 'chrome+biblia' | 'biblia' | 'chrome';
+  /** líneas en las que se reconoció un versículo y se usó el texto paralelo */
+  verses: { line: number; ref: string }[];
+}
+let lastInfo: TranslateInfo | null = null;
+export function lastTranslateInfo(): TranslateInfo | null { return lastInfo; }
+
+async function chromeTranslator(source: 'es' | 'en', target: 'es' | 'en', onProgress?: (p: LocalTranslateProgress) => void) {
+  const T = self.Translator;
+  if (!T) return null;
+  const opts = { sourceLanguage: source, targetLanguage: target };
+  const avail = await T.availability(opts);
+  if (avail === 'unavailable') return null;
+  return T.create({
+    ...opts,
+    monitor(m) {
+      m.addEventListener('downloadprogress', (e: any) => onProgress?.({ stage: 'download', fraction: Number(e.loaded) || 0 }));
+    }
+  });
 }
 
 /**
  * Traduce cada línea manteniendo los tiempos. Llamar desde un clic: la primera vez Chrome
  * descarga el paquete de idioma y eso exige un gesto del usuario.
+ *
+ * Con el Motor Biblia (bibleEngine.ts): si una línea cita un versículo se usa el texto de
+ * la otra Biblia (RV1909 ↔ KJV); lo demás lo traduce Chrome o, donde Chrome no tiene
+ * traductor (tablets, celulares, Firefox, Safari), el propio Motor Biblia, sin internet.
  */
 export async function translateLines(
   lines: CaptionLine[],
   source: 'es' | 'en',
   target: 'es' | 'en',
   onProgress?: (p: LocalTranslateProgress) => void,
-  signal?: { cancelled?: boolean }
+  signal?: { cancelled?: boolean },
+  engine: TranslateEngine = 'auto'
 ): Promise<CaptionLine[]> {
-  const T = self.Translator;
-  if (!T) throw new Error('Este navegador no trae el traductor incorporado. Usá Chrome o Edge actualizado en una computadora, o el botón "Traducir con ChatGPT/Claude".');
-  const opts = { sourceLanguage: source, targetLanguage: target };
-  const avail = await T.availability(opts);
-  if (avail === 'unavailable') throw new Error(`Chrome no puede traducir de ${source} a ${target} en este equipo.`);
-  const translator = await T.create({
-    ...opts,
-    monitor(m) {
-      m.addEventListener('downloadprogress', (e: any) => onProgress?.({ stage: 'download', fraction: Number(e.loaded) || 0 }));
-    }
-  });
+  // 1. Motor Biblia (5 MB, una sola vez; después queda en la caché del navegador).
+  let bible: BibleEngine | null = null;
+  try {
+    bible = await loadBibleEngine(p => onProgress?.({ stage: 'biblia', fraction: p.loaded / p.total }));
+  } catch (e) {
+    if (engine === 'biblia') throw e;
+    console.warn('[Yeshua] Motor Biblia no disponible, sigo sólo con Chrome:', e);
+  }
+  // 2. Traductor de Chrome, si hay y si no se pidió sólo el Motor Biblia.
+  let translator: Awaited<ReturnType<typeof chromeTranslator>> = null;
+  if (engine === 'auto') {
+    try { translator = await chromeTranslator(source, target, onProgress); } catch (e) { console.warn('[Yeshua] Traductor de Chrome no disponible:', e); }
+  }
+  if (!translator && !bible) {
+    throw new Error('No pude preparar ningún traductor: revisá la conexión para descargar el Motor Biblia (sólo la primera vez), o usá "Traducir con ChatGPT/Claude".');
+  }
+  const base = async (text: string): Promise<string> => {
+    if (translator) return applyGlossary(await translator.translate(text), target);
+    return translateText(bible!, text, source, target);
+  };
+
+  const info: TranslateInfo = { engine: translator && bible ? 'chrome+biblia' : translator ? 'chrome' : 'biblia', verses: [] };
   const out: CaptionLine[] = [];
   try {
     for (let i = 0; i < lines.length; i++) {
       if (signal?.cancelled) throw new Error('Traducción cancelada.');
       const l = lines[i];
       const text = l.text.replace(/\s*\n\s*/g, ' ').trim();
-      const tr = text ? await translator.translate(text) : '';
-      out.push({ start: l.start, end: l.end, text: applyGlossary(tr, target) });
+      let tr = '';
+      if (text) {
+        if (bible) {
+          const r = await translateWithVerses(bible, text, source, target, base);
+          tr = r.text;
+          if (r.verse) info.verses.push({ line: i, ref: r.verse.ref });
+        } else {
+          tr = await base(text);
+        }
+      }
+      out.push({ start: l.start, end: l.end, text: tr });
       onProgress?.({ stage: 'translate', fraction: (i + 1) / lines.length });
+      // Que la página respire en textos largos (el motor corre en este hilo).
+      if (i % 25 === 24) await new Promise(r => setTimeout(r, 0));
     }
   } finally {
-    translator.destroy?.();
+    translator?.destroy?.();
   }
+  lastInfo = info;
   return out;
 }

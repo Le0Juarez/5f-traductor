@@ -35,6 +35,11 @@
 /icon-*.png
   Cache-Control: public, max-age=31536000, immutable
 
+# Motor Biblia (RV1909 + KJV, ~5 MB comprimido): se descarga una vez y queda en caché.
+/biblia/*
+  Cache-Control: public, max-age=604800
+  Cross-Origin-Resource-Policy: same-origin
+
 # Short cache for HTML so updates propagate fast
 /*.html
   Cache-Control: public, max-age=300, must-revalidate

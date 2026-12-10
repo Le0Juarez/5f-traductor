@@ -3,6 +3,7 @@
 
 import { pipeline, env, WhisperTextStreamer, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 import { createWindowTracker } from './whisperProgress';
+import { whisperPromptText, withWhisperPrompt, cleanBibleTranscript } from './bibleContext';
 import { cuesFromSentenceResult, buildCuesFromWords, WORD_CUES_PORTRAIT, WORD_CUES_LANDSCAPE, type CaptionLine } from './captionCleanup';
 
 // Cache models in IndexedDB so repeat visits load instantly.
@@ -142,7 +143,7 @@ function pageRunner(transcriber: AutomaticSpeechRecognitionPipeline): WhisperRun
         // No streamer, no counted progress — the transcription itself is unaffected.
         console.warn('[BurnSub Whisper] Progress streamer unavailable:', e);
       }
-      return transcriber(audio, { ...opts, ...(streamer ? { streamer } : {}) } as any);
+      return transcriber(audio, withWhisperPrompt(transcriber, { ...opts, ...(streamer ? { streamer } : {}) }) as any);
     }
   };
 }
@@ -660,7 +661,10 @@ export async function transcribe(
     compression_ratio_threshold: 2.4,
     logprob_threshold: -1.0,
     no_speech_threshold: 0.6,
-    ...(SINGLE_PASS ? { max_new_tokens: 448 } : {})
+    ...(SINGLE_PASS ? { max_new_tokens: 448 } : {}),
+    // Paquete de contexto bíblico/iglesia (bibleContext.ts): vocabulario de culto como
+    // texto previo. Sólo al transcribir: al traducir con Whisper el texto sale en inglés.
+    ...(task === 'transcribe' && whisperPromptText(language) ? { promptText: whisperPromptText(language) } : {})
   };
 
   let result: any;
@@ -692,14 +696,14 @@ export async function transcribe(
 
   if (wordLines) {
     onProgress?.({ stage: 'done', percent: 100 });
-    return wordLines;
+    return task === 'transcribe' ? cleanBibleTranscript(wordLines, language) : wordLines;
   }
   onProgress?.({ stage: 'finalizing', percent: 92, message: 'Cleaning up captions…' });
 
   const split = cuesFromSentenceResult(result, audio.length / 16000);
 
   onProgress?.({ stage: 'done', percent: 100 });
-  return split;
+  return task === 'transcribe' ? cleanBibleTranscript(split, language) : split;
 }
 
 /** cambia la calidad (estándar = whisper-small, alta = whisper-large-v3-turbo).
