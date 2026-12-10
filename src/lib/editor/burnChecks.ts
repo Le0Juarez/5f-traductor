@@ -132,7 +132,7 @@ export function checkOutput(info: any, e: OutputExpectation): string[] {
   } else if (!a.length) {
     problems.push('audio missing');
   } else {
-    if (!/^mp4a\.40\./i.test(String(a[0].codec))) problems.push(`audio codec ${a[0].codec}`);
+    if (!/^(mp4a\.40\.|opus$)/i.test(String(a[0].codec))) problems.push(`audio codec ${a[0].codec}`);
     if (a[0].nb_samples !== e.audioSamples) problems.push(`${a[0].nb_samples} audio samples written, ${e.audioSamples} expected`);
   }
 

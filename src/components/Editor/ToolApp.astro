@@ -57,6 +57,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         <!-- Riel de herramientas -->
         <nav class="cc-rail" aria-label="Herramientas">
           <button type="button" class="cc-rail-btn is-on" data-panel="subs" title="Subtítulos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 13h4M13 13h4M7 16h10"/></svg><span>Subtítulos</span></button>
+          <button type="button" class="cc-rail-btn" data-panel="media" title="Medios: música, imágenes, cortes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Medios</span></button>
           <button type="button" class="cc-rail-btn cc-only-mobile" data-panel="style" title="Estilo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16 12 4l6 12"/><path d="M8.5 11h7"/></svg><span>Estilo</span></button>
           <button type="button" class="cc-rail-btn" data-panel="export" title="Exportar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg><span>Exportar</span></button>
         </nav>
@@ -206,6 +207,36 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               Transcription then usually takes about as long as the clip itself with a GPU, and several times as long without one — the page shows a real estimate once it has started.
             </p>
           </div>
+          </div>
+          <div class="cc-panel hidden" data-panel="media">
+            <div class="cc-panel-title">Medios</div>
+            <div class="space-y-4 text-sm">
+              <section class="cc-card">
+                <div class="cc-card-title">🎵 Música o audio</div>
+                <input id="md-music-file" type="file" accept="audio/*,video/mp4" class="hidden" />
+                <div id="md-music-empty"><button id="md-music-add" type="button" class="cc-btn w-full justify-center">＋ Agregar música / audio</button>
+                  <p class="cc-help">Se pone desde el cursor rojo. Después la arrastrás en la línea de tiempo.</p></div>
+                <div id="md-music-box" class="hidden space-y-2">
+                  <div id="md-music-name" class="text-slate-200 truncate"></div>
+                  <label class="cc-row">Volumen música <input id="md-music-vol" type="range" min="0" max="100" value="35" /><span id="md-music-vol-v">35%</span></label>
+                  <label class="cc-row"><input id="md-music-loop" type="checkbox" class="accent-orange-500" /> Repetir hasta el final</label>
+                  <button id="md-music-del" type="button" class="cc-btn">✕ Quitar música</button>
+                </div>
+                <label class="cc-row mt-2">Volumen del video <input id="md-orig-vol" type="range" min="0" max="100" value="100" /><span id="md-orig-vol-v">100%</span></label>
+              </section>
+              <section class="cc-card">
+                <div class="cc-card-title">🖼 Imagen o video encima</div>
+                <input id="md-ov-file" type="file" accept="image/*,video/*" class="hidden" />
+                <button id="md-ov-add" type="button" class="cc-btn w-full justify-center">＋ Agregar imagen / video</button>
+                <p class="cc-help">Aparece desde el cursor rojo. Arrastralo sobre el video para moverlo.</p>
+                <div id="md-ov-list" class="space-y-3 mt-2"></div>
+              </section>
+              <section class="cc-card">
+                <div class="cc-card-title">✂ Cortes</div>
+                <p class="cc-help">Poné el cursor donde querés cortar, tocá el tramo del video en la línea de tiempo y <b>✂ Dividir</b>. Después elegí el tramo que sobra y <b>🗑 Borrar</b>.</p>
+                <div id="md-cuts" class="text-xs text-slate-300 space-y-1 mt-2"></div>
+              </section>
+            </div>
           </div>
           <div class="cc-panel hidden" data-panel="export">
             <div class="cc-panel-title">Exportar</div>
@@ -487,15 +518,19 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <div class="cc-tl-heads">
             <div class="cc-tl-head cc-tl-head-ruler"></div>
             <div class="cc-tl-head">🎬 Video</div>
+            <div class="cc-tl-head">🖼 Capa</div>
             <div class="cc-tl-head"><span class="cc-dot" style="background:#facc15"></span>Sub 1</div>
             <div class="cc-tl-head"><span class="cc-dot" style="background:#f8fafc"></span>Sub 2</div>
+            <div class="cc-tl-head">🎵 Música</div>
           </div>
           <div id="tl-scroll" class="cc-tl-scroll">
             <div id="tl-inner" class="cc-tl-inner">
               <div id="tl-ruler" class="cc-tl-ruler"></div>
-              <div class="cc-tl-track"><div id="tl-video" class="cc-tl-video"></div></div>
+              <div id="tl-video" class="cc-tl-track" data-track="video"></div>
+              <div id="tl-ov" class="cc-tl-track" data-track="overlay"></div>
               <div id="tl-track1" class="cc-tl-track" data-track="main"></div>
               <div id="tl-track2" class="cc-tl-track" data-track="second"></div>
+              <div id="tl-music" class="cc-tl-track" data-track="music"></div>
               <div id="tl-playhead" class="cc-tl-playhead"></div>
             </div>
           </div>
@@ -533,6 +568,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   import { setQuality, getQuality } from '../../lib/editor/whisper';
   import { burnVideo, pickMimeType, extensionForMime, type BurnProgress, type BurnResult } from '../../lib/editor/burner';
   import { fastBurnVideo, fastPathAvailable, FastPathError, scaleToShortSide, type FastProbe } from '../../lib/editor/fastBurner';
+  import { newEdits, hasEdits, segments, sameRange, sortedCuts, inCut, outputDuration, overlayRect, loadOverlay, loadMusic, drawOverlaysLive, syncMusicLive, prepareOverlays, releaseOverlayRenders, type Edits, type Range } from '../../lib/editor/project';
   import { audioLabel } from '../../lib/editor/burnChecks';
   import { keepAwake, wakeLockSupported } from '../../lib/editor/wakeLock';
   import { importSubtitleFile, classifyFile } from '../../lib/editor/subtitleImport';
@@ -930,6 +966,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     cancelAnimationFrame(rafId);
     const tick = () => {
       if (!loadedVideo) return;
+      if (edits.cuts.length && isPlaying) {
+        const c = inCut(hiddenVideo.currentTime, edits.cuts);
+        if (c) hiddenVideo.currentTime = Math.min(loadedVideo.durationSec, c.end + 0.01);
+      }
+      hiddenVideo.volume = Math.max(0, Math.min(1, edits.origVolume));
+      syncMusicLive(edits.music, hiddenVideo.currentTime, isPlaying, edits.cuts);
       drawPreview(hiddenVideo.currentTime);
       seekBar.value = String(hiddenVideo.currentTime);
       timeDisplay.textContent = `${fmtTime(hiddenVideo.currentTime)} / ${fmtTime(loadedVideo.durationSec)}`;
@@ -939,16 +981,19 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     rafId = requestAnimationFrame(tick);
   }
 
+  const previewWrapEl = document.getElementById('preview-wrap')!;
   function drawPreview(time: number) {
     if (!loadedVideo) return;
     const w = previewCanvas.width;
     const h = previewCanvas.height;
+    previewWrapEl.style.setProperty('--ar', String(w / h));
     try {
       previewCtx.drawImage(hiddenVideo, 0, 0, w, h);
     } catch {
       previewCtx.fillStyle = '#000';
       previewCtx.fillRect(0, 0, w, h);
     }
+    if (edits.overlays.length) drawOverlaysLive(previewCtx, w, h, edits.overlays, time, isPlaying);
     const drew = drawCaptionsAt({ ctx: previewCtx, width: w, height: h }, style, captions, time, second);
     if (!drew && captions.length === 0) {
       // No captions yet — show sample text
@@ -994,12 +1039,13 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     hiddenVideo.currentTime = parseFloat(seekBar.value);
   });
 
-  // ── Editor estilo CapCut: paneles + línea de tiempo ─────────────
+  // ── Editor estilo CapCut: paneles + línea de tiempo + medios ────
   const ccEditor = document.getElementById('stage-editor')!;
+  type CcPanel = 'subs' | 'media' | 'export' | 'style';
   document.querySelectorAll<HTMLButtonElement>('.cc-rail-btn').forEach(btn => {
-    btn.addEventListener('click', () => ccShowPanel(btn.dataset.panel as 'subs' | 'export' | 'style'));
+    btn.addEventListener('click', () => ccShowPanel(btn.dataset.panel as CcPanel));
   });
-  function ccShowPanel(panel: 'subs' | 'export' | 'style') {
+  function ccShowPanel(panel: CcPanel) {
     document.querySelectorAll<HTMLButtonElement>('.cc-rail-btn').forEach(b => b.classList.toggle('is-on', b.dataset.panel === panel));
     ccEditor.classList.toggle('m-style', panel === 'style');
     if (panel !== 'style') {
@@ -1012,28 +1058,45 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if (window.innerWidth < 1024) document.querySelector('.cc-left')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
+  // Estado de la edición (cortes, capas, música). Tiempos del video original.
+  let edits: Edits = newEdits();
+  let ovSeq = 1;
+
   const tlScroll = document.getElementById('tl-scroll')!;
   const tlInner = document.getElementById('tl-inner')!;
   const tlRuler = document.getElementById('tl-ruler')!;
   const tlTrack1 = document.getElementById('tl-track1')!;
   const tlTrack2 = document.getElementById('tl-track2')!;
+  const tlVideo = document.getElementById('tl-video')!;
+  const tlOv = document.getElementById('tl-ov')!;
+  const tlMusic = document.getElementById('tl-music')!;
   const tlPlayhead = document.getElementById('tl-playhead')!;
   const tlZoom = document.getElementById('tl-zoom') as HTMLInputElement;
   const tlSelInfo = document.getElementById('tl-sel')!;
-  type TlTrack = 'main' | 'second';
-  let tlPx = 10;           // píxeles por segundo
-  let tlFitPx = 10;        // zoom que muestra el video entero
+  const tlDelBtn = document.getElementById('tl-del') as HTMLButtonElement;
+  type TlTrack = 'main' | 'second' | 'video' | 'overlay' | 'music';
+  type TlItem = { start: number; end: number; text?: string; offset?: number; srcDur?: number; name?: string };
+  let tlPx = 10;
+  let tlFitPx = 10;
   let tlDur = 0;
   let tlSig = '';
   let tlDragging = false;
   let tlSel: { track: TlTrack; i: number } | null = null;
-  const tlArr = (t: TlTrack) => (t === 'second' ? (second ? second.lines : null) : captions);
+  const isCapTrack = (t: TlTrack) => t === 'main' || t === 'second';
+  function tlArr(t: TlTrack): TlItem[] | null {
+    if (t === 'second') return second ? second.lines : null;
+    if (t === 'main') return captions;
+    if (t === 'overlay') return edits.overlays;
+    if (t === 'music') return edits.music ? [edits.music] : [];
+    return segments(tlDur, edits.splits);
+  }
+  const isCutSeg = (r: Range) => edits.cuts.some(c => sameRange(c, r));
 
   function tlComputeFit() {
     const w = Math.max(200, tlScroll.clientWidth - 16);
     tlFitPx = tlDur > 0 ? w / tlDur : 10;
   }
-  function tlZoomToPx(v: number) { return tlFitPx * Math.pow(200 / tlFitPx, v / 100); }
+  function tlZoomToPx(v: number) { return tlFitPx * Math.pow(Math.max(1, 200 / tlFitPx), v / 100); }
   function tlSetZoom(v: number, keepTime = hiddenVideo.currentTime) {
     tlZoom.value = String(v);
     const anchor = keepTime * tlPx - tlScroll.scrollLeft;
@@ -1050,9 +1113,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   }, { passive: false });
 
   function tlSignature() {
-    const enc = (a: { start: number; end: number; text: string }[] | null) =>
-      a ? a.length + ':' + a.map(c => `${c.start.toFixed(2)},${c.end.toFixed(2)},${c.text.length}`).join(';') : '-';
-    return `${tlDur}|${tlPx.toFixed(3)}|${enc(captions)}|${enc(second ? second.lines : null)}|${tlSel ? tlSel.track + tlSel.i : ''}`;
+    const enc = (a: TlItem[] | null) => a ? a.length + ':' + a.map(c => `${c.start.toFixed(2)},${c.end.toFixed(2)},${(c.text ?? c.name ?? '').length}`).join(';') : '-';
+    return `${tlDur}|${tlPx.toFixed(3)}|${enc(captions)}|${enc(second ? second.lines : null)}|${edits.splits.join(',')}|${enc(edits.cuts)}|${enc(edits.overlays)}|${enc(edits.music ? [edits.music] : null)}|${tlSel ? tlSel.track + tlSel.i : ''}`;
   }
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   function tlRender(force = false) {
@@ -1067,28 +1129,31 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const sig = tlSignature();
     if (!force && sig === tlSig) return;
     tlSig = sig;
-    const width = Math.ceil(tlDur * tlPx) + 12;
-    tlInner.style.width = width + 'px';
-    // Regla: un número cada ~80 px
+    tlInner.style.width = (Math.ceil(tlDur * tlPx) + 12) + 'px';
     const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
     const step = steps.find(s => s * tlPx >= 80) ?? 900;
     const minor = step / 5;
     let ruler = '';
     for (let k = 0; k * minor <= tlDur + 0.001; k++) {
       const t = Math.round(k * minor * 1000) / 1000;
-      const major = k % 5 === 0;
-      ruler += major
-        ? `<div class="cc-tl-tick" style="left:${(t * tlPx).toFixed(1)}px">${fmtTime(t)}</div>`
+      const lbl = step < 1 ? `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}` : fmtTime(t);
+      ruler += k % 5 === 0
+        ? `<div class="cc-tl-tick" style="left:${(t * tlPx).toFixed(1)}px">${lbl}</div>`
         : `<div class="cc-tl-tick minor" style="left:${(t * tlPx).toFixed(1)}px"></div>`;
     }
     tlRuler.innerHTML = ruler;
     const clips = (t: TlTrack, cls: string) => (tlArr(t) || []).map((c, i) => {
       const sel = tlSel && tlSel.track === t && tlSel.i === i ? ' is-sel' : '';
+      const cut = t === 'video' && isCutSeg(c) ? ' is-cut' : '';
       const left = c.start * tlPx, w = Math.max(3, (c.end - c.start) * tlPx);
-      return `<div class="cc-tl-clip ${cls}${sel}" data-t="${t}" data-i="${i}" style="left:${left.toFixed(1)}px;width:${w.toFixed(1)}px" title="${esc(c.text)}">${w > 24 ? esc(c.text) : ''}</div>`;
+      const label = t === 'video' ? (cut ? '✂ cortado' : '') : (c.text ?? c.name ?? '');
+      return `<div class="cc-tl-clip ${cls}${sel}${cut}" data-t="${t}" data-i="${i}" style="left:${left.toFixed(1)}px;width:${w.toFixed(1)}px" title="${esc(label)}">${w > 24 ? esc(label) : ''}</div>`;
     }).join('');
     tlTrack1.innerHTML = clips('main', 't1');
     tlTrack2.innerHTML = clips('second', 't2');
+    tlVideo.innerHTML = clips('video', 'tv');
+    tlOv.innerHTML = clips('overlay', 'to');
+    tlMusic.innerHTML = clips('music', 'tm');
     tlPaintSelInfo();
     tlMovePlayhead(hiddenVideo.currentTime);
   }
@@ -1100,10 +1165,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       if (x > tlScroll.scrollLeft + vw - 40 || x < tlScroll.scrollLeft) tlScroll.scrollLeft = Math.max(0, x - 40);
     }
   }
+  const trackName: Record<TlTrack, string> = { main: 'Sub 1', second: 'Sub 2', video: 'Video', overlay: 'Capa', music: 'Música' };
   function tlPaintSelInfo() {
     const arr = tlSel ? tlArr(tlSel.track) : null;
     const c = arr && tlSel ? arr[tlSel.i] : null;
-    tlSelInfo.textContent = c ? `${tlSel!.track === 'main' ? 'Sub 1' : 'Sub 2'} · ${fmtTime(c.start)}–${fmtTime(c.end)} · ${c.text.slice(0, 60)}` : '';
+    let extra = '';
+    if (c && tlSel!.track === 'video') extra = isCutSeg(c) ? ' · cortado (Borrar lo restaura)' : ' · Borrar lo corta';
+    tlSelInfo.textContent = c ? `${trackName[tlSel!.track]} · ${fmtTime(c.start)}–${fmtTime(c.end)}${extra} · ${(c.text ?? c.name ?? '').slice(0, 50)}` : '';
+    tlDelBtn.textContent = c && tlSel!.track === 'video' && isCutSeg(c) ? '↺ Restaurar' : '🗑 Borrar';
   }
   function tlSeek(t: number) {
     if (!loadedVideo) return;
@@ -1114,9 +1183,10 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   }
   function tlSelect(track: TlTrack, i: number, scrollList = true) {
     tlSel = { track, i };
-    if (editTarget !== track) { editTarget = track; renderCaptionsList(); }
+    if (isCapTrack(track) && editTarget !== track) { editTarget = track as 'main' | 'second'; renderCaptionsList(); }
     tlRender(true);
-    if (!scrollList) return;
+    if (track === 'overlay' || track === 'music') { ccShowPanel('media'); renderMedia(); }
+    if (!scrollList || !isCapTrack(track)) return;
     captionsList.querySelectorAll('.is-sel').forEach(n => n.classList.remove('is-sel'));
     const row = captionsList.querySelector<HTMLElement>(`[data-row="${i}"]`);
     if (row) { row.classList.add('is-sel'); row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
@@ -1125,8 +1195,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const r = tlInner.getBoundingClientRect();
     return (clientX - r.left) / tlPx;
   }
-  // Clic en la regla o en un lugar vacío: mover el cursor
-  [tlRuler, tlTrack1, tlTrack2, document.getElementById('tl-video')!].forEach(el => {
+  [tlRuler, tlTrack1, tlTrack2, tlOv, tlMusic].forEach(el => {
     el.addEventListener('pointerdown', e => {
       if ((e.target as HTMLElement).closest('.cc-tl-clip')) return;
       tlSeek(tlTimeAt(e.clientX));
@@ -1136,7 +1205,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       window.addEventListener('pointerup', up);
     });
   });
-  // Arrastrar un clip (mover) o sus bordes (recortar)
+  // Arrastrar un clip (mover) o sus bordes (recortar). Los tramos del video sólo se eligen.
   tlInner.addEventListener('pointerdown', e => {
     const clip = (e.target as HTMLElement).closest<HTMLElement>('.cc-tl-clip');
     if (!clip) return;
@@ -1145,13 +1214,21 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const i = parseInt(clip.dataset.i!);
     const arr = tlArr(track);
     if (!arr || !arr[i]) return;
+    if (track === 'video') {
+      tlSelect('video', i);
+      tlSeek(tlTimeAt(e.clientX));
+      return;
+    }
     const c = arr[i];
     const r = clip.getBoundingClientRect();
     const edge = 7;
     const mode: 'l' | 'r' | 'm' = e.clientX - r.left < edge ? 'l' : r.right - e.clientX < edge ? 'r' : 'm';
-    const x0 = e.clientX, s0 = c.start, e0 = c.end;
-    const prevEnd = i > 0 ? arr[i - 1].end : 0;
-    const nextStart = i < arr.length - 1 ? arr[i + 1].start : tlDur;
+    const x0 = e.clientX, s0 = c.start, e0 = c.end, o0 = c.offset ?? 0;
+    const cap = isCapTrack(track);
+    const prevEnd = cap && i > 0 ? arr[i - 1].end : 0;
+    const nextStart = cap && i < arr.length - 1 ? arr[i + 1].start : tlDur;
+    // Un video o audio no se puede estirar más allá de lo que dura (salvo música en repetición).
+    const maxLen = (track === 'overlay' || (track === 'music' && !(c as any).loop)) && isFinite(c.srcDur ?? Infinity) ? (c.srcDur! - o0) : Infinity;
     let moved = false;
     tlDragging = true;
     clip.setPointerCapture(e.pointerId);
@@ -1165,9 +1242,13 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         const ns = Math.max(prevEnd, Math.min(nextStart - len, s0 + dt));
         c.start = ns; c.end = ns + len;
       } else if (mode === 'l') {
-        c.start = Math.max(prevEnd, Math.min(e0 - 0.2, s0 + dt));
+        let ns = Math.max(prevEnd, Math.min(e0 - 0.2, s0 + dt));
+        if (c.offset !== undefined) ns = Math.max(ns, s0 - o0); // no antes del comienzo del archivo
+        c.start = ns;
+        if (c.offset !== undefined) c.offset = Math.max(0, o0 + (ns - s0));
       } else {
-        c.end = Math.min(nextStart, Math.max(s0 + 0.2, e0 + dt));
+        c.end = Math.min(nextStart, s0 + maxLen + (c.offset !== undefined ? 0 : 0), Math.max(s0 + 0.2, e0 + dt));
+        if (c.offset !== undefined && isFinite(maxLen)) c.end = Math.min(c.end, c.start + (c.srcDur! - c.offset));
       }
       clip.style.left = (c.start * tlPx).toFixed(1) + 'px';
       clip.style.width = Math.max(3, (c.end - c.start) * tlPx).toFixed(1) + 'px';
@@ -1180,7 +1261,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       tlDragging = false;
       if (moved) {
         if (track === 'main') delete (c as any).words;
-        renderCaptionsList();
+        if (cap) renderCaptionsList();
         tlSelect(track, i);
       } else {
         tlSelect(track, i);
@@ -1193,14 +1274,30 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   });
 
   // Herramientas: dividir, agregar, borrar
-  function tlTarget(): { track: TlTrack; arr: CaptionLine[] } | null {
-    const track: TlTrack = tlSel ? tlSel.track : editTarget;
+  function tlCapTarget(): { track: 'main' | 'second'; arr: CaptionLine[] } | null {
+    const track = tlSel && isCapTrack(tlSel.track) ? tlSel.track as 'main' | 'second' : editTarget;
     const arr = tlArr(track) as CaptionLine[] | null;
     return arr ? { track, arr } : null;
   }
+  function splitVideoAt(t: number) {
+    if (t <= 0.1 || t >= tlDur - 0.1) return;
+    const segs = segments(tlDur, edits.splits);
+    const seg = segs.find(s => t > s.start && t < s.end);
+    if (!seg || isCutSeg(seg) || edits.splits.some(x => Math.abs(x - t) < 0.05)) return;
+    edits.splits.push(t);
+    edits.splits.sort((a, b) => a - b);
+    const idx = segments(tlDur, edits.splits).findIndex(s => Math.abs(s.start - t) < 1e-3);
+    tlSelect('video', Math.max(0, idx));
+    renderMedia();
+  }
   function tlSplit() {
-    const tg = tlTarget(); if (!tg) return;
     const t = hiddenVideo.currentTime;
+    if (!tlSel || tlSel.track === 'video') { splitVideoAt(t); return; }
+    if (tlSel.track === 'overlay' || tlSel.track === 'music') {
+      tlSelInfo.textContent = 'Para Dividir elegí un subtítulo o un tramo del video.';
+      return;
+    }
+    const tg = tlCapTarget(); if (!tg) return;
     const i = tg.arr.findIndex(c => t > c.start + 0.1 && t < c.end - 0.1);
     if (i < 0) { tlSelInfo.textContent = 'Poné el cursor rojo encima de un subtítulo para dividirlo.'; return; }
     const c = tg.arr[i];
@@ -1214,7 +1311,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     drawPreview(t);
   }
   function tlAdd() {
-    const tg = tlTarget(); if (!tg || !loadedVideo) return;
+    const tg = tlCapTarget(); if (!tg || !loadedVideo) return;
     const t = hiddenVideo.currentTime;
     if (tg.arr.some(c => t >= c.start && t < c.end)) { tlSelInfo.textContent = 'Ya hay un subtítulo en este punto: usá Dividir o mové el cursor.'; return; }
     const next = tg.arr.find(c => c.start > t);
@@ -1231,8 +1328,24 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   }
   function tlDelete() {
     if (!tlSel) return;
-    const arr = tlArr(tlSel.track); if (!arr) return;
-    arr.splice(tlSel.i, 1);
+    const { track, i } = tlSel;
+    if (track === 'video') {
+      const seg = segments(tlDur, edits.splits)[i];
+      if (!seg) return;
+      const k = edits.cuts.findIndex(c => sameRange(c, seg));
+      if (k >= 0) edits.cuts.splice(k, 1);
+      else {
+        const kept = segments(tlDur, edits.splits).filter(s => !isCutSeg(s));
+        if (kept.length <= 1) { tlSelInfo.textContent = 'No se puede cortar todo el video.'; return; }
+        edits.cuts.push({ ...seg });
+      }
+      tlRender(true); renderMedia();
+      return;
+    }
+    if (track === 'music') { removeMusic(); return; }
+    if (track === 'overlay') { removeOverlay(i); return; }
+    const arr = tlArr(track); if (!arr) return;
+    arr.splice(i, 1);
     tlSel = null;
     renderCaptionsList();
     tlRender(true);
@@ -1242,7 +1355,6 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   document.getElementById('tl-add')!.addEventListener('click', tlAdd);
   document.getElementById('tl-del')!.addEventListener('click', tlDelete);
 
-  // Atajos de teclado tipo CapCut (fuera de los campos de texto)
   window.addEventListener('keydown', e => {
     if (!loadedVideo || stageEditor.classList.contains('hidden')) return;
     const tag = (e.target as HTMLElement).tagName;
@@ -1253,7 +1365,6 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     else if (e.key === 's' || e.key === 'S') { tlSplit(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { if (tlSel) { e.preventDefault(); tlDelete(); } }
   });
-  // Los cambios hechos en la lista (o por traducir/importar) se reflejan solos
   setInterval(() => { if (!document.hidden) tlRender(); }, 400);
   window.addEventListener('resize', () => {
     if (!loadedVideo) return;
@@ -1261,6 +1372,154 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     tlComputeFit();
     if (atFit) { tlPx = tlFitPx; tlRender(true); }
   });
+
+  // ── Panel Medios ────────────────────────────────────────────────
+  const mdMusicFile = document.getElementById('md-music-file') as HTMLInputElement;
+  const mdOvFile = document.getElementById('md-ov-file') as HTMLInputElement;
+  const mdMusicVol = document.getElementById('md-music-vol') as HTMLInputElement;
+  const mdOrigVol = document.getElementById('md-orig-vol') as HTMLInputElement;
+  const mdMusicLoop = document.getElementById('md-music-loop') as HTMLInputElement;
+  const mdOvList = document.getElementById('md-ov-list')!;
+  document.getElementById('md-music-add')!.addEventListener('click', () => mdMusicFile.click());
+  document.getElementById('md-ov-add')!.addEventListener('click', () => mdOvFile.click());
+  mdMusicFile.addEventListener('change', async () => {
+    const f = mdMusicFile.files?.[0]; mdMusicFile.value = '';
+    if (!f || !loadedVideo) return;
+    try {
+      if (edits.music) removeMusic();
+      edits.music = await loadMusic(f, Math.min(hiddenVideo.currentTime, Math.max(0, tlDur - 1)), tlDur);
+      renderMedia(); tlSelect('music', 0);
+    } catch (e: any) { alert(e?.message || 'No se pudo abrir el audio'); }
+  });
+  mdOvFile.addEventListener('change', async () => {
+    const f = mdOvFile.files?.[0]; mdOvFile.value = '';
+    if (!f || !loadedVideo) return;
+    try {
+      const o = await loadOverlay(f, ovSeq++, Math.min(hiddenVideo.currentTime, Math.max(0, tlDur - 0.5)), tlDur);
+      edits.overlays.push(o);
+      renderMedia(); tlSelect('overlay', edits.overlays.length - 1);
+      drawPreview(hiddenVideo.currentTime);
+    } catch (e: any) { alert(e?.message || 'No se pudo abrir el archivo'); }
+  });
+  mdMusicVol.addEventListener('input', () => { if (edits.music) edits.music.volume = +mdMusicVol.value / 100; document.getElementById('md-music-vol-v')!.textContent = mdMusicVol.value + '%'; });
+  mdOrigVol.addEventListener('input', () => { edits.origVolume = +mdOrigVol.value / 100; document.getElementById('md-orig-vol-v')!.textContent = mdOrigVol.value + '%'; });
+  mdMusicLoop.addEventListener('change', () => {
+    if (!edits.music) return;
+    edits.music.loop = mdMusicLoop.checked;
+    edits.music.end = mdMusicLoop.checked ? tlDur : Math.min(tlDur, edits.music.start + edits.music.srcDur - edits.music.offset);
+    tlRender(true);
+  });
+  document.getElementById('md-music-del')!.addEventListener('click', removeMusic);
+  function removeMusic() {
+    if (!edits.music) return;
+    edits.music.el.pause(); URL.revokeObjectURL(edits.music.url);
+    edits.music = null;
+    if (tlSel?.track === 'music') tlSel = null;
+    renderMedia(); tlRender(true);
+  }
+  function removeOverlay(i: number) {
+    const o = edits.overlays[i]; if (!o) return;
+    if (o.kind === 'video') (o.el as HTMLVideoElement).pause();
+    URL.revokeObjectURL(o.url);
+    edits.overlays.splice(i, 1);
+    if (tlSel?.track === 'overlay') tlSel = null;
+    renderMedia(); tlRender(true); drawPreview(hiddenVideo.currentTime);
+  }
+  function renderMedia() {
+    const m = edits.music;
+    document.getElementById('md-music-empty')!.classList.toggle('hidden', !!m);
+    document.getElementById('md-music-box')!.classList.toggle('hidden', !m);
+    if (m) {
+      document.getElementById('md-music-name')!.textContent = `${m.name} · ${fmtTime(m.start)}–${fmtTime(m.end)}`;
+      mdMusicVol.value = String(Math.round(m.volume * 100));
+      document.getElementById('md-music-vol-v')!.textContent = mdMusicVol.value + '%';
+      mdMusicLoop.checked = m.loop;
+    }
+    mdOrigVol.value = String(Math.round(edits.origVolume * 100));
+    document.getElementById('md-orig-vol-v')!.textContent = mdOrigVol.value + '%';
+    const selOv = tlSel?.track === 'overlay' ? tlSel.i : -1;
+    mdOvList.innerHTML = edits.overlays.map((o, i) => `
+      <div class="cc-ov ${i === selOv ? 'is-sel' : ''}" data-ov="${i}">
+        <div class="flex items-center gap-2"><span class="truncate flex-1">${o.kind === 'video' ? '🎬' : '🖼'} ${esc(o.name)}</span>
+          <button type="button" class="cc-btn !py-0.5" data-ovdel="${i}">✕</button></div>
+        <div class="text-[11px] text-slate-500">${fmtTime(o.start)}–${fmtTime(o.end)}</div>
+        <label class="cc-row">Tamaño <input type="range" min="5" max="100" value="${Math.round(o.w * 100)}" data-ovk="w" data-i="${i}" /></label>
+        <label class="cc-row">Horizontal <input type="range" min="0" max="100" value="${Math.round(o.x * 100)}" data-ovk="x" data-i="${i}" /></label>
+        <label class="cc-row">Vertical <input type="range" min="0" max="100" value="${Math.round(o.y * 100)}" data-ovk="y" data-i="${i}" /></label>
+        <label class="cc-row">Opacidad <input type="range" min="10" max="100" value="${Math.round(o.opacity * 100)}" data-ovk="opacity" data-i="${i}" /></label>
+        <div class="flex gap-2"><button type="button" class="cc-btn flex-1 justify-center" data-ovfull="${i}">Pantalla completa</button></div>
+      </div>`).join('') || '<p class="cc-help">Todavía no hay capas.</p>';
+    mdOvList.querySelectorAll<HTMLInputElement>('input[data-ovk]').forEach(el => el.addEventListener('input', () => {
+      const o = edits.overlays[+el.dataset.i!]; if (!o) return;
+      (o as any)[el.dataset.ovk!] = +el.value / 100;
+      if (!isPlaying) { if (hiddenVideo.currentTime < o.start || hiddenVideo.currentTime >= o.end) hiddenVideo.currentTime = o.start + 0.01; setTimeout(() => drawPreview(hiddenVideo.currentTime), 30); }
+    }));
+    mdOvList.querySelectorAll<HTMLButtonElement>('[data-ovdel]').forEach(b => b.addEventListener('click', () => removeOverlay(+b.dataset.ovdel!)));
+    mdOvList.querySelectorAll<HTMLButtonElement>('[data-ovfull]').forEach(b => b.addEventListener('click', () => {
+      const o = edits.overlays[+b.dataset.ovfull!]; if (!o || !loadedVideo) return;
+      const fitW = Math.min(1, (loadedVideo.width / loadedVideo.height) / (o.natW / Math.max(1, o.natH)));
+      o.x = 0.5; o.y = 0.5; o.w = fitW; renderMedia(); drawPreview(hiddenVideo.currentTime);
+    }));
+    const cutsBox = document.getElementById('md-cuts')!;
+    const cs = sortedCuts(edits.cuts);
+    cutsBox.innerHTML = cs.length
+      ? cs.map(c => `<div>✂ ${fmtTime(c.start)}–${fmtTime(c.end)} (${(c.end - c.start).toFixed(1)} s)</div>`).join('') +
+        `<div class="text-emerald-300 pt-1">Duración final: ${fmtTime(outputDuration(tlDur, cs))} de ${fmtTime(tlDur)}</div>`
+      : '<span class="text-slate-500">Sin cortes.</span>';
+  }
+  /** Arrastrar una capa sobre el video para moverla (antes que el arrastre del subtítulo). */
+  function overlayAtCanvas(ev: PointerEvent): number {
+    if (!loadedVideo) return -1;
+    const r = previewCanvas.getBoundingClientRect();
+    const fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
+    const t = hiddenVideo.currentTime;
+    for (let i = edits.overlays.length - 1; i >= 0; i--) {
+      const o = edits.overlays[i];
+      if (t < o.start || t >= o.end) continue;
+      const rect = overlayRect(o, 1, 1);
+      const hFrac = (o.w * (o.natH / Math.max(1, o.natW))) * (loadedVideo.width / loadedVideo.height);
+      if (fx >= rect.x && fx <= rect.x + rect.w && fy >= o.y - hFrac / 2 && fy <= o.y + hFrac / 2) return i;
+    }
+    return -1;
+  }
+  previewCanvas.addEventListener('pointerdown', ev => {
+    const i = overlayAtCanvas(ev);
+    if (i < 0) return;
+    ev.stopImmediatePropagation();
+    ev.preventDefault();
+    const o = edits.overlays[i];
+    const r = previewCanvas.getBoundingClientRect();
+    const x0 = ev.clientX, y0 = ev.clientY, ox = o.x, oy = o.y;
+    previewCanvas.setPointerCapture(ev.pointerId);
+    tlSelect('overlay', i, false);
+    const move = (e: PointerEvent) => {
+      o.x = Math.max(0, Math.min(1, ox + (e.clientX - x0) / r.width));
+      o.y = Math.max(0, Math.min(1, oy + (e.clientY - y0) / r.height));
+      drawPreview(hiddenVideo.currentTime);
+    };
+    const up = () => { previewCanvas.removeEventListener('pointermove', move, true); previewCanvas.removeEventListener('pointerup', up, true); renderMedia(); };
+    previewCanvas.addEventListener('pointermove', move, true);
+    previewCanvas.addEventListener('pointerup', up, true);
+  }, { capture: true });
+  function resetEdits() {
+    edits.music?.el.pause();
+    edits.overlays.forEach(o => { if (o.kind === 'video') (o.el as HTMLVideoElement).pause(); URL.revokeObjectURL(o.url); });
+    if (edits.music) URL.revokeObjectURL(edits.music.url);
+    edits = newEdits();
+    tlSel = null;
+    renderMedia();
+  }
+  /** Lo que el exportador necesita, a la medida de salida. */
+  async function editsForBurn(W: number, H: number, onStatus?: (s: string) => void) {
+    if (!hasEdits(edits)) return { edits: null, release: () => {} };
+    const overlays = await prepareOverlays(edits.overlays, W, H, onStatus);
+    const m = edits.music;
+    return {
+      edits: { cuts: sortedCuts(edits.cuts), overlays, origVolume: edits.origVolume, music: m ? { file: m.file, start: m.start, end: m.end, offset: m.offset, volume: m.volume, loop: m.loop } : null },
+      release: () => releaseOverlayRenders(overlays)
+    };
+  }
+  renderMedia();
 
   // ── Captions UI ─────────────────────────────────────────────────
   // Qué subtítulo se edita en la lista y se mueve arrastrando: 1 = principal, 2 = otro idioma.
@@ -2126,9 +2385,11 @@ Continue?`;
     };
 
     let probe: FastProbe | null = null;
+    const ed = await editsForBurn(Math.floor(lv.width / 2) * 2, Math.floor(lv.height / 2) * 2, s => onP({ stage: 'preparing', percent: 1, note: s }));
     if (fastPathAvailable(lv.file)) {
       try {
         const result = await fastBurnVideo({
+          edits: ed.edits,
           file: lv.file,
           width: lv.width,
           height: lv.height,
@@ -2142,8 +2403,11 @@ Continue?`;
             reportStart({ path: 'fast', v: p.vcodec, a: p.acodec ?? '', na: p.audioTracks, fps: p.fps, moovEnd: p.moovAtEnd, st: p.streamed ? 1 : 0 });
           }
         }, p => progress({ ...p, fast: true }));
+        ed.release();
         return { result, fast: true };
       } catch (e: any) {
+        ed.release();
+        if (ed.edits) throw new Error('No se pudo exportar con los cortes / música / capas: ' + (e?.message || e) + '. Probá con un video MP4 (H.264 + AAC).');
         const stage = e instanceof FastPathError ? e.stage : 'run';
         reportStart({ path: 'realtime', why: 'probe failed' });
         trackStep('burn_fast_failed', {
@@ -2166,6 +2430,8 @@ Continue?`;
         onP({ stage: 'preparing', percent: 0, note });
       }
     } else {
+      ed.release();
+      if (ed.edits) throw new Error('Los cortes, la música y las capas necesitan un video MP4 o MOV.');
       note = "this file type can't use fast mode";
       reportStart({ path: 'realtime', why: 'not mp4/mov' });
     }
@@ -2335,7 +2601,7 @@ Continue?`;
     const { width, height } = scaleToShortSide(lv.width, lv.height, 720);
     // ~3,5 Mbps a 720p: se ve bien y WhatsApp lo recomprime igual.
     const bitrate = Math.round(Math.min(3_500_000, Math.max(800_000, width * height * 3.8)));
-    const estParts = Math.max(1, Math.ceil(((bitrate + 160_000) * lv.durationSec / 8) / (maxMb * 1024 * 1024 * 0.95)));
+    const estParts = Math.max(1, Math.ceil(((bitrate + 160_000) * outputDuration(lv.durationSec, edits.cuts) / 8) / (maxMb * 1024 * 1024 * 0.95)));
     const baseName = (lv.file.name || 'video').replace(/\.[^.]+$/, '');
     const saved: string[] = [];
 
@@ -2352,8 +2618,12 @@ Continue?`;
     burnEta.textContent = `Unas ${estParts} parte${estParts === 1 ? '' : 's'} de hasta ${maxMb} MB.`;
     const releaseAwake = keepAwake();
     const t0 = performance.now();
+    let edRelease = () => {};
     try {
+      const ed = await editsForBurn(width, height, st => { burnEta.textContent = st; });
+      edRelease = ed.release;
       await fastBurnVideo({
+        edits: ed.edits,
         file: lv.file,
         width,
         height,
@@ -2391,6 +2661,7 @@ Continue?`;
       burnStage.textContent = '❌ Falló';
       burnEta.textContent = why;
     } finally {
+      edRelease();
       releaseAwake();
       syncWhatsAppState();
       syncBurnButtonsState();
@@ -2490,6 +2761,7 @@ Continue?`;
     if (loadedVideo) revokeLoaded(loadedVideo);
     loadedVideo = null;
     captions = [];
+    resetEdits();
     bridgeBackup = null;
     bridgeUndo.classList.add('hidden');
     bridgePanel.classList.add('hidden');
@@ -2566,8 +2838,8 @@ Continue?`;
   .cc-left #captions-list > div.is-sel { border-color: #f97316 !important; box-shadow: 0 0 0 1px #f97316; }
   .cc-left .bg-ink-soft, .cc-right .bg-ink-soft { background: #1d1d23; }
 
-  .cc-player { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #0a0a0c; border-radius: 8px; }
-  .cc-player #preview-wrap { max-height: 100% !important; max-width: 100%; height: 100%; border: 0; border-radius: 4px; }
+  .cc-player { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #0a0a0c; border-radius: 8px; container-type: size; }
+  .cc-player #preview-wrap { --ar: 1.7778; width: min(100cqw, 100cqh * var(--ar)) !important; height: auto; max-height: none !important; aspect-ratio: var(--ar) !important; border: 0; border-radius: 4px; margin: 0; }
   .cc-transport { display: flex; align-items: center; gap: 8px; padding: 2px 4px; }
   .cc-transport .btn-ghost { background: #23232a; border-color: #2f2f37; }
   .cc-hint { font-size: 11px; color: #a1a1aa; text-align: center; }
@@ -2601,6 +2873,18 @@ Continue?`;
   .cc-tl-playhead::before { content: ""; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top-color: #f43f5e; }
 
   .cc-only-mobile { display: none; }
+  .cc-card { border: 1px solid #26262d; border-radius: 10px; padding: 10px; background: #1a1a20; }
+  .cc-card-title { font-weight: 700; color: #f3f4f6; margin-bottom: 8px; font-size: 13px; }
+  .cc-help { font-size: 11.5px; color: #8b8b96; margin-top: 6px; line-height: 1.4; }
+  .cc-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #c4c4cc; }
+  .cc-row input[type=range] { flex: 1; accent-color: #f97316; min-width: 0; }
+  .cc-ov { border: 1px solid #2a2a31; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+  .cc-ov.is-sel { border-color: #f97316; }
+  .cc-tl-clip.tv { background: #17324f; border: 1px solid #2b5c93; color: #93c5fd; cursor: pointer; }
+  .cc-tl-clip.tv::before, .cc-tl-clip.tv::after { display: none; }
+  .cc-tl-clip.tv.is-cut { background: repeating-linear-gradient(45deg,#3b1219 0 6px,#2a0d12 6px 12px); border-color: #b91c1c; color: #fca5a5; }
+  .cc-tl-clip.to { background: #2e1d4a; border: 1px solid #7c3aed; color: #ddd6fe; }
+  .cc-tl-clip.tm { background: #123826; border: 1px solid #15803d; color: #bbf7d0; }
 
   /* Tablet y celular: todo apilado */
   @media (max-width: 1023px) {
@@ -2609,7 +2893,8 @@ Continue?`;
     .cc-only-mobile { display: flex; }
     .cc-rail { flex-direction: row; justify-content: space-around; }
     .cc-rail-btn { flex: 1; }
-    .cc-player #preview-wrap { height: auto; max-height: 55vh !important; }
+    .cc-player { container-type: normal; }
+    .cc-player #preview-wrap { width: min(100%, 55vh * var(--ar)) !important; }
     .cc-left, .cc-right { overflow: visible; }
     .cc-left #captions-list { max-height: 45vh; }
     .cc-editor.m-style .cc-left { display: none; }

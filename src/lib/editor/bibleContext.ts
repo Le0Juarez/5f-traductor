@@ -17,14 +17,14 @@ import { BOOKS, fold, rewriteReferences } from './bibleBooks';
  *  quita lugar a la transcripción (Whisper tiene 448 tokens por bloque) y uno largo hace
  *  que el modelo lo repita en los silencios. Los 66 libros se corrigen después. */
 const PROMPT_ES =
-  'Prédica y ministración en la iglesia. Gloria a Dios, aleluya. Jesús, Cristo, Espíritu Santo, Jehová, Yeshúa. ' +
+  'Prédica y ministración en la iglesia con la Apóstol Kathryn Krick. Gloria a Dios, aleluya. Jesús, Cristo, Espíritu Santo, Jehová, Yeshúa. ' +
   'Unción, avivamiento, liberación, echar fuera demonios en el nombre de Jesús, santidad, arrepentimiento, gracia, ' +
   'misericordia, la sangre de Cristo, la Palabra, profecía, el llamado, el Reino de Dios. ' +
   'Génesis, Éxodo, Salmos, Proverbios, Isaías, Mateo, Marcos, Lucas, Juan, Hechos, Romanos, Corintios, Gálatas, ' +
   'Efesios, Filipenses, Hebreos, Santiago, Pedro, Apocalipsis.';
 
 const PROMPT_EN =
-  'Preaching and ministry at church. Glory to God, hallelujah. Jesus, Christ, the Holy Spirit, the Lord, Yeshua. ' +
+  'Preaching and ministry at church with Apostle Kathryn Krick. Glory to God, hallelujah. Jesus, Christ, the Holy Spirit, the Lord, Yeshua. ' +
   "Anointing, revival, deliverance, casting out demons in Jesus' name, holiness, repentance, grace, mercy, " +
   'the blood of Jesus, the Word, prophecy, the calling, the Kingdom of God. ' +
   'Genesis, Exodus, Psalms, Proverbs, Isaiah, Matthew, Mark, Luke, John, Acts, Romans, Corinthians, Galatians, ' +
@@ -84,6 +84,9 @@ const w = (s: string, flags = 'gi') => new RegExp(`(?<![\\p{L}])${s}(?![\\p{L}])
 
 /** Lo que Whisper suele escribir mal en una prédica en español. */
 const ASR_ES: Rule[] = [
+  // Apóstol Kathryn Krick: Whisper la escribe Catherine/Katherine/Kathrin Crick/Krik/Kric.
+  [w('(?:c|k)ath?(?:e|a)?r(?:i|y)n(?:e)? (?:c|k)ri(?:c|k|ck)k?'), 'Kathryn Krick'],
+  [w('ap[oó]stol(?= Kathryn Krick)'), 'Apóstol'],
   [w('administraci[oó]n(?= (?:de|del|en|y) (?:liberaci[oó]n|sanidad|esp[ií]ritu))'), 'ministración'],
   [w('esp[ií]ritu santo'), 'Espíritu Santo'],
   [w('jehov[aá]'), 'Jehová'],
@@ -105,6 +108,9 @@ const ASR_ES: Rule[] = [
 ];
 
 const ASR_EN: Rule[] = [
+  // Apóstol Kathryn Krick: Whisper la escribe Catherine/Katherine/Kathrin Crick/Krik/Kric.
+  [w('(?:c|k)ath?(?:e|a)?r(?:i|y)n(?:e)? (?:c|k)ri(?:c|k|ck)k?'), 'Kathryn Krick'],
+  [w('apostle(?= Kathryn Krick)'), 'Apostle'],
   [w('holy spirit'), 'Holy Spirit'],
   [w('holy ghost'), 'Holy Ghost'],
   [w('jehovah'), 'Jehovah'],

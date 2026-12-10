@@ -10,6 +10,8 @@ const w = (s: string) => new RegExp(`\\b${s}\\b`, 'gi');
 
 /** Correcciones sobre texto ya traducido al ESPAÑOL. */
 const TO_ES: Rule[] = [
+  [/\b(?:c|k)ath?(?:e|a)?r(?:i|y)n(?:e)? (?:c|k)ri(?:c|k|ck)k?\b/gi, 'Kathryn Krick'],
+  [/\bap[oó]stola? (?=Kathryn Krick)/gi, 'la Apóstol '],
   [w('salir fuera'), 'sal fuera'],
   [w('expulsar'), 'echar fuera'],
   [w('expulsa'), 'echa fuera'],
@@ -43,6 +45,8 @@ const TO_ES: Rule[] = [
 
 /** Correcciones sobre texto ya traducido al INGLÉS. */
 const TO_EN: Rule[] = [
+  [/\b(?:c|k)ath?(?:e|a)?r(?:i|y)n(?:e)? (?:c|k)ri(?:c|k|ck)k?\b/gi, 'Kathryn Krick'],
+  [/\b(?:the )?apostle (?=Kathryn Krick)/gi, 'Apostle '],
   [w('liberation'), 'deliverance'],
   [w('get out'), 'come out'],
   [w('go out'), 'come out'],
