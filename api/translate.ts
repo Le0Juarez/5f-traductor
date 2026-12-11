@@ -5,7 +5,26 @@
 // AI Gateway es automática en Vercel (token OIDC del proyecto); AI_GATEWAY_API_KEY sólo
 // hace falta fuera de Vercel. El gasto va a los créditos del AI Gateway del equipo.
 
-import { CHURCH_CONTEXT } from '../src/lib/editor/glossary';
+// Copia de CHURCH_CONTEXT (src/lib/editor/glossary.ts): la función no puede importar
+// módulos TS de src en Vercel. Si cambiás uno, cambiá el otro (lo vigila test-bible.mjs).
+const CHURCH_CONTEXT = [
+  'Context: a Pentecostal/charismatic church service (worship, preaching, prophecy, ministry and deliverance',
+  '— casting out demons), often with Apostle Kathryn Krick and her spiritual father Prophet GeorDavie (always spelled GeorDavie). Translate meaning, not word by word: natural,',
+  'spoken church language, keeping the speaker\'s energy and short lines (they are subtitles).',
+  'Vocabulary evangelical churches use (both directions):',
+  "deliverance=liberación, cast out=echar fuera, come out=sal fuera, in Jesus' name=en el nombre de Jesús,",
+  'revival=avivamiento, anointing=unción, this powerful anointing=esta unción poderosa, anointed=ungido,',
+  'praise=alabanza/alabar, let us praise the Lord=alabemos al Señor, worship=adoración/adorar,',
+  'Holy Spirit=Espíritu Santo, the Word=la Palabra, calling=llamado, move of God=mover de Dios,',
+  'right hand=diestra, unclean spirit=espíritu inmundo, renounce=renunciar, loose/release=desatar,',
+  'ministry session=ministración, servant=sierva/siervo, bride of Christ=esposa del Señor.',
+  'Bible verses: when a line quotes Scripture, use the King James wording in English and Reina-Valera in Spanish.',
+  'Capitalize You/Your/He/Him when referring to God in English; Señor with capital S for God in Spanish.',
+  'Fix obvious speech-recognition mistakes before translating: "administración" → ministración,',
+  '"función/canción/fusión poderosa" → unción poderosa, "estunción" → esta unción, "a la bemos" → alabemos,',
+  '"Catherine Crick" → Kathryn Krick, "George David/Geor Davi/Jorge Davi" → GeorDavie, "y mundo" → inmundo, "indigénito" → unigénito.',
+  'Song lyrics: start the line with ♪. If a demon speaks through a person, start the line with (demon) / (demonio).'
+].join('\n');
 
 export const config = { maxDuration: 60 };
 
@@ -94,4 +113,10 @@ export async function POST(req: Request): Promise<Response> {
   }
   console.error('[translate]', lastErr);
   return json({ error: 'No se pudo traducir con la IA', detail: lastErr }, 502);
+}
+
+/** Chequeo rápido: la función está viva y tiene acceso al AI Gateway. */
+export function GET(req: Request): Response {
+  const has = !!(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || req.headers.get('x-vercel-oidc-token'));
+  return json({ ok: true, gateway: has });
 }
