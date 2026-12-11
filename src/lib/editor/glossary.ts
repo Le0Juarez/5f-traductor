@@ -2,12 +2,17 @@
 // alabanza, prédica, ministración y liberación. Se aplica DESPUÉS de traducir.
 // Cada regla: patrón (sin distinguir mayúsculas) → reemplazo. Agregá reglas acá.
 
+import { rewriteReferences } from './bibleBooks';
+
 type Rule = [RegExp, string];
 
 const w = (s: string) => new RegExp(`\\b${s}\\b`, 'gi');
 
 /** Correcciones sobre texto ya traducido al ESPAÑOL. */
 const TO_ES: Rule[] = [
+  [/\b(?:george|jorge|yorch|geor|yor|jor) ?dav(?:id|i|ie|y|e|ies?)\b/gi, 'GeorDavie'],
+  [/\b(?:c|k)ath?(?:e|a)?r(?:i|y)n(?:e)? (?:c|k)ri(?:c|k|ck)k?\b/gi, 'Kathryn Krick'],
+  [/\bap[oó]stola? (?=Kathryn Krick)/gi, 'la Apóstol '],
   [w('salir fuera'), 'sal fuera'],
   [w('expulsar'), 'echar fuera'],
   [w('expulsa'), 'echa fuera'],
@@ -16,6 +21,11 @@ const TO_ES: Rule[] = [
   [w('renacimiento'), 'avivamiento'],
   [w('resurgimiento'), 'avivamiento'],
   [w('ungimiento'), 'unción'],
+  [w('ungüento(?= (?:del|de) (?:Señor|Espíritu|Dios))'), 'unción'],
+  [w('elogiemos'), 'alabemos'],
+  [w('elogiar a Dios'), 'alabar a Dios'],
+  [w('elogiar al Señor'), 'alabar al Señor'],
+  [w('alabanza y culto'), 'alabanza y adoración'],
   [w('Espíritu santo'), 'Espíritu Santo'],
   [w('el espíritu santo'), 'el Espíritu Santo'],
   [w('la palabra de Dios'), 'la Palabra de Dios'],
@@ -31,10 +41,19 @@ const TO_ES: Rule[] = [
   [w('estás libre'), 'eres libre'],
   [w('llamada sobre tu vida'), 'llamado sobre tu vida'],
   [w('llamada especial'), 'llamado especial'],
+  // Libros que un traductor genérico traduce como palabras comunes (sólo seguidos de capítulo)
+  [/\b(?:Jaime|Diego)(?= \d)/g, 'Santiago'],
+  [/\bActos(?= \d)/g, 'Hechos'],
+  [/\bRevelaci[oó]n(?:es)?(?= \d)/g, 'Apocalipsis'],
+  [/\bCanci[oó]n de (?:Salom[oó]n|las canciones|los cantares)(?= \d)/gi, 'Cantares'],
+  [/\bEclesi[aá]stico(?= \d)/g, 'Eclesiastés'],
 ];
 
 /** Correcciones sobre texto ya traducido al INGLÉS. */
 const TO_EN: Rule[] = [
+  [/\b(?:george|jorge|yorch|geor|yor|jor) ?dav(?:id|i|ie|y|e|ies?)\b/gi, 'GeorDavie'],
+  [/\b(?:c|k)ath?(?:e|a)?r(?:i|y)n(?:e)? (?:c|k)ri(?:c|k|ck)k?\b/gi, 'Kathryn Krick'],
+  [/\b(?:the )?apostle (?=Kathryn Krick)/gi, 'Apostle '],
   [w('liberation'), 'deliverance'],
   [w('get out'), 'come out'],
   [w('go out'), 'come out'],
@@ -42,6 +61,10 @@ const TO_EN: Rule[] = [
   [w('rebirth'), 'revival'],
   [w('awakening'), 'revival'],
   [w('unction'), 'anointing'],
+  [w('ointment(?= of the (?:Lord|Holy Spirit|Spirit))'), 'anointing'],
+  [w('let us praise'), "let's praise"],
+  [w('we praise you'), 'we praise You'],
+  [w('praised be the lord'), 'praise the Lord'],
   [w('holy spirit'), 'Holy Spirit'],
   [w('the word of god'), 'the Word of God'],
   [w('preach the word'), 'preach the Word'],
@@ -51,21 +74,40 @@ const TO_EN: Rule[] = [
   [w('move of god'), 'move of God'],
   [w('ministration'), 'ministry'],
   [w('you are released'), 'you are free'],
+  // Libros que un traductor genérico traduce como palabras comunes (sólo seguidos de capítulo)
+  [/\b(?:Facts|Deeds|Acts of the Apostles)(?= \d)/g, 'Acts'],
+  [/\bSantiago(?= \d)/g, 'James'],
+  [/\bApocalypse(?= \d)/g, 'Revelation'],
+  [/\bRevelations(?= \d)/g, 'Revelation'],
+  [/\b(?:Songs|Song of Songs|Canticles)(?= \d)/g, 'Song of Solomon'],
+  [/\bEcclesiastic(?= \d)/g, 'Ecclesiastes'],
+  [/\bHebrew(?= \d)/g, 'Hebrews'],
+  [/\bPhilippines(?= \d)/g, 'Philippians'],
 ];
 
 /** Texto de contexto para el puente a ChatGPT/Claude (traducción de máxima calidad). */
 export const CHURCH_CONTEXT = [
-  'Context: this is a Pentecostal/charismatic church service (worship, preaching, prophecy, ministry and',
-  'deliverance — casting out demons). Translate with the vocabulary evangelical churches use:',
+  'Context: a Pentecostal/charismatic church service (worship, preaching, prophecy, ministry and deliverance',
+  '— casting out demons), often with Apostle Kathryn Krick and her spiritual father Prophet GeorDavie (always spelled GeorDavie). Translate meaning, not word by word: natural,',
+  'spoken church language, keeping the speaker\'s energy and short lines (they are subtitles).',
+  'Vocabulary evangelical churches use (both directions):',
   "deliverance=liberación, cast out=echar fuera, come out=sal fuera, in Jesus' name=en el nombre de Jesús,",
-  'revival=avivamiento, anointing=unción, Holy Spirit=Espíritu Santo, the Word=la Palabra, calling=llamado,',
-  'move of God=mover de Dios, right hand=diestra. Capitalize You/Your/He when referring to God in English.',
-  'Fix obvious speech-recognition mistakes (e.g. "administración" in Spanish is usually "ministración").',
-  'If a demon speaks through a person, start the line with (demon) / (demonio).'
+  'revival=avivamiento, anointing=unción, this powerful anointing=esta unción poderosa, anointed=ungido,',
+  'praise=alabanza/alabar, let us praise the Lord=alabemos al Señor, worship=adoración/adorar,',
+  'Holy Spirit=Espíritu Santo, the Word=la Palabra, calling=llamado, move of God=mover de Dios,',
+  'right hand=diestra, unclean spirit=espíritu inmundo, renounce=renunciar, loose/release=desatar,',
+  'ministry session=ministración, servant=sierva/siervo, bride of Christ=esposa del Señor.',
+  'Bible verses: when a line quotes Scripture, use the King James wording in English and Reina-Valera in Spanish.',
+  'Capitalize You/Your/He/Him when referring to God in English; Señor with capital S for God in Spanish.',
+  'Fix obvious speech-recognition mistakes before translating: "administración" → ministración,',
+  '"función/canción/fusión poderosa" → unción poderosa, "estunción" → esta unción, "a la bemos" → alabemos,',
+  '"Catherine Crick" → Kathryn Krick, "George David/Geor Davi/Jorge Davi" → GeorDavie, "y mundo" → inmundo, "indigénito" → unigénito.',
+  'Song lyrics: start the line with ♪. If a demon speaks through a person, start the line with (demon) / (demonio).'
 ].join('\n');
 
 export function applyGlossary(text: string, target: 'es' | 'en'): string {
   let out = text;
   for (const [re, rep] of target === 'es' ? TO_ES : TO_EN) out = out.replace(re, rep);
-  return out;
+  // Citas con formato uniforme: "Juan 3 16" / "John 3, 16" → "Juan 3:16" / "John 3:16".
+  return rewriteReferences(out, target, target);
 }

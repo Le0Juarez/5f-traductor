@@ -15,6 +15,7 @@ import { drawCaptionsAt } from './subtitleRenderer';
 import type { SecondTrack } from './secondTrack';
 import type { BurnProgress, BurnResult } from './burner';
 import { planAudio, readMp4InfoFromBlob, checkOutput } from './burnChecks';
+import { AudioMixer, inCut, mapTime, outputDuration, sortedCuts, drawOverlaysExport, type Range, type OverlayRender, type MixMusic, type EncodedAudioOut } from './project';
 
 /** Where in the fast path a file gave up. Goes into the `burn_fast_failed` event. */
 export type FastStage = 'probe' | 'audio' | 'decoder' | 'encoder' | 'verify';
@@ -54,6 +55,31 @@ export interface FastBurnOptions {
   bitrate?: number;
   /** Called once the container is parsed, before any decision to give up. */
   onProbe?: (probe: FastProbe) => void;
+  /**
+   * Partir la salida en varios MP4 de como mucho `maxBytes` cada uno (WhatsApp). Cada
+   * parte empieza en un cuadro clave, lleva su propio audio y se entrega con `onPart` apenas
+   * está lista, mientras sigue la codificación de la siguiente.
+   */
+  split?: { maxBytes: number; onPart: (part: SplitPart) => void };
+  /** Edición: tramos cortados, capas encima y música (tiempos del video original). */
+  edits?: { cuts: Range[]; overlays: OverlayRender[]; music: MixMusic | null; origVolume: number } | null;
+}
+
+export interface SplitPart {
+  /** 1, 2, 3… */
+  index: number;
+  blob: Blob;
+  startSec: number;
+  endSec: number;
+}
+
+/** Medidas de salida con el lado corto en `shortSide` como máximo (nunca agranda), pares. */
+export function scaleToShortSide(width: number, height: number, shortSide: number): { width: number; height: number } {
+  const k = Math.min(1, shortSide / Math.min(width, height));
+  return {
+    width: Math.max(2, Math.round((width * k) / 2) * 2),
+    height: Math.max(2, Math.round((height * k) / 2) * 2),
+  };
 }
 
 /** Cheap pre-check: is this file worth attempting the fast path on? */
@@ -175,7 +201,9 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   const estW = Math.max(2, Math.floor(opts.width / 2) * 2);
   const estH = Math.max(2, Math.floor(opts.height / 2) * 2);
   const estBitrate = opts.bitrate ?? Math.min(12_000_000, Math.max(2_000_000, estW * estH * 8));
-  const streamOutput = (estBitrate * opts.durationSec) / 8 > 300 * 1024 * 1024;
+  // Partido para WhatsApp cada parte es chica: se arma en memoria con `moov` al principio.
+  const split = opts.split ?? null;
+  const streamOutput = !split && (estBitrate * opts.durationSec) / 8 > 300 * 1024 * 1024;
   // A fragmented MP4 (`moov` without samples, then moof+mdat pairs) only knows the samples of
   // the fragments parsed so far when onReady fires, so nb_samples counts those, not the file.
   // Frame rate and frame count are then taken from that first stretch.
@@ -199,6 +227,39 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   if (plan.blocker) throw new FastPathError(plan.blocker, 'audio');
   const audioTrack = plan.copy ? (readyInfo.audioTracks ?? []).find((t: any) => t.id === plan.copy!.id) ?? null : null;
   if (plan.copy && !audioTrack) throw new FastPathError('Audio track could not be read', 'audio');
+
+  // ── Edición: cortes, capas y mezcla de audio ─────────────────────
+  const cuts = sortedCuts(opts.edits?.cuts ?? []);
+  const overlays = opts.edits?.overlays ?? [];
+  const outDur = outputDuration(opts.durationSec, cuts);
+  const wantMix = !!opts.edits && (cuts.length > 0 || !!opts.edits.music || opts.edits.origVolume !== 1);
+  let mixer: AudioMixer | null = null;
+  let audioOut: EncodedAudioOut | null = null;
+  if (wantMix && (audioTrack || opts.edits!.music)) {
+    mixer = await AudioMixer.create({
+      src: audioTrack ? {
+        codec: audioTrack.codec,
+        sampleRate: audioTrack.audio?.sample_rate || 44100,
+        channels: audioTrack.audio?.channel_count || 2,
+        description: getAudioSpecificConfig(iso, audioTrack.id, audioTrack.audio?.sample_rate || 44100, audioTrack.audio?.channel_count || 2)
+      } : null,
+      cuts,
+      music: opts.edits!.music,
+      origVolume: opts.edits!.origVolume,
+      outDurationSec: outDur,
+      onChunk: (data, ts, dur) => {
+        audioSamples.push({ data, ts, dur });
+        audioBytesSeen += data.byteLength;
+        audioMaxUs = Math.max(audioMaxUs, ts + dur);
+      }
+    }).catch(e => { throw new FastPathError(String(e?.message || e), 'audio'); });
+    audioOut = mixer.out;
+  } else if (audioTrack) {
+    audioOut = { codec: audioTrack.codec, muxCodec: 'aac', sampleRate: audioTrack.audio?.sample_rate || 44100, channels: audioTrack.audio?.channel_count || 2 };
+  }
+  const audioDecoderConfigOut = () => mixer
+    ? { codec: mixer.out.codec, sampleRate: mixer.out.sampleRate, numberOfChannels: mixer.out.channels, ...(mixer.out.description ? { description: mixer.out.description } : {}) }
+    : { codec: audioTrack.codec, sampleRate: audioTrack.audio?.sample_rate || 44100, numberOfChannels: audioTrack.audio?.channel_count || 2, description: ascFor() };
 
   // ── Configure decoder ─────────────────────────────────────────────
   const description = getVideoDescription(iso, videoTrack.id);
@@ -236,24 +297,43 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   // whole file (see streamOutput.ts).
   const sink = streamOutput ? new BlobSink() : null;
   let sinkError: unknown = null;
-  const muxer = new Muxer({
-    target: sink
-      ? new StreamTarget({ onData: (data: Uint8Array, position: number) => { try { sink.write(data, position); } catch (e) { sinkError = e; } } })
+  const makeMuxer = (useSink: BlobSink | null) => new Muxer({
+    target: useSink
+      ? new StreamTarget({ onData: (data: Uint8Array, position: number) => { try { useSink.write(data, position); } catch (e) { sinkError = e; } } })
       : new ArrayBufferTarget(),
     video: { codec: 'avc', width: W, height: H },
-    ...(audioTrack ? {
+    ...(audioOut ? {
       audio: {
-        codec: 'aac' as const,
-        sampleRate: audioTrack.audio?.sample_rate || 44100,
-        numberOfChannels: audioTrack.audio?.channel_count || 2
+        codec: audioOut.muxCodec,
+        sampleRate: audioOut.sampleRate,
+        numberOfChannels: audioOut.channels
       }
     } : {}),
-    fastStart: sink ? false : 'in-memory',
+    fastStart: useSink ? false : 'in-memory',
     // 'offset' zeroes each track independently. Sources with B-frames have a first video
     // cts of 1-2 frame durations (compensated by an edit list we don't parse) — zeroing
     // per track reproduces the source's intended A/V alignment.
     firstTimestampBehavior: 'offset'
   });
+  const muxer = makeMuxer(sink);
+
+  // ── Partes (WhatsApp) ─────────────────────────────────────────────
+  // Cada parte tiene su propio muxer. Cuando lo escrito en la parte actual (video ya
+  // codificado + el audio estimado para ese tramo) llega al tope, el próximo cuadro se
+  // codifica como clave y abre la parte siguiente. La parte que se cierra espera a que el
+  // lector haya traído su audio hasta el punto de corte y recién entonces se entrega.
+  interface Part { index: number; muxer: InstanceType<typeof Muxer>; startUs: number; endUs: number; videoBytes: number; frames: number; first: boolean }
+  let part: Part | null = split ? { index: 1, muxer, startUs: 0, endUs: Infinity, videoBytes: 0, frames: 0, first: true } : null;
+  const closing: Part[] = [];
+  let pendingCutUs: number | null = null;
+  let videoDecoderConfig: any = null;
+  let audioBytesSeen = 0;
+  let audioMaxUs = -1;
+  let lastPartBlob: Blob | null = null;
+  // Margen para el índice del MP4 (moov) y los cuadros que el codificador todavía no
+  // devolvió cuando se decide el corte.
+  const partBudget = split ? split.maxBytes - Math.max(2 * 1024 * 1024, split.maxBytes * 0.03) : Infinity;
+  const audioBytesPerUs = () => (audioMaxUs > 0 ? audioBytesSeen / audioMaxUs : (audioOut ? 192_000 / 8 / 1e6 : 0));
 
   // ── Compositing canvas ────────────────────────────────────────────
   const canvas = document.createElement('canvas');
@@ -269,14 +349,38 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   const startTs = performance.now();
 
   const encoder = new VideoEncoder({
-    output: (chunk, meta) => { try { muxer.addVideoChunk(chunk, meta); } catch (e) { if (!fatal) fatal = e; } },
+    output: (chunk, meta) => {
+      try {
+        if (meta?.decoderConfig) videoDecoderConfig = meta.decoderConfig;
+        if (!part) { muxer.addVideoChunk(chunk, meta); return; }
+        if (pendingCutUs !== null && chunk.type === 'key' && chunk.timestamp >= pendingCutUs) {
+          part.endUs = chunk.timestamp;
+          closing.push(part);
+          part = { index: part.index + 1, muxer: makeMuxer(null), startUs: chunk.timestamp, endUs: Infinity, videoBytes: 0, frames: 0, first: true };
+          pendingCutUs = null;
+        }
+        // Cada muxer nuevo necesita la configuración del códec en su primer cuadro.
+        part.muxer.addVideoChunk(chunk, part.first ? { ...meta, decoderConfig: meta?.decoderConfig ?? videoDecoderConfig } : meta);
+        part.first = false;
+        part.videoBytes += chunk.byteLength;
+        part.frames++;
+      } catch (e) { if (!fatal) fatal = e; }
+    },
     error: (e) => { fatal = e; }
   });
   encoder.configure(encoderConfig);
 
+  let lastOutTs = -Infinity;
+  let afterCut = false;
+  let skippedFrames = 0;
   const decoder = new VideoDecoder({
     output: (frame) => {
       try {
+        if (cuts.length && inCut(frame.timestamp / 1e6, cuts)) {
+          skippedFrames++;
+          afterCut = true;
+          return;
+        }
         ctx.save();
         ctx.translate(W / 2, H / 2);
         ctx.rotate(rotation * Math.PI / 180);
@@ -286,12 +390,20 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         ctx.restore();
 
         const t = frame.timestamp / 1e6;
+        if (overlays.length) drawOverlaysExport(ctx, W, H, overlays, t);
         drawCaptionsAt({ ctx, width: W, height: H }, opts.style, opts.captions, t, opts.second);
 
-        const keyFrame = frame.timestamp - lastKeyUs >= KEYFRAME_INTERVAL_US;
-        if (keyFrame) lastKeyUs = frame.timestamp;
+        const outTs = cuts.length ? Math.max(lastOutTs + 1000, Math.round(mapTime(t, cuts) * 1e6)) : frame.timestamp;
+        let keyFrame = outTs - lastKeyUs >= KEYFRAME_INTERVAL_US || afterCut;
+        afterCut = false;
+        lastOutTs = outTs;
+        if (part && pendingCutUs === null && outTs > part.startUs) {
+          const projected = part.videoBytes + (outTs - part.startUs) * audioBytesPerUs();
+          if (projected >= partBudget) { pendingCutUs = outTs; keyFrame = true; }
+        }
+        if (keyFrame) lastKeyUs = outTs;
         const outFrame = new VideoFrame(canvas, {
-          timestamp: frame.timestamp,
+          timestamp: outTs,
           duration: frame.duration ?? undefined
         });
         encoder.encode(outFrame, { keyFrame });
@@ -299,7 +411,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
 
         encodedFrames++;
         if (encodedFrames % 15 === 0) {
-          const percent = Math.min(98, (encodedFrames / totalFrames) * 100);
+          const percent = Math.min(98, ((encodedFrames + skippedFrames) / totalFrames) * 100);
           const elapsed = (performance.now() - startTs) / 1000;
           const remaining = percent > 2 ? (elapsed / percent) * (100 - percent) : 0;
           onProgress?.({ stage: 'encoding', percent, elapsedSec: elapsed, remainingSec: remaining });
@@ -338,12 +450,13 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         videoQueue.push(s);
         videoDelivered++;
       } else if (audioTrack && id === audioTrack.id) {
-        audioSamples.push({
-          data: s.data,
-          ts: Math.round(s.cts * 1e6 / s.timescale),
-          dur: Math.round(s.duration * 1e6 / s.timescale)
-        });
+        const ts = Math.round(s.cts * 1e6 / s.timescale);
+        const dur = Math.round(s.duration * 1e6 / s.timescale);
         audioDelivered++;
+        if (mixer) { mixer.pushSource(s.data, ts, dur); continue; }
+        audioSamples.push({ data: s.data, ts, dur });
+        audioBytesSeen += s.data.byteLength;
+        audioMaxUs = Math.max(audioMaxUs, ts + dur);
       }
     }
     // Audio data now lives in audioSamples; let mp4box drop its own reference.
@@ -369,10 +482,46 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   }
 
   let readingDone = false;
+  const ascFor = () => getAudioSpecificConfig(iso, audioTrack.id, audioTrack.audio?.sample_rate || 44100, audioTrack.audio?.channel_count || 2);
+  /** Cierra las partes cuyo audio ya llegó (o todas si `force`) y las entrega. */
+  const finishParts = async (force: boolean) => {
+    while (closing.length) {
+      const p = closing[0];
+      if (!force && audioOut && !readingDone && audioMaxUs < p.endUs) return;
+      closing.shift();
+      let audioCount = 0;
+      if (audioOut) {
+        // Muestras de este tramo: desde la que contiene el corte de inicio hasta el de fin.
+        while (audioSamples.length && audioSamples[0].ts + audioSamples[0].dur <= p.startUs) audioSamples.shift();
+        let first = true;
+        while (audioSamples.length && audioSamples[0].ts < p.endUs) {
+          const a = audioSamples.shift()!;
+          p.muxer.addAudioChunkRaw(a.data, 'key', a.ts, a.dur, first ? { decoderConfig: audioDecoderConfigOut() } as any : undefined);
+          first = false;
+          audioCount++;
+        }
+        if (audioCount === 0) throw new FastPathError(`Parte ${p.index} sin audio`, 'audio');
+      }
+      p.muxer.finalize();
+      const blob = new Blob([(p.muxer.target as InstanceType<typeof ArrayBufferTarget>).buffer], { type: 'video/mp4' });
+      const startSec = p.startUs / 1e6;
+      const endSec = Number.isFinite(p.endUs) ? p.endUs / 1e6 : outDur;
+      // Igual que el archivo entero: cada parte se relee y se compara con lo que se escribió.
+      const problems = checkOutput(await readMp4InfoFromBlob(blob), {
+        width: W, height: H, durationSec: endSec - startSec,
+        videoFrames: p.frames, sourceFrames: p.frames, audioSamples: audioOut ? audioCount : null
+      });
+      if (problems.length) throw new FastPathError(`Parte ${p.index}: ` + problems.join('; '), 'verify');
+      lastPartBlob = blob;
+      split!.onPart({ index: p.index, blob, startSec, endSec });
+    }
+  };
+
   const reader = (async () => {
     try {
       while (!fatal && !extractionDone() && await appendNext()) {
-        while (videoQueue.length > 400 && !fatal) await sleep(10); // cap compressed backlog
+        while ((videoQueue.length > 400 || (mixer && mixer.backlog > 60)) && !fatal) await sleep(10); // cap compressed backlog
+        if (mixer?.failed && !fatal) fatal = mixer.failed;
       }
       iso.flush();
     } catch (e) {
@@ -386,6 +535,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     while (!fatal) {
       // A failed output write stops the run now, not after the whole encode.
       if (sinkError) { fatal = sinkError; break; }
+      if (closing.length) await finishParts(false);
       const s = videoQueue.shift();
       if (!s) {
         if (readingDone) break;
@@ -408,27 +558,27 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     await decoder.flush();
     await encoder.flush();
     if (fatal) throw fatal;
+    if (mixer) await mixer.finish().catch(e => { throw new FastPathError(String(e?.message || e), 'audio'); });
 
     onProgress?.({ stage: 'finalizing', percent: 99 });
 
+    if (split && part) {
+      // Última parte: hasta el final del video.
+      closing.push(part);
+      part = null;
+      await finishParts(true);
+      onProgress?.({ stage: 'done', percent: 100 });
+      console.log(`[Yeshua] WhatsApp: partes listas en ${((performance.now() - startTs) / 1000).toFixed(1)}s (${encodedFrames} cuadros)`);
+      return { blob: lastPartBlob!, mimeType: 'video/mp4', extension: 'mp4', durationSec: outDur, width: W, height: H };
+    }
+
     // An audio track we meant to copy but got no samples from would silently drop the sound.
-    if (audioTrack && audioSamples.length === 0) throw new FastPathError('Audio track has no samples', 'audio');
-    if (audioTrack && audioSamples.length) {
-      const asc = getAudioSpecificConfig(
-        iso, audioTrack.id,
-        audioTrack.audio?.sample_rate || 44100,
-        audioTrack.audio?.channel_count || 2
-      );
+    if (audioOut && audioSamples.length === 0) throw new FastPathError('Audio track has no samples', 'audio');
+    if (audioOut && audioSamples.length) {
+      const cfg = audioDecoderConfigOut();
       let first = true;
       for (const a of audioSamples) {
-        muxer.addAudioChunkRaw(a.data, 'key', a.ts, a.dur, first ? {
-          decoderConfig: {
-            codec: audioTrack.codec,
-            sampleRate: audioTrack.audio?.sample_rate || 44100,
-            numberOfChannels: audioTrack.audio?.channel_count || 2,
-            description: asc
-          }
-        } as any : undefined);
+        muxer.addAudioChunkRaw(a.data, 'key', a.ts, a.dur, first ? { decoderConfig: cfg } as any : undefined);
         first = false;
       }
     }
@@ -445,20 +595,21 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     const problems = checkOutput(await readMp4InfoFromBlob(blob), {
       width: W,
       height: H,
-      durationSec: opts.durationSec,
+      durationSec: outDur,
       videoFrames: encodedFrames,
-      sourceFrames: videoTrack.nb_samples,
-      audioSamples: audioTrack ? audioSamples.length : null
+      sourceFrames: cuts.length ? encodedFrames : videoTrack.nb_samples,
+      audioSamples: audioOut ? audioSamples.length : null
     });
     if (problems.length) throw new FastPathError('Output check failed: ' + problems.join('; '), 'verify');
 
     onProgress?.({ stage: 'done', percent: 100 });
     console.log(`[BurnSub] Fast burn complete in ${((performance.now() - startTs) / 1000).toFixed(1)}s (${(blob.size / 1024 / 1024).toFixed(1)} MB, ${encodedFrames} frames)`);
 
-    return { blob, mimeType: 'video/mp4', extension: 'mp4', durationSec: opts.durationSec, width: W, height: H };
+    return { blob, mimeType: 'video/mp4', extension: 'mp4', durationSec: outDur, width: W, height: H };
   } finally {
     try { if (decoder.state !== 'closed') decoder.close(); } catch {}
     try { if (encoder.state !== 'closed') encoder.close(); } catch {}
     try { iso.stop(); } catch {}
+    mixer?.close();
   }
 }

@@ -13,6 +13,7 @@
 
 import { pipeline, env, WhisperTextStreamer } from '@huggingface/transformers';
 import { createWindowTracker } from './whisperProgress';
+import { withWhisperPrompt } from './bibleContext';
 
 env.useBrowserCache = true;
 env.allowLocalModels = false;
@@ -65,7 +66,7 @@ self.onmessage = async (ev: MessageEvent<InMsg>) => {
           on_finalize: () => tracker.generateEnded()
         });
       } catch { /* progress is optional; the transcription is not */ }
-      const result = await transcriber(msg.audio, { ...msg.opts, ...(streamer ? { streamer } : {}) });
+      const result = await transcriber(msg.audio, withWhisperPrompt(transcriber, { ...msg.opts, ...(streamer ? { streamer } : {}) }) as any);
       post({ type: 'result', id: msg.id, result: { text: result?.text ?? '', chunks: result?.chunks ?? [] } });
     }
   } catch (e: any) {

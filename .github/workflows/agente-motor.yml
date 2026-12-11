@@ -1,0 +1,82 @@
+# Agente del motor: todos los días aprende de prédicas nuevas y, si traduce igual o mejor,
+# publica el motor nuevo (Vercel lo despliega solo al ver el commit).
+name: Agente del motor
+
+on:
+  schedule:
+    - cron: '17 7 * * *'   # 4:17 de Argentina
+  workflow_dispatch:
+  push:
+    branches: [yeshua/editor-capcut]
+    paths: ['scripts/agente/**', 'scripts/build-bible-engine.mjs', '.github/workflows/agente-motor.yml']
+
+permissions:
+  contents: write
+  id-token: write   # para identificarse ante /api/aprender sin ninguna clave
+
+concurrency:
+  group: agente-motor
+  cancel-in-progress: false
+
+jobs:
+  aprender:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install -U yt-dlp
+      # El corpus de YouTube no se sube al repositorio (es público): vive en el caché del agente.
+      - name: Recuperar corpus
+        uses: actions/cache/restore@v4
+        with:
+          path: corpus
+          key: corpus-${{ github.run_id }}
+          restore-keys: corpus-
+      # Desde servidores, YouTube no entrega los subtítulos: este paso queda apagado (no se fuerza).
+      - name: Bajar prédicas en los dos idiomas
+        if: ${{ vars.AGENTE_YOUTUBE == '1' }}
+        run: python -u scripts/agente/youtube_pares.py 15 2>&1 | tee data/iglesia/agente-log.txt
+        continue-on-error: true
+      - name: Traducciones hechas en la app (depósito privado)
+        continue-on-error: true
+        run: |
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yeshua-aprender" | jq -r .value)
+          curl -sS -f -H "Authorization: Bearer $TOKEN" "${{ vars.APP_URL || 'https://5f-traductor.vercel.app' }}/api/aprender" -o /tmp/aprender.json
+          mkdir -p corpus
+          jq -r '.pares[] | select(length == 2) | map(gsub("[\t\n]"; " ")) | @tsv' /tmp/aprender.json > corpus/app.tsv
+          echo "Videos de la app: $(jq .videos /tmp/aprender.json) · pares: $(wc -l < corpus/app.tsv)"
+      - name: Base general español-inglés (Tatoeba, CC-BY)
+        continue-on-error: true
+        run: |
+          if [ ! -s corpus/tatoeba.tsv ]; then
+            mkdir -p corpus /tmp/tat
+            curl -sS -L -f -o /tmp/tat/spa-eng.zip https://www.manythings.org/anki/spa-eng.zip
+            unzip -o -q /tmp/tat/spa-eng.zip -d /tmp/tat
+            cut -f1,2 /tmp/tat/spa.txt | awk -F'\t' '{print $2"\t"$1}' > corpus/tatoeba.tsv
+          fi
+          echo "Tatoeba: $(wc -l < corpus/tatoeba.tsv) pares"
+      - name: Emparejar frases
+        run: node scripts/agente/alinear.mjs
+      - name: Guardar corpus
+        uses: actions/cache/save@v4
+        with:
+          path: corpus
+          key: corpus-${{ github.run_id }}
+      - name: Entrenar, examinar y decidir
+        run: node --max-old-space-size=6144 scripts/agente/entrenar.mjs
+      - name: Publicar
+        run: |
+          git config user.name "Agente del motor"
+          git config user.email "agente-motor@users.noreply.github.com"
+          git add public/biblia/motor.json data/iglesia/puntajes.json data/iglesia/informe.md data/iglesia/procesados.json data/iglesia/agente-log.txt
+          if git diff --cached --quiet; then echo "Nada nuevo"; exit 0; fi
+          git commit -m "Agente del motor: $(date +%F)"
+          git push

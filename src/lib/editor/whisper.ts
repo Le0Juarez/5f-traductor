@@ -3,6 +3,7 @@
 
 import { pipeline, env, WhisperTextStreamer, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 import { createWindowTracker } from './whisperProgress';
+import { whisperPromptText, withWhisperPrompt, cleanBibleTranscript } from './bibleContext';
 import { cuesFromSentenceResult, buildCuesFromWords, WORD_CUES_PORTRAIT, WORD_CUES_LANDSCAPE, type CaptionLine } from './captionCleanup';
 
 // Cache models in IndexedDB so repeat visits load instantly.
@@ -86,9 +87,10 @@ export function modelArm(): ModelArm {
   if (forced === 'base' || forced === 'small' || forced === 'turbo') {
     pick = forced;
     armForced = true;
-  } else if (pref === 'turbo' && !isPhoneUA()) {
+  } else if ((pref === 'turbo' || (pref === null && defaultsToTurbo())) && !isPhoneUA()) {
+    // Máxima calidad por defecto en PC con placa de video: Whisper Large v3 Turbo.
     pick = 'turbo';
-    armForced = true;
+    armForced = pref === 'turbo';
   } else if (isPhoneUA()) {
     let stored: string | null = null;
     try { stored = localStorage.getItem(ARM_KEY); } catch { /* storage blocked */ }
@@ -142,7 +144,7 @@ function pageRunner(transcriber: AutomaticSpeechRecognitionPipeline): WhisperRun
         // No streamer, no counted progress — the transcription itself is unaffected.
         console.warn('[BurnSub Whisper] Progress streamer unavailable:', e);
       }
-      return transcriber(audio, { ...opts, ...(streamer ? { streamer } : {}) } as any);
+      return transcriber(audio, withWhisperPrompt(transcriber, { ...opts, ...(streamer ? { streamer } : {}) }) as any);
     }
   };
 }
@@ -534,6 +536,8 @@ export function loadWhisper(onProgress?: (p: LoadProgress) => void, opts?: { for
       if (useGpu) {
         console.warn('[BurnSub Whisper] WebGPU load failed, retrying on WASM:', e);
         onProgress?.({ status: 'downloading', percent: 0, message: 'GPU unavailable — falling back to CPU…' });
+        // Large v3 Turbo en CPU tardaría horas: en ese caso se usa el modelo small.
+        if (chosenArm === 'turbo') chosenArm = 'small';
         try {
           return await attempt('wasm', CPU_DTYPE);
         } catch (e2: any) {
@@ -660,7 +664,10 @@ export async function transcribe(
     compression_ratio_threshold: 2.4,
     logprob_threshold: -1.0,
     no_speech_threshold: 0.6,
-    ...(SINGLE_PASS ? { max_new_tokens: 448 } : {})
+    ...(SINGLE_PASS ? { max_new_tokens: 448 } : {}),
+    // Paquete de contexto bíblico/iglesia (bibleContext.ts): vocabulario de culto como
+    // texto previo. Sólo al transcribir: al traducir con Whisper el texto sale en inglés.
+    ...(task === 'transcribe' && whisperPromptText(language) ? { promptText: whisperPromptText(language) } : {})
   };
 
   let result: any;
@@ -692,27 +699,32 @@ export async function transcribe(
 
   if (wordLines) {
     onProgress?.({ stage: 'done', percent: 100 });
-    return wordLines;
+    return task === 'transcribe' ? cleanBibleTranscript(wordLines, language) : wordLines;
   }
   onProgress?.({ stage: 'finalizing', percent: 92, message: 'Cleaning up captions…' });
 
   const split = cuesFromSentenceResult(result, audio.length / 16000);
 
   onProgress?.({ stage: 'done', percent: 100 });
-  return split;
+  return task === 'transcribe' ? cleanBibleTranscript(split, language) : split;
 }
 
 /** cambia la calidad (estándar = whisper-small, alta = whisper-large-v3-turbo).
  *  Descarta el modelo cargado para que la próxima transcripción use el elegido. */
+/** PC (no táctil) con WebGPU: arranca con el motor más potente. */
+function defaultsToTurbo(): boolean {
+  try { return !isPhoneUA() && !isTouchDevice() && 'gpu' in navigator; } catch { return false; }
+}
 export function setQuality(q: 'standard' | 'high'): void {
-  try {
-    if (q === 'high') localStorage.setItem(QUALITY_KEY, 'turbo');
-    else localStorage.removeItem(QUALITY_KEY);
-  } catch { /* storage blocked */ }
+  try { localStorage.setItem(QUALITY_KEY, q === 'high' ? 'turbo' : 'small'); } catch { /* storage blocked */ }
   chosenArm = null;
   armForced = false;
   whisperPromise = null;
 }
 export function getQuality(): 'standard' | 'high' {
-  try { return localStorage.getItem(QUALITY_KEY) === 'turbo' ? 'high' : 'standard'; } catch { return 'standard'; }
+  let v: string | null = null;
+  try { v = localStorage.getItem(QUALITY_KEY); } catch { /* storage blocked */ }
+  if (v === 'turbo') return 'high';
+  if (v === 'small') return 'standard';
+  return defaultsToTurbo() ? 'high' : 'standard';
 }

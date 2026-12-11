@@ -54,6 +54,24 @@ Stated plainly, because the browser-video space is full of tools that overpromis
 - **Long videos are memory-hungry.** The file, a copy, and decoded PCM are held at once during audio extraction.
 - **Firefox Android** has no WebCodecs.
 
+## Paquete bíblico y Motor Biblia (Yeshua)
+
+- **Contexto para Whisper** (`src/lib/editor/bibleContext.ts`): antes de cada bloque de 30 s
+  Whisper recibe un texto previo con vocabulario de culto (Espíritu Santo, unción,
+  liberación, Jehová, Yeshúa, libros más citados). Después se corrigen nombres de libros y
+  citas (`efesios 6 12` → `Efesios 6:12`) y se descartan los "ecos" del prompt. `?biblectx=0`
+  lo apaga para comparar.
+- **Glosario de los 66 libros** (`src/lib/editor/bibleBooks.ts`): nombres RV1909 ↔ KJV,
+  abreviaturas y errores típicos; reconoce y traduce citas (`Primera de Juan 1:9` → `1 John 1:9`).
+- **Motor Biblia** (`src/lib/editor/bibleEngine.ts`): traductor ES↔EN propio entrenado con la
+  Reina-Valera 1909 y la King James (dominio público, 31.102 versículos alineados). Corre en
+  el navegador, sin internet una vez descargado (~5 MB), también en tablets y celulares.
+  Si una línea cita un versículo, devuelve el texto exacto de la otra Biblia; el resto lo
+  traduce Chrome (en computadora) o el propio motor. Se elige en "Motor:" junto a
+  "Traducir gratis ES↔EN".
+- Reentrenar: `node --max-old-space-size=4096 scripts/build-bible-engine.mjs` (≈1 min,
+  escribe `public/biblia/`). Tests: `node scripts/test-bible.mjs`.
+
 ## Running it locally
 
 ```bash

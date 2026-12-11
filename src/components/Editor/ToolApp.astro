@@ -7,7 +7,7 @@ const styles = await getCollection('styles');
 const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWith('ys-')) - Number(a.slug.startsWith('ys-')));
 ---
 <section id="tool" class="px-4 pb-12">
-  <div class="max-w-6xl mx-auto">
+  <div id="tool-inner" class="max-w-6xl mx-auto">
 
     <!-- ── STAGE 1: Drop Zone (visible until video loaded) ─────────── -->
     <div id="stage-drop" class="dropzone p-12 md:p-20 text-center">
@@ -34,45 +34,82 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     </div>
 
     <!-- ── STAGE 2: Editor (hidden until video loaded) ─────────────── -->
-    <div id="stage-editor" class="hidden">
+    <div id="stage-editor" class="hidden cc-editor">
 
-      <!-- Top bar: file info + reset -->
-      <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
-        <div class="text-sm text-slate-400 flex flex-wrap items-center gap-2">
-          <span id="file-name" class="text-white font-medium truncate max-w-[180px]" title="">video.mp4</span>
-          <span>·</span>
-          <span id="file-meta">1920×1080 · 0:42 · 24.3 MB</span>
-          <span id="output-format-badge" class="ml-2 text-xs px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">→ MP4</span>
+      <!-- Barra superior estilo CapCut: archivo + acciones + Exportar -->
+      <div class="cc-topbar">
+        <div class="flex items-center gap-2 min-w-0 text-sm text-slate-400">
+          <span class="cc-logo">Yeshua</span>
+          <span class="text-slate-600">|</span>
+          <span id="file-name" class="text-white font-medium truncate max-w-[200px]" title="">video.mp4</span>
+          <span class="hidden sm:inline">·</span>
+          <span id="file-meta" class="hidden sm:inline truncate">1920×1080 · 0:42 · 24.3 MB</span>
+          <span id="output-format-badge" class="ml-1 text-xs px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">→ MP4</span>
         </div>
-        <div class="flex gap-2">
-          <button id="reset-btn" class="btn-ghost text-sm !py-1.5 !px-3">↺ Otro video</button>
-          <button id="share-style-btn" class="btn-ghost text-sm !py-1.5 !px-3">🔗 Compartir estilo</button>
+        <div class="flex items-center gap-2">
+          <button id="reset-btn" class="cc-btn">↺ Otro video</button>
+          <button id="share-style-btn" class="cc-btn hidden md:inline-flex">🔗 Compartir estilo</button>
+          <button id="cc-export-top" class="cc-btn-export" type="button">⬆ Exportar</button>
         </div>
       </div>
 
-      <!-- Two-column layout: preview (left), controls (right) -->
-      <div class="grid lg:grid-cols-[1fr_360px] gap-4">
+      <div class="cc-workspace">
+        <!-- Riel de herramientas -->
+        <nav class="cc-rail" aria-label="Herramientas">
+          <button type="button" class="cc-rail-btn is-on" data-panel="subs" title="Subtítulos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 13h4M13 13h4M7 16h10"/></svg><span>Subtítulos</span></button>
+          <button type="button" class="cc-rail-btn" data-panel="media" title="Medios: música, imágenes, cortes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Medios</span></button>
+          <button type="button" class="cc-rail-btn cc-only-mobile" data-panel="style" title="Estilo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16 12 4l6 12"/><path d="M8.5 11h7"/></svg><span>Estilo</span></button>
+          <button type="button" class="cc-rail-btn" data-panel="export" title="Exportar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg><span>Exportar</span></button>
+        </nav>
 
-        <!-- Preview column -->
-        <div>
-          <!-- aspect-ratio is replaced with the real video ratio on load; without that a
-               1080×1920 phone clip renders squashed into this 16:9 placeholder box. -->
-          <div id="preview-wrap" class="relative bg-black rounded-xl overflow-hidden border border-slate-800/60 mx-auto" style="aspect-ratio: 16/9; max-height: 70vh;">
-            <canvas id="preview-canvas" class="w-full h-full block cursor-ns-resize" style="touch-action: none;" width="1920" height="1080"></canvas>
-            <video id="hidden-video" class="hidden" playsinline muted></video>
-            <div id="preview-status" class="absolute top-3 left-3 right-3 text-xs text-slate-300 bg-black/60 backdrop-blur rounded px-3 py-1.5 hidden"></div>
+        <!-- Panel izquierdo -->
+        <div class="cc-left">
+          <div class="cc-panel" data-panel="subs">
+            <div class="cc-panel-title">Subtítulos</div>
+            <details class="cc-details">
+              <summary>Ajustes de transcripción</summary>
+              <div class="space-y-4 pt-3">
+          <!-- Calidad de transcripción -->
+          <div>
+            <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Calidad de transcripción</label>
+            <select id="ctl-quality" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="high">⭐ Máxima — Whisper Large v3 Turbo (~640 MB, recomendado en PC)</option>
+              <option value="standard">Rápida — Whisper small (~290 MB, tablet o PC sin placa de video)</option>
+            </select>
           </div>
 
-          <p class="mt-2 text-xs text-amber-300 text-center">✋ Arrastrá sobre el video hacia arriba o abajo para mover el subtítulo que elegiste abajo (1 o 2).</p>
-
-          <!-- Playback controls -->
-          <div class="mt-3 flex items-center gap-3">
-            <button id="play-pause" class="btn-ghost !py-1.5 !px-3 text-sm">▶ Reproducir</button>
-            <button id="mute-toggle" class="btn-ghost !py-1.5 !px-3 text-sm" title="Activar o silenciar el sonido">🔇</button>
-            <input id="seek-bar" type="range" min="0" max="100" value="0" step="0.1" class="flex-1 accent-orange-500" />
-            <span id="time-display" class="text-xs text-slate-400 mono">0:00 / 0:00</span>
+          <!-- Language picker (Whisper) -->
+          <div>
+            <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Idioma del video</label>
+            <select id="ctl-language" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="en">Inglés</option>
+              <option value="es" selected>Español</option>
+              <option value="pt">Portugués</option>
+              <option value="fr">Francés</option>
+              <option value="de">Alemán</option>
+              <option value="it">Italiano</option>
+              <option value="nl">Neerlandés</option>
+              <option value="ru">Ruso</option>
+              <option value="pl">Polaco</option>
+              <option value="tr">Turco</option>
+              <option value="ar">Árabe</option>
+              <option value="hi">Hindi</option>
+              <option value="zh">Chino</option>
+              <option value="ja">Japonés</option>
+              <option value="ko">Coreano</option>
+              <option value="id">Indonesio</option>
+              <option value="vi">Vietnamita</option>
+              <option value="th">Tailandés</option>
+              <option value="uk">Ucraniano</option>
+              <option value="sv">Sueco</option>
+            </select>
+            <label id="translate-row" class="mt-2 flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+              <input id="ctl-translate" type="checkbox" class="mt-0.5 accent-orange-500" />
+              <span>Traducir al inglés mientras transcribe <span class="text-slate-500">(básico; para ES↔EN usá "Traducir gratis")</span></span>
+            </label>
           </div>
-
+              </div>
+            </details>
           <!-- Captions list -->
           <div class="mt-6">
             <div class="flex items-center justify-between mb-3 gap-3">
@@ -103,8 +140,13 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               <button id="add-line-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Agrega una línea vacía para escribir a mano">+ Agregar línea</button>
               <button id="export-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Descargar subtítulos .srt (sirve para YouTube, CapCut y cualquier editor)">↓ SRT</button>
               <button id="export-vtt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Descargar subtítulos .vtt">↓ VTT</button>
-              <button id="bridge-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="bridge-panel" title="Máxima calidad: copiás el texto a ChatGPT o Claude gratis y pegás la respuesta; los tiempos no cambian">⇄ Traducir con ChatGPT/Claude</button>
-              <button id="local-tr-btn" class="btn-ghost text-sm !py-1.5 !px-3 !border-amber-400/60" title="Traduce español ↔ inglés en esta computadora con el traductor de Chrome, gratis, y aplica el glosario cristiano">⇄ Traducir gratis ES↔EN</button>
+              <button id="bridge-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="bridge-panel" title="Máxima calidad: copiás el texto a ChatGPT o Claude gratis y pegás la respuesta; los tiempos no cambian">⇄ Copiar a ChatGPT/Claude (manual)</button>
+              <button id="local-tr-btn" class="btn-ghost text-sm !py-1.5 !px-3 !border-amber-400/60" title="Traduce español ↔ inglés automáticamente con IA (Claude) y vocabulario de iglesia; las citas bíblicas salen exactas (Reina-Valera 1909 ↔ King James)">⭐ Traducir ES↔EN</button>
+              <select id="local-tr-engine" class="bg-ink-soft border border-slate-700 rounded-lg text-xs text-slate-200 px-2 py-1.5" title="Automático: Chrome (en computadora) + Motor Biblia para las citas. Motor Biblia: todo con el traductor propio, sin internet, también en tablet y celular." aria-label="Motor de traducción">
+                <option value="ia" selected>Motor: ⭐ IA Claude (máxima calidad)</option>
+                <option value="auto">Motor: Chrome + Biblia (sin IA)</option>
+                <option value="biblia">Motor: sólo Biblia (sin internet)</option>
+              </select>
               <button id="timing-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="timing-panel" title="¿Los subtítulos aparecen antes o después? Ajustalos acá">⏱ Ajustar tiempos</button>
               <button id="second-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Cargá el .srt del otro idioma para quemarlo junto al principal">↑ 2º idioma (.srt)</button>
               <input id="second-file-input" type="file" accept=".srt,.vtt,.ass,.ssa,.sbv,.txt,text/plain,text/vtt,application/x-subrip" class="hidden" />
@@ -166,12 +208,149 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               Transcription then usually takes about as long as the clip itself with a GPU, and several times as long without one — the page shows a real estimate once it has started.
             </p>
           </div>
+          </div>
+          <div class="cc-panel hidden" data-panel="media">
+            <div class="cc-panel-title">Medios</div>
+            <div class="space-y-4 text-sm">
+              <section class="cc-card">
+                <div class="cc-card-title">🎵 Música o audio</div>
+                <input id="md-music-file" type="file" accept="audio/*,video/mp4" class="hidden" />
+                <div id="md-music-empty"><button id="md-music-add" type="button" class="cc-btn w-full justify-center">＋ Agregar música / audio</button>
+                  <p class="cc-help">Se pone desde el cursor rojo. Después la arrastrás en la línea de tiempo.</p></div>
+                <div id="md-music-box" class="hidden space-y-2">
+                  <div id="md-music-name" class="text-slate-200 truncate"></div>
+                  <label class="cc-row">Volumen música <input id="md-music-vol" type="range" min="0" max="100" value="35" /><span id="md-music-vol-v">35%</span></label>
+                  <label class="cc-row"><input id="md-music-loop" type="checkbox" class="accent-orange-500" /> Repetir hasta el final</label>
+                  <button id="md-music-del" type="button" class="cc-btn">✕ Quitar música</button>
+                </div>
+                <label class="cc-row mt-2">Volumen del video <input id="md-orig-vol" type="range" min="0" max="100" value="100" /><span id="md-orig-vol-v">100%</span></label>
+              </section>
+              <section class="cc-card">
+                <div class="cc-card-title">🖼 Imagen o video encima</div>
+                <input id="md-ov-file" type="file" accept="image/*,video/*" class="hidden" />
+                <button id="md-ov-add" type="button" class="cc-btn w-full justify-center">＋ Agregar imagen / video</button>
+                <p class="cc-help">Aparece desde el cursor rojo. Arrastralo sobre el video para moverlo.</p>
+                <div id="md-ov-list" class="space-y-3 mt-2"></div>
+              </section>
+              <section class="cc-card">
+                <div class="cc-card-title">✂ Cortes</div>
+                <p class="cc-help">Poné el cursor donde querés cortar, tocá el tramo del video en la línea de tiempo y <b>✂ Dividir</b>. Después elegí el tramo que sobra y <b>🗑 Borrar</b>.</p>
+                <div id="md-cuts" class="text-xs text-slate-300 space-y-1 mt-2"></div>
+              </section>
+            </div>
+          </div>
+          <div class="cc-panel hidden" data-panel="export">
+            <div class="cc-panel-title">Exportar</div>
+            <label class="cc-row mb-3"><input id="cc-aprender" type="checkbox" checked class="accent-orange-500" /> Enseñarle al traductor con este video (queda privado)</label>
+            <div class="space-y-5">
+          <!-- Burn button -->
+          <button id="burn-btn" class="btn-burn w-full text-base py-3 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+            Quemar subtítulos y descargar
+          </button>
+          <p id="burn-hint" class="text-xs text-slate-500 text-center -mt-2">Primero generá los subtítulos y después quemá el video.</p>
+
+          <!-- Discord export + recipe import/export -->
+          <div class="grid grid-cols-2 gap-2">
+            <button id="burn-discord-btn" class="btn-ghost text-xs !py-2 !px-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled title="Ajusta la calidad para que pese menos de 25 MB">
+              📦 Liviano (≤25 MB)
+            </button>
+            <!-- WhatsApp: 720p y partes de hasta N MB, cada una se descarga apenas termina -->
+            <div class="col-span-2 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-2.5 space-y-2">
+              <button id="wa-split-btn" class="btn-ghost w-full text-sm !py-2 !border-emerald-400/70 disabled:opacity-50 disabled:cursor-not-allowed" disabled title="Comprime a 720p y corta el video en partes que entran en WhatsApp. Cada parte se descarga apenas está lista.">
+                📲 Dividir para WhatsApp
+              </button>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-300">
+                <label class="flex items-center gap-1.5">
+                  Máx. por parte
+                  <input id="wa-max-mb" type="number" min="10" max="2000" step="5" value="170" class="w-16 bg-ink-soft border border-slate-700 rounded-md px-1.5 py-0.5 text-slate-100" aria-label="Tamaño máximo de cada parte en MB" />
+                  MB
+                </label>
+                <label id="wa-burn-row" class="flex items-center gap-1.5 cursor-pointer" title="Quema los subtítulos y divide en un solo paso">
+                  <input id="wa-burn" type="checkbox" class="accent-emerald-500" checked />
+                  Con subtítulos quemados
+                </label>
+              </div>
+              <p id="wa-hint" class="text-[11px] text-slate-500">Si Chrome pregunta, permití "descargar varios archivos".</p>
+            </div>
+            <button id="export-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Guardá tu estilo en un archivo para usarlo después">
+              ↓ Guardar estilo
+            </button>
+            <button id="import-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Cargar un estilo guardado">
+              ↑ Cargar estilo
+            </button>
+            <input id="recipe-file-input" type="file" accept=".json,application/json" class="hidden" />
+            <a href="/embed/" target="_blank" rel="noopener" class="hidden btn-ghost text-xs !py-2 !px-2 text-center" title="Embed BurnSub on your own site">
+              ⌐ Embed
+            </a>
+          </div>
+
+          <!-- Burn progress -->
+          <div id="burn-progress" class="hidden">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+              <span id="burn-stage">Preparando…</span>
+              <span id="burn-percent">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="burn-bar" class="h-full brand-gradient transition-all" style="width: 0%"></div>
+            </div>
+            <div id="burn-eta" class="text-xs text-slate-500 mt-1"></div>
+            <div class="text-[10px] text-slate-600 mt-1">Dejá esta pestaña abierta y al frente mientras se genera el video.</div>
+
+            <!-- "Pass it on" line, revealed after a finished export. The finished video
+                 never carries a BurnSub mark, so this is the only moment we ask; the link
+                 is the bare site plus a source tag, nothing from the user's video. -->
+            <div id="share-line" data-off class="support-line hidden !hidden mt-4 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-3">
+              <p class="text-xs leading-relaxed text-slate-300">
+                Know someone who needs subtitles? Pass BurnSub on — the link is just burnsub.com, nothing from your video.
+              </p>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="share-url" type="text" readonly aria-label="Link to BurnSub" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-300 text-xs" />
+                <button id="share-btn" type="button" class="support-cta btn-ghost text-sm !py-1.5 !px-3">Copy link</button>
+              </div>
+            </div>
+
+            <!-- Optional support line. Rendered only when a support URL is configured
+                 (src/config.ts); revealed by the script after a finished export. -->
+            {SUPPORT_URL && (
+              <div id="support-line" class="support-line hidden mt-4 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-3">
+                <p class="text-xs leading-relaxed text-slate-300">
+                  BurnSub is free and made by one person. If it saved you time, you can support it.
+                </p>
+                <a id="support-link" href={SUPPORT_URL} target="_blank" rel="noopener" class="support-cta btn-ghost text-sm !py-1.5 !px-3 sm:self-start">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                  Support BurnSub<span class="sr-only"> (opens in a new tab)</span>
+                </a>
+              </div>
+            )}
+          </div>
+            </div>
+          </div>
         </div>
 
-        <!-- Controls column. The inner scroll area only applies from lg upward — on a phone
-             it trapped ~30% of the controls in a nested scroller inside the page scroll. -->
-        <aside class="space-y-5 lg:max-h-[80vh] lg:overflow-y-auto lg:pr-1">
+        <!-- Centro: reproductor -->
+        <div class="cc-center">
+          <div class="cc-player">
+          <div id="preview-wrap" class="relative bg-black rounded-xl overflow-hidden border border-slate-800/60 mx-auto" style="aspect-ratio: 16/9; max-height: 70vh;">
+            <canvas id="preview-canvas" class="w-full h-full block cursor-ns-resize" style="touch-action: none;" width="1920" height="1080"></canvas>
+            <video id="hidden-video" class="hidden" playsinline muted></video>
+            <div id="preview-status" class="absolute top-3 left-3 right-3 text-xs text-slate-300 bg-black/60 backdrop-blur rounded px-3 py-1.5 hidden"></div>
+          </div>
+          </div>
+          <!-- Playback controls -->
+          <div class="cc-transport">
+            <button id="play-pause" class="btn-ghost !py-1.5 !px-3 text-sm">▶ Reproducir</button>
+            <button id="mute-toggle" class="btn-ghost !py-1.5 !px-3 text-sm" title="Activar o silenciar el sonido">🔇</button>
+            <input id="seek-bar" type="range" min="0" max="100" value="0" step="0.1" class="flex-1 accent-orange-500" />
+            <span id="time-display" class="text-xs text-slate-400 mono">0:00 / 0:00</span>
+          </div>
+          <p class="cc-hint">✋ Arrastrá sobre el video hacia arriba o abajo para mover el subtítulo que elegiste abajo (1 o 2).</p>
+        </div>
 
+        <!-- Derecha: propiedades -->
+        <aside class="cc-right" data-panel="style">
+          <div class="cc-panel-title">Propiedades · Estilo</div>
+          <div class="space-y-5">
           <!-- Preset picker -->
           <div>
             <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Estilo de subtítulos</label>
@@ -319,111 +498,45 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               Cursiva
             </label>
           </div>
-
-          <!-- Calidad de transcripción -->
-          <div>
-            <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Calidad de transcripción</label>
-            <select id="ctl-quality" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
-              <option value="standard">Estándar — Whisper small (~290 MB, más rápido)</option>
-              <option value="high">Alta — Whisper Turbo (~640 MB, PC con placa de video)</option>
-            </select>
-          </div>
-
-          <!-- Language picker (Whisper) -->
-          <div>
-            <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Idioma del video</label>
-            <select id="ctl-language" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
-              <option value="en">Inglés</option>
-              <option value="es" selected>Español</option>
-              <option value="pt">Portugués</option>
-              <option value="fr">Francés</option>
-              <option value="de">Alemán</option>
-              <option value="it">Italiano</option>
-              <option value="nl">Neerlandés</option>
-              <option value="ru">Ruso</option>
-              <option value="pl">Polaco</option>
-              <option value="tr">Turco</option>
-              <option value="ar">Árabe</option>
-              <option value="hi">Hindi</option>
-              <option value="zh">Chino</option>
-              <option value="ja">Japonés</option>
-              <option value="ko">Coreano</option>
-              <option value="id">Indonesio</option>
-              <option value="vi">Vietnamita</option>
-              <option value="th">Tailandés</option>
-              <option value="uk">Ucraniano</option>
-              <option value="sv">Sueco</option>
-            </select>
-            <label id="translate-row" class="mt-2 flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
-              <input id="ctl-translate" type="checkbox" class="mt-0.5 accent-orange-500" />
-              <span>Traducir al inglés mientras transcribe <span class="text-slate-500">(básico; para ES↔EN usá "Traducir gratis")</span></span>
-            </label>
-          </div>
-
-          <!-- Burn button -->
-          <button id="burn-btn" class="btn-burn w-full text-base py-3 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-            Quemar subtítulos y descargar
-          </button>
-          <p id="burn-hint" class="text-xs text-slate-500 text-center -mt-2">Primero generá los subtítulos y después quemá el video.</p>
-
-          <!-- Discord export + recipe import/export -->
-          <div class="grid grid-cols-2 gap-2">
-            <button id="burn-discord-btn" class="btn-ghost text-xs !py-2 !px-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled title="Ajusta la calidad para que pese menos de 25 MB">
-              📦 Liviano (≤25 MB)
-            </button>
-            <button id="export-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Guardá tu estilo en un archivo para usarlo después">
-              ↓ Guardar estilo
-            </button>
-            <button id="import-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Cargar un estilo guardado">
-              ↑ Cargar estilo
-            </button>
-            <input id="recipe-file-input" type="file" accept=".json,application/json" class="hidden" />
-            <a href="/embed/" target="_blank" rel="noopener" class="hidden btn-ghost text-xs !py-2 !px-2 text-center" title="Embed BurnSub on your own site">
-              ⌐ Embed
-            </a>
-          </div>
-
-          <!-- Burn progress -->
-          <div id="burn-progress" class="hidden">
-            <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
-              <span id="burn-stage">Preparando…</span>
-              <span id="burn-percent">0%</span>
-            </div>
-            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-              <div id="burn-bar" class="h-full brand-gradient transition-all" style="width: 0%"></div>
-            </div>
-            <div id="burn-eta" class="text-xs text-slate-500 mt-1"></div>
-            <div class="text-[10px] text-slate-600 mt-1">Dejá esta pestaña abierta y al frente mientras se genera el video.</div>
-
-            <!-- "Pass it on" line, revealed after a finished export. The finished video
-                 never carries a BurnSub mark, so this is the only moment we ask; the link
-                 is the bare site plus a source tag, nothing from the user's video. -->
-            <div id="share-line" data-off class="support-line hidden !hidden mt-4 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-3">
-              <p class="text-xs leading-relaxed text-slate-300">
-                Know someone who needs subtitles? Pass BurnSub on — the link is just burnsub.com, nothing from your video.
-              </p>
-              <div class="flex flex-col sm:flex-row gap-2">
-                <input id="share-url" type="text" readonly aria-label="Link to BurnSub" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-300 text-xs" />
-                <button id="share-btn" type="button" class="support-cta btn-ghost text-sm !py-1.5 !px-3">Copy link</button>
-              </div>
-            </div>
-
-            <!-- Optional support line. Rendered only when a support URL is configured
-                 (src/config.ts); revealed by the script after a finished export. -->
-            {SUPPORT_URL && (
-              <div id="support-line" class="support-line hidden mt-4 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-3">
-                <p class="text-xs leading-relaxed text-slate-300">
-                  BurnSub is free and made by one person. If it saved you time, you can support it.
-                </p>
-                <a id="support-link" href={SUPPORT_URL} target="_blank" rel="noopener" class="support-cta btn-ghost text-sm !py-1.5 !px-3 sm:self-start">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-                  Support BurnSub<span class="sr-only"> (opens in a new tab)</span>
-                </a>
-              </div>
-            )}
           </div>
         </aside>
+      </div>
+
+      <!-- Línea de tiempo -->
+      <div class="cc-timeline">
+        <div class="cc-tl-bar">
+          <button id="tl-split" type="button" class="cc-btn" title="Corta en dos el subtítulo que está bajo el cursor (tecla S)">✂ Dividir</button>
+          <button id="tl-add" type="button" class="cc-btn" title="Agrega un subtítulo de 2 segundos en el cursor">＋ Texto acá</button>
+          <button id="tl-del" type="button" class="cc-btn" title="Borra el subtítulo seleccionado (tecla Supr)">🗑 Borrar</button>
+          <span id="tl-sel" class="text-xs text-slate-500 truncate"></span>
+          <span class="ml-auto flex items-center gap-2 text-xs text-slate-400">
+            <button id="tl-fit" type="button" class="cc-btn" title="Ver el video entero">⤢ Ajustar</button>
+            <span aria-hidden="true">−</span>
+            <input id="tl-zoom" type="range" min="0" max="100" value="0" class="w-28 accent-orange-500" aria-label="Zoom de la línea de tiempo" />
+            <span aria-hidden="true">＋</span>
+          </span>
+        </div>
+        <div class="cc-tl-body">
+          <div class="cc-tl-heads">
+            <div class="cc-tl-head cc-tl-head-ruler"></div>
+            <div class="cc-tl-head">🎬 Video</div>
+            <div class="cc-tl-head">🖼 Capa</div>
+            <div class="cc-tl-head"><span class="cc-dot" style="background:#facc15"></span>Sub 1</div>
+            <div class="cc-tl-head"><span class="cc-dot" style="background:#f8fafc"></span>Sub 2</div>
+            <div class="cc-tl-head">🎵 Música</div>
+          </div>
+          <div id="tl-scroll" class="cc-tl-scroll">
+            <div id="tl-inner" class="cc-tl-inner">
+              <div id="tl-ruler" class="cc-tl-ruler"></div>
+              <div id="tl-video" class="cc-tl-track" data-track="video"></div>
+              <div id="tl-ov" class="cc-tl-track" data-track="overlay"></div>
+              <div id="tl-track1" class="cc-tl-track" data-track="main"></div>
+              <div id="tl-track2" class="cc-tl-track" data-track="second"></div>
+              <div id="tl-music" class="cc-tl-track" data-track="music"></div>
+              <div id="tl-playhead" class="cc-tl-playhead"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -453,10 +566,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   import { loadWhisper, reloadWhisperOnWasm, transcribe, getActiveDevice, modelDownloadMb, modelArm, modelMeta, wordTimestampsEnabled, wordMeta, type WhisperTask, getLastTimestampMode, checkBackend, getGpuVendor, looksDegenerate, gpuDtypeName, getDownloadRetries, getLiveProgress, getRunnerInfo, fmtDuration, type CaptionLine, type LoadProgress } from '../../lib/editor/whisper';
   import { renderCaption, drawCaptionsAt } from '../../lib/editor/subtitleRenderer';
   import { SECOND_DEFAULTS, secondFromTexts, type SecondTrack } from '../../lib/editor/secondTrack';
-  import { translateLines } from '../../lib/editor/translateLocal';
+  import { translateLines, lastTranslateInfo, type TranslateEngine } from '../../lib/editor/translateLocal';
   import { setQuality, getQuality } from '../../lib/editor/whisper';
   import { burnVideo, pickMimeType, extensionForMime, type BurnProgress, type BurnResult } from '../../lib/editor/burner';
-  import { fastBurnVideo, fastPathAvailable, FastPathError, type FastProbe } from '../../lib/editor/fastBurner';
+  import { fastBurnVideo, fastPathAvailable, FastPathError, scaleToShortSide, type FastProbe } from '../../lib/editor/fastBurner';
+  import { newEdits, hasEdits, segments, sameRange, sortedCuts, inCut, outputDuration, overlayRect, loadOverlay, loadMusic, drawOverlaysLive, syncMusicLive, prepareOverlays, releaseOverlayRenders, type Edits, type Range } from '../../lib/editor/project';
   import { audioLabel } from '../../lib/editor/burnChecks';
   import { keepAwake, wakeLockSupported } from '../../lib/editor/wakeLock';
   import { importSubtitleFile, classifyFile } from '../../lib/editor/subtitleImport';
@@ -832,6 +946,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     captionBtn.disabled = false;
     captionStatus.textContent = 'Listo — transcribí o agregá líneas';
     burnBtn.disabled = true; // enabled after captions exist
+    syncWhatsAppState();
     seekBar.max = String(loadedVideo.durationSec);
     timeDisplay.textContent = `0:00 / ${fmtTime(loadedVideo.durationSec)}`;
     hideStatus();
@@ -853,24 +968,34 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     cancelAnimationFrame(rafId);
     const tick = () => {
       if (!loadedVideo) return;
+      if (edits.cuts.length && isPlaying) {
+        const c = inCut(hiddenVideo.currentTime, edits.cuts);
+        if (c) hiddenVideo.currentTime = Math.min(loadedVideo.durationSec, c.end + 0.01);
+      }
+      hiddenVideo.volume = Math.max(0, Math.min(1, edits.origVolume));
+      syncMusicLive(edits.music, hiddenVideo.currentTime, isPlaying, edits.cuts);
       drawPreview(hiddenVideo.currentTime);
       seekBar.value = String(hiddenVideo.currentTime);
       timeDisplay.textContent = `${fmtTime(hiddenVideo.currentTime)} / ${fmtTime(loadedVideo.durationSec)}`;
+      tlMovePlayhead(hiddenVideo.currentTime);
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
   }
 
+  const previewWrapEl = document.getElementById('preview-wrap')!;
   function drawPreview(time: number) {
     if (!loadedVideo) return;
     const w = previewCanvas.width;
     const h = previewCanvas.height;
+    previewWrapEl.style.setProperty('--ar', String(w / h));
     try {
       previewCtx.drawImage(hiddenVideo, 0, 0, w, h);
     } catch {
       previewCtx.fillStyle = '#000';
       previewCtx.fillRect(0, 0, w, h);
     }
+    if (edits.overlays.length) drawOverlaysLive(previewCtx, w, h, edits.overlays, time, isPlaying);
     const drew = drawCaptionsAt({ ctx: previewCtx, width: w, height: h }, style, captions, time, second);
     if (!drew && captions.length === 0) {
       // No captions yet — show sample text
@@ -916,16 +1041,535 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     hiddenVideo.currentTime = parseFloat(seekBar.value);
   });
 
+  // ── Editor estilo CapCut: paneles + línea de tiempo + medios ────
+  const ccEditor = document.getElementById('stage-editor')!;
+  type CcPanel = 'subs' | 'media' | 'export' | 'style';
+  document.querySelectorAll<HTMLButtonElement>('.cc-rail-btn').forEach(btn => {
+    btn.addEventListener('click', () => ccShowPanel(btn.dataset.panel as CcPanel));
+  });
+  function ccShowPanel(panel: CcPanel) {
+    document.querySelectorAll<HTMLButtonElement>('.cc-rail-btn').forEach(b => b.classList.toggle('is-on', b.dataset.panel === panel));
+    ccEditor.classList.toggle('m-style', panel === 'style');
+    if (panel !== 'style') {
+      document.querySelectorAll<HTMLElement>('.cc-left .cc-panel').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== panel));
+    }
+  }
+  document.getElementById('cc-export-top')!.addEventListener('click', () => {
+    ccShowPanel('export');
+    document.querySelector('.cc-left')?.scrollTo({ top: 0, behavior: 'smooth' });
+    if (window.innerWidth < 1024) document.querySelector('.cc-left')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // Estado de la edición (cortes, capas, música). Tiempos del video original.
+  let edits: Edits = newEdits();
+  let ovSeq = 1;
+
+  const tlScroll = document.getElementById('tl-scroll')!;
+  const tlInner = document.getElementById('tl-inner')!;
+  const tlRuler = document.getElementById('tl-ruler')!;
+  const tlTrack1 = document.getElementById('tl-track1')!;
+  const tlTrack2 = document.getElementById('tl-track2')!;
+  const tlVideo = document.getElementById('tl-video')!;
+  const tlOv = document.getElementById('tl-ov')!;
+  const tlMusic = document.getElementById('tl-music')!;
+  const tlPlayhead = document.getElementById('tl-playhead')!;
+  const tlZoom = document.getElementById('tl-zoom') as HTMLInputElement;
+  const tlSelInfo = document.getElementById('tl-sel')!;
+  const tlDelBtn = document.getElementById('tl-del') as HTMLButtonElement;
+  type TlTrack = 'main' | 'second' | 'video' | 'overlay' | 'music';
+  type TlItem = { start: number; end: number; text?: string; offset?: number; srcDur?: number; name?: string };
+  let tlPx = 10;
+  let tlFitPx = 10;
+  let tlDur = 0;
+  let tlSig = '';
+  let tlDragging = false;
+  let tlSel: { track: TlTrack; i: number } | null = null;
+  const isCapTrack = (t: TlTrack) => t === 'main' || t === 'second';
+  function tlArr(t: TlTrack): TlItem[] | null {
+    if (t === 'second') return second ? second.lines : null;
+    if (t === 'main') return captions;
+    if (t === 'overlay') return edits.overlays;
+    if (t === 'music') return edits.music ? [edits.music] : [];
+    return segments(tlDur, edits.splits);
+  }
+  const isCutSeg = (r: Range) => edits.cuts.some(c => sameRange(c, r));
+
+  function tlComputeFit() {
+    const w = Math.max(200, tlScroll.clientWidth - 16);
+    tlFitPx = tlDur > 0 ? w / tlDur : 10;
+  }
+  function tlZoomToPx(v: number) { return tlFitPx * Math.pow(Math.max(1, 200 / tlFitPx), v / 100); }
+  function tlSetZoom(v: number, keepTime = hiddenVideo.currentTime) {
+    tlZoom.value = String(v);
+    const anchor = keepTime * tlPx - tlScroll.scrollLeft;
+    tlPx = Math.max(tlFitPx, tlZoomToPx(v));
+    tlRender(true);
+    tlScroll.scrollLeft = Math.max(0, keepTime * tlPx - anchor);
+  }
+  tlZoom.addEventListener('input', () => tlSetZoom(parseFloat(tlZoom.value)));
+  document.getElementById('tl-fit')!.addEventListener('click', () => { tlComputeFit(); tlSetZoom(0); });
+  tlScroll.addEventListener('wheel', e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    tlSetZoom(Math.min(100, Math.max(0, parseFloat(tlZoom.value) - Math.sign(e.deltaY) * 6)));
+  }, { passive: false });
+
+  function tlSignature() {
+    const enc = (a: TlItem[] | null) => a ? a.length + ':' + a.map(c => `${c.start.toFixed(2)},${c.end.toFixed(2)},${(c.text ?? c.name ?? '').length}`).join(';') : '-';
+    return `${tlDur}|${tlPx.toFixed(3)}|${enc(captions)}|${enc(second ? second.lines : null)}|${edits.splits.join(',')}|${enc(edits.cuts)}|${enc(edits.overlays)}|${enc(edits.music ? [edits.music] : null)}|${tlSel ? tlSel.track + tlSel.i : ''}`;
+  }
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  function tlRender(force = false) {
+    if (!loadedVideo) return;
+    if (loadedVideo.durationSec !== tlDur) {
+      tlDur = loadedVideo.durationSec;
+      tlComputeFit();
+      tlPx = tlFitPx;
+      tlZoom.value = '0';
+    }
+    if (tlDragging) return;
+    const sig = tlSignature();
+    if (!force && sig === tlSig) return;
+    tlSig = sig;
+    tlInner.style.width = (Math.ceil(tlDur * tlPx) + 12) + 'px';
+    const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+    const step = steps.find(s => s * tlPx >= 80) ?? 900;
+    const minor = step / 5;
+    let ruler = '';
+    for (let k = 0; k * minor <= tlDur + 0.001; k++) {
+      const t = Math.round(k * minor * 1000) / 1000;
+      const lbl = step < 1 ? `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}` : fmtTime(t);
+      ruler += k % 5 === 0
+        ? `<div class="cc-tl-tick" style="left:${(t * tlPx).toFixed(1)}px">${lbl}</div>`
+        : `<div class="cc-tl-tick minor" style="left:${(t * tlPx).toFixed(1)}px"></div>`;
+    }
+    tlRuler.innerHTML = ruler;
+    const clips = (t: TlTrack, cls: string) => (tlArr(t) || []).map((c, i) => {
+      const sel = tlSel && tlSel.track === t && tlSel.i === i ? ' is-sel' : '';
+      const cut = t === 'video' && isCutSeg(c) ? ' is-cut' : '';
+      const left = c.start * tlPx, w = Math.max(3, (c.end - c.start) * tlPx);
+      const label = t === 'video' ? (cut ? '✂ cortado' : '') : (c.text ?? c.name ?? '');
+      return `<div class="cc-tl-clip ${cls}${sel}${cut}" data-t="${t}" data-i="${i}" style="left:${left.toFixed(1)}px;width:${w.toFixed(1)}px" title="${esc(label)}">${w > 24 ? esc(label) : ''}</div>`;
+    }).join('');
+    tlTrack1.innerHTML = clips('main', 't1');
+    tlTrack2.innerHTML = clips('second', 't2');
+    tlVideo.innerHTML = clips('video', 'tv');
+    tlOv.innerHTML = clips('overlay', 'to');
+    tlMusic.innerHTML = clips('music', 'tm');
+    tlPaintSelInfo();
+    tlMovePlayhead(hiddenVideo.currentTime);
+  }
+  function tlMovePlayhead(t: number) {
+    const x = t * tlPx;
+    tlPlayhead.style.transform = `translateX(${x.toFixed(1)}px)`;
+    if (isPlaying && !tlDragging) {
+      const vw = tlScroll.clientWidth;
+      if (x > tlScroll.scrollLeft + vw - 40 || x < tlScroll.scrollLeft) tlScroll.scrollLeft = Math.max(0, x - 40);
+    }
+  }
+  const trackName: Record<TlTrack, string> = { main: 'Sub 1', second: 'Sub 2', video: 'Video', overlay: 'Capa', music: 'Música' };
+  function tlPaintSelInfo() {
+    const arr = tlSel ? tlArr(tlSel.track) : null;
+    const c = arr && tlSel ? arr[tlSel.i] : null;
+    let extra = '';
+    if (c && tlSel!.track === 'video') extra = isCutSeg(c) ? ' · cortado (Borrar lo restaura)' : ' · Borrar lo corta';
+    tlSelInfo.textContent = c ? `${trackName[tlSel!.track]} · ${fmtTime(c.start)}–${fmtTime(c.end)}${extra} · ${(c.text ?? c.name ?? '').slice(0, 50)}` : '';
+    tlDelBtn.textContent = c && tlSel!.track === 'video' && isCutSeg(c) ? '↺ Restaurar' : '🗑 Borrar';
+  }
+  function tlSeek(t: number) {
+    if (!loadedVideo) return;
+    t = Math.max(0, Math.min(tlDur, t));
+    hiddenVideo.currentTime = t;
+    tlMovePlayhead(t);
+    if (!isPlaying) setTimeout(() => drawPreview(hiddenVideo.currentTime), 60);
+  }
+  function tlSelect(track: TlTrack, i: number, scrollList = true) {
+    tlSel = { track, i };
+    if (isCapTrack(track) && editTarget !== track) { editTarget = track as 'main' | 'second'; renderCaptionsList(); }
+    tlRender(true);
+    if (track === 'overlay' || track === 'music') { ccShowPanel('media'); renderMedia(); }
+    if (!scrollList || !isCapTrack(track)) return;
+    captionsList.querySelectorAll('.is-sel').forEach(n => n.classList.remove('is-sel'));
+    const row = captionsList.querySelector<HTMLElement>(`[data-row="${i}"]`);
+    if (row) { row.classList.add('is-sel'); row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
+  function tlTimeAt(clientX: number) {
+    const r = tlInner.getBoundingClientRect();
+    return (clientX - r.left) / tlPx;
+  }
+  [tlRuler, tlTrack1, tlTrack2, tlOv, tlMusic].forEach(el => {
+    el.addEventListener('pointerdown', e => {
+      if ((e.target as HTMLElement).closest('.cc-tl-clip')) return;
+      tlSeek(tlTimeAt(e.clientX));
+      const move = (ev: PointerEvent) => tlSeek(tlTimeAt(ev.clientX));
+      const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    });
+  });
+  // Arrastrar un clip (mover) o sus bordes (recortar). Los tramos del video sólo se eligen.
+  tlInner.addEventListener('pointerdown', e => {
+    const clip = (e.target as HTMLElement).closest<HTMLElement>('.cc-tl-clip');
+    if (!clip) return;
+    e.preventDefault();
+    const track = clip.dataset.t as TlTrack;
+    const i = parseInt(clip.dataset.i!);
+    const arr = tlArr(track);
+    if (!arr || !arr[i]) return;
+    if (track === 'video') {
+      tlSelect('video', i);
+      tlSeek(tlTimeAt(e.clientX));
+      return;
+    }
+    const c = arr[i];
+    const r = clip.getBoundingClientRect();
+    const edge = 7;
+    const mode: 'l' | 'r' | 'm' = e.clientX - r.left < edge ? 'l' : r.right - e.clientX < edge ? 'r' : 'm';
+    const x0 = e.clientX, s0 = c.start, e0 = c.end, o0 = c.offset ?? 0;
+    const cap = isCapTrack(track);
+    const prevEnd = cap && i > 0 ? arr[i - 1].end : 0;
+    const nextStart = cap && i < arr.length - 1 ? arr[i + 1].start : tlDur;
+    // Un video o audio no se puede estirar más allá de lo que dura (salvo música en repetición).
+    const maxLen = (track === 'overlay' || (track === 'music' && !(c as any).loop)) && isFinite(c.srcDur ?? Infinity) ? (c.srcDur! - o0) : Infinity;
+    let moved = false;
+    tlDragging = true;
+    clip.setPointerCapture(e.pointerId);
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - x0;
+      if (Math.abs(dx) > 3) moved = true;
+      if (!moved) return;
+      const dt = Math.round((dx / tlPx) * 100) / 100;
+      if (mode === 'm') {
+        const len = e0 - s0;
+        const ns = Math.max(prevEnd, Math.min(nextStart - len, s0 + dt));
+        c.start = ns; c.end = ns + len;
+      } else if (mode === 'l') {
+        let ns = Math.max(prevEnd, Math.min(e0 - 0.2, s0 + dt));
+        if (c.offset !== undefined) ns = Math.max(ns, s0 - o0); // no antes del comienzo del archivo
+        c.start = ns;
+        if (c.offset !== undefined) c.offset = Math.max(0, o0 + (ns - s0));
+      } else {
+        c.end = Math.min(nextStart, s0 + maxLen + (c.offset !== undefined ? 0 : 0), Math.max(s0 + 0.2, e0 + dt));
+        if (c.offset !== undefined && isFinite(maxLen)) c.end = Math.min(c.end, c.start + (c.srcDur! - c.offset));
+      }
+      clip.style.left = (c.start * tlPx).toFixed(1) + 'px';
+      clip.style.width = Math.max(3, (c.end - c.start) * tlPx).toFixed(1) + 'px';
+      if (!isPlaying) { hiddenVideo.currentTime = mode === 'r' ? Math.max(c.start, c.end - 0.05) : c.start; setTimeout(() => drawPreview(hiddenVideo.currentTime), 40); }
+    };
+    const onUp = () => {
+      clip.removeEventListener('pointermove', onMove);
+      clip.removeEventListener('pointerup', onUp);
+      clip.removeEventListener('pointercancel', onUp);
+      tlDragging = false;
+      if (moved) {
+        if (track === 'main') delete (c as any).words;
+        if (cap) renderCaptionsList();
+        tlSelect(track, i);
+      } else {
+        tlSelect(track, i);
+        tlSeek(c.start + 0.01);
+      }
+    };
+    clip.addEventListener('pointermove', onMove);
+    clip.addEventListener('pointerup', onUp);
+    clip.addEventListener('pointercancel', onUp);
+  });
+
+  // Herramientas: dividir, agregar, borrar
+  function tlCapTarget(): { track: 'main' | 'second'; arr: CaptionLine[] } | null {
+    const track = tlSel && isCapTrack(tlSel.track) ? tlSel.track as 'main' | 'second' : editTarget;
+    const arr = tlArr(track) as CaptionLine[] | null;
+    return arr ? { track, arr } : null;
+  }
+  function splitVideoAt(t: number) {
+    if (t <= 0.1 || t >= tlDur - 0.1) return;
+    const segs = segments(tlDur, edits.splits);
+    const seg = segs.find(s => t > s.start && t < s.end);
+    if (!seg || isCutSeg(seg) || edits.splits.some(x => Math.abs(x - t) < 0.05)) return;
+    edits.splits.push(t);
+    edits.splits.sort((a, b) => a - b);
+    const idx = segments(tlDur, edits.splits).findIndex(s => Math.abs(s.start - t) < 1e-3);
+    tlSelect('video', Math.max(0, idx));
+    renderMedia();
+  }
+  function tlSplit() {
+    const t = hiddenVideo.currentTime;
+    if (!tlSel || tlSel.track === 'video') { splitVideoAt(t); return; }
+    if (tlSel.track === 'overlay' || tlSel.track === 'music') {
+      tlSelInfo.textContent = 'Para Dividir elegí un subtítulo o un tramo del video.';
+      return;
+    }
+    const tg = tlCapTarget(); if (!tg) return;
+    const i = tg.arr.findIndex(c => t > c.start + 0.1 && t < c.end - 0.1);
+    if (i < 0) { tlSelInfo.textContent = 'Poné el cursor rojo encima de un subtítulo para dividirlo.'; return; }
+    const c = tg.arr[i];
+    const words = c.text.trim().split(/\s+/);
+    const k = Math.min(words.length - 1, Math.max(1, Math.round(words.length * (t - c.start) / (c.end - c.start))));
+    const a: CaptionLine = { start: c.start, end: t, text: words.length > 1 ? words.slice(0, k).join(' ') : c.text };
+    const b: CaptionLine = { start: t, end: c.end, text: words.length > 1 ? words.slice(k).join(' ') : c.text };
+    tg.arr.splice(i, 1, a, b);
+    renderCaptionsList();
+    tlSelect(tg.track, i + 1);
+    drawPreview(t);
+  }
+  function tlAdd() {
+    const tg = tlCapTarget(); if (!tg || !loadedVideo) return;
+    const t = hiddenVideo.currentTime;
+    if (tg.arr.some(c => t >= c.start && t < c.end)) { tlSelInfo.textContent = 'Ya hay un subtítulo en este punto: usá Dividir o mové el cursor.'; return; }
+    const next = tg.arr.find(c => c.start > t);
+    const end = Math.min(t + 2, next ? next.start : tlDur);
+    const line: CaptionLine = { start: t, end: Math.max(end, t + 0.2), text: 'Nuevo texto' };
+    let i = tg.arr.findIndex(c => c.start > t); if (i < 0) i = tg.arr.length;
+    tg.arr.splice(i, 0, line);
+    if (tg.track === 'main') burnBtn.disabled = false;
+    renderCaptionsList();
+    tlSelect(tg.track, i);
+    const ta = captionsList.querySelector<HTMLTextAreaElement>(`[data-row="${i}"] textarea`);
+    if (ta) { ta.focus(); ta.select(); }
+    drawPreview(t);
+  }
+  function tlDelete() {
+    if (!tlSel) return;
+    const { track, i } = tlSel;
+    if (track === 'video') {
+      const seg = segments(tlDur, edits.splits)[i];
+      if (!seg) return;
+      const k = edits.cuts.findIndex(c => sameRange(c, seg));
+      if (k >= 0) edits.cuts.splice(k, 1);
+      else {
+        const kept = segments(tlDur, edits.splits).filter(s => !isCutSeg(s));
+        if (kept.length <= 1) { tlSelInfo.textContent = 'No se puede cortar todo el video.'; return; }
+        edits.cuts.push({ ...seg });
+      }
+      tlRender(true); renderMedia();
+      return;
+    }
+    if (track === 'music') { removeMusic(); return; }
+    if (track === 'overlay') { removeOverlay(i); return; }
+    const arr = tlArr(track); if (!arr) return;
+    arr.splice(i, 1);
+    tlSel = null;
+    renderCaptionsList();
+    tlRender(true);
+    drawPreview(hiddenVideo.currentTime);
+  }
+  document.getElementById('tl-split')!.addEventListener('click', tlSplit);
+  document.getElementById('tl-add')!.addEventListener('click', tlAdd);
+  document.getElementById('tl-del')!.addEventListener('click', tlDelete);
+
+  window.addEventListener('keydown', e => {
+    if (!loadedVideo || stageEditor.classList.contains('hidden')) return;
+    const tag = (e.target as HTMLElement).tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement).isContentEditable) return;
+    if (e.code === 'Space') { e.preventDefault(); playPause.click(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); tlSeek(hiddenVideo.currentTime - (e.shiftKey ? 5 : 1)); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); tlSeek(hiddenVideo.currentTime + (e.shiftKey ? 5 : 1)); }
+    else if (e.key === 's' || e.key === 'S') { tlSplit(); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { if (tlSel) { e.preventDefault(); tlDelete(); } }
+  });
+  setInterval(() => { if (!document.hidden) tlRender(); }, 400);
+  window.addEventListener('resize', () => {
+    if (!loadedVideo) return;
+    const atFit = tlZoom.value === '0';
+    tlComputeFit();
+    if (atFit) { tlPx = tlFitPx; tlRender(true); }
+  });
+
+  // ── Panel Medios ────────────────────────────────────────────────
+  const mdMusicFile = document.getElementById('md-music-file') as HTMLInputElement;
+  const mdOvFile = document.getElementById('md-ov-file') as HTMLInputElement;
+  const mdMusicVol = document.getElementById('md-music-vol') as HTMLInputElement;
+  const mdOrigVol = document.getElementById('md-orig-vol') as HTMLInputElement;
+  const mdMusicLoop = document.getElementById('md-music-loop') as HTMLInputElement;
+  const mdOvList = document.getElementById('md-ov-list')!;
+  document.getElementById('md-music-add')!.addEventListener('click', () => mdMusicFile.click());
+  document.getElementById('md-ov-add')!.addEventListener('click', () => mdOvFile.click());
+  mdMusicFile.addEventListener('change', async () => {
+    const f = mdMusicFile.files?.[0]; mdMusicFile.value = '';
+    if (!f || !loadedVideo) return;
+    try {
+      if (edits.music) removeMusic();
+      edits.music = await loadMusic(f, Math.min(hiddenVideo.currentTime, Math.max(0, tlDur - 1)), tlDur);
+      renderMedia(); tlSelect('music', 0);
+    } catch (e: any) { alert(e?.message || 'No se pudo abrir el audio'); }
+  });
+  mdOvFile.addEventListener('change', async () => {
+    const f = mdOvFile.files?.[0]; mdOvFile.value = '';
+    if (!f || !loadedVideo) return;
+    try {
+      const o = await loadOverlay(f, ovSeq++, Math.min(hiddenVideo.currentTime, Math.max(0, tlDur - 0.5)), tlDur);
+      edits.overlays.push(o);
+      renderMedia(); tlSelect('overlay', edits.overlays.length - 1);
+      drawPreview(hiddenVideo.currentTime);
+    } catch (e: any) { alert(e?.message || 'No se pudo abrir el archivo'); }
+  });
+  mdMusicVol.addEventListener('input', () => { if (edits.music) edits.music.volume = +mdMusicVol.value / 100; document.getElementById('md-music-vol-v')!.textContent = mdMusicVol.value + '%'; });
+  mdOrigVol.addEventListener('input', () => { edits.origVolume = +mdOrigVol.value / 100; document.getElementById('md-orig-vol-v')!.textContent = mdOrigVol.value + '%'; });
+  mdMusicLoop.addEventListener('change', () => {
+    if (!edits.music) return;
+    edits.music.loop = mdMusicLoop.checked;
+    edits.music.end = mdMusicLoop.checked ? tlDur : Math.min(tlDur, edits.music.start + edits.music.srcDur - edits.music.offset);
+    tlRender(true);
+  });
+  document.getElementById('md-music-del')!.addEventListener('click', removeMusic);
+  function removeMusic() {
+    if (!edits.music) return;
+    edits.music.el.pause(); URL.revokeObjectURL(edits.music.url);
+    edits.music = null;
+    if (tlSel?.track === 'music') tlSel = null;
+    renderMedia(); tlRender(true);
+  }
+  function removeOverlay(i: number) {
+    const o = edits.overlays[i]; if (!o) return;
+    if (o.kind === 'video') (o.el as HTMLVideoElement).pause();
+    URL.revokeObjectURL(o.url);
+    edits.overlays.splice(i, 1);
+    if (tlSel?.track === 'overlay') tlSel = null;
+    renderMedia(); tlRender(true); drawPreview(hiddenVideo.currentTime);
+  }
+  function renderMedia() {
+    const m = edits.music;
+    document.getElementById('md-music-empty')!.classList.toggle('hidden', !!m);
+    document.getElementById('md-music-box')!.classList.toggle('hidden', !m);
+    if (m) {
+      document.getElementById('md-music-name')!.textContent = `${m.name} · ${fmtTime(m.start)}–${fmtTime(m.end)}`;
+      mdMusicVol.value = String(Math.round(m.volume * 100));
+      document.getElementById('md-music-vol-v')!.textContent = mdMusicVol.value + '%';
+      mdMusicLoop.checked = m.loop;
+    }
+    mdOrigVol.value = String(Math.round(edits.origVolume * 100));
+    document.getElementById('md-orig-vol-v')!.textContent = mdOrigVol.value + '%';
+    const selOv = tlSel?.track === 'overlay' ? tlSel.i : -1;
+    mdOvList.innerHTML = edits.overlays.map((o, i) => `
+      <div class="cc-ov ${i === selOv ? 'is-sel' : ''}" data-ov="${i}">
+        <div class="flex items-center gap-2"><span class="truncate flex-1">${o.kind === 'video' ? '🎬' : '🖼'} ${esc(o.name)}</span>
+          <button type="button" class="cc-btn !py-0.5" data-ovdel="${i}">✕</button></div>
+        <div class="text-[11px] text-slate-500">${fmtTime(o.start)}–${fmtTime(o.end)}</div>
+        <label class="cc-row">Tamaño <input type="range" min="5" max="100" value="${Math.round(o.w * 100)}" data-ovk="w" data-i="${i}" /></label>
+        <label class="cc-row">Horizontal <input type="range" min="0" max="100" value="${Math.round(o.x * 100)}" data-ovk="x" data-i="${i}" /></label>
+        <label class="cc-row">Vertical <input type="range" min="0" max="100" value="${Math.round(o.y * 100)}" data-ovk="y" data-i="${i}" /></label>
+        <label class="cc-row">Opacidad <input type="range" min="10" max="100" value="${Math.round(o.opacity * 100)}" data-ovk="opacity" data-i="${i}" /></label>
+        <div class="flex gap-2"><button type="button" class="cc-btn flex-1 justify-center" data-ovfull="${i}">Pantalla completa</button></div>
+      </div>`).join('') || '<p class="cc-help">Todavía no hay capas.</p>';
+    mdOvList.querySelectorAll<HTMLInputElement>('input[data-ovk]').forEach(el => el.addEventListener('input', () => {
+      const o = edits.overlays[+el.dataset.i!]; if (!o) return;
+      (o as any)[el.dataset.ovk!] = +el.value / 100;
+      if (!isPlaying) { if (hiddenVideo.currentTime < o.start || hiddenVideo.currentTime >= o.end) hiddenVideo.currentTime = o.start + 0.01; setTimeout(() => drawPreview(hiddenVideo.currentTime), 30); }
+    }));
+    mdOvList.querySelectorAll<HTMLButtonElement>('[data-ovdel]').forEach(b => b.addEventListener('click', () => removeOverlay(+b.dataset.ovdel!)));
+    mdOvList.querySelectorAll<HTMLButtonElement>('[data-ovfull]').forEach(b => b.addEventListener('click', () => {
+      const o = edits.overlays[+b.dataset.ovfull!]; if (!o || !loadedVideo) return;
+      const fitW = Math.min(1, (loadedVideo.width / loadedVideo.height) / (o.natW / Math.max(1, o.natH)));
+      o.x = 0.5; o.y = 0.5; o.w = fitW; renderMedia(); drawPreview(hiddenVideo.currentTime);
+    }));
+    const cutsBox = document.getElementById('md-cuts')!;
+    const cs = sortedCuts(edits.cuts);
+    cutsBox.innerHTML = cs.length
+      ? cs.map(c => `<div>✂ ${fmtTime(c.start)}–${fmtTime(c.end)} (${(c.end - c.start).toFixed(1)} s)</div>`).join('') +
+        `<div class="text-emerald-300 pt-1">Duración final: ${fmtTime(outputDuration(tlDur, cs))} de ${fmtTime(tlDur)}</div>`
+      : '<span class="text-slate-500">Sin cortes.</span>';
+  }
+  /** Arrastrar una capa sobre el video para moverla (antes que el arrastre del subtítulo). */
+  function overlayAtCanvas(ev: PointerEvent): number {
+    if (!loadedVideo) return -1;
+    const r = previewCanvas.getBoundingClientRect();
+    const fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
+    const t = hiddenVideo.currentTime;
+    for (let i = edits.overlays.length - 1; i >= 0; i--) {
+      const o = edits.overlays[i];
+      if (t < o.start || t >= o.end) continue;
+      const rect = overlayRect(o, 1, 1);
+      const hFrac = (o.w * (o.natH / Math.max(1, o.natW))) * (loadedVideo.width / loadedVideo.height);
+      if (fx >= rect.x && fx <= rect.x + rect.w && fy >= o.y - hFrac / 2 && fy <= o.y + hFrac / 2) return i;
+    }
+    return -1;
+  }
+  previewCanvas.addEventListener('pointerdown', ev => {
+    const i = overlayAtCanvas(ev);
+    if (i < 0) return;
+    ev.stopImmediatePropagation();
+    ev.preventDefault();
+    const o = edits.overlays[i];
+    const r = previewCanvas.getBoundingClientRect();
+    const x0 = ev.clientX, y0 = ev.clientY, ox = o.x, oy = o.y;
+    previewCanvas.setPointerCapture(ev.pointerId);
+    tlSelect('overlay', i, false);
+    const move = (e: PointerEvent) => {
+      o.x = Math.max(0, Math.min(1, ox + (e.clientX - x0) / r.width));
+      o.y = Math.max(0, Math.min(1, oy + (e.clientY - y0) / r.height));
+      drawPreview(hiddenVideo.currentTime);
+    };
+    const up = () => { previewCanvas.removeEventListener('pointermove', move, true); previewCanvas.removeEventListener('pointerup', up, true); renderMedia(); };
+    previewCanvas.addEventListener('pointermove', move, true);
+    previewCanvas.addEventListener('pointerup', up, true);
+  }, { capture: true });
+  function resetEdits() {
+    edits.music?.el.pause();
+    edits.overlays.forEach(o => { if (o.kind === 'video') (o.el as HTMLVideoElement).pause(); URL.revokeObjectURL(o.url); });
+    if (edits.music) URL.revokeObjectURL(edits.music.url);
+    edits = newEdits();
+    tlSel = null;
+    renderMedia();
+  }
+  /** Lo que el exportador necesita, a la medida de salida. */
+  async function editsForBurn(W: number, H: number, onStatus?: (s: string) => void) {
+    if (!hasEdits(edits)) return { edits: null, release: () => {} };
+    const overlays = await prepareOverlays(edits.overlays, W, H, onStatus);
+    const m = edits.music;
+    return {
+      edits: { cuts: sortedCuts(edits.cuts), overlays, origVolume: edits.origVolume, music: m ? { file: m.file, start: m.start, end: m.end, offset: m.offset, volume: m.volume, loop: m.loop } : null },
+      release: () => releaseOverlayRenders(overlays)
+    };
+  }
+  renderMedia();
+
+  // ── El motor aprende de cada video exportado ───────────────────
+  // Manda los pares español/inglés (los dos subtítulos que salieron en el video) a
+  // /api/aprender, un depósito privado; el agente del motor los usa para reentrenarse.
+  let ultimoEnseniado = '';
+  const STOP_ES = /\b(que|de|la|el|en|los|las|por|para|con|una|del|pero|está|vos|sos|señor|dios)\b/gi;
+  const STOP_EN = /\b(the|and|you|that|for|with|this|is|are|lord|god|of|to)\b/gi;
+  const ratioEs = (t: string) => ((t.match(STOP_ES) || []).length + 1) / ((t.match(STOP_EN) || []).length + 1);
+  function enseniarAlMotor() {
+    try {
+      const opt = document.getElementById('cc-aprender') as HTMLInputElement | null;
+      if (opt && !opt.checked) return;
+      if (!captions.length || !second || !second.lines.length) return;
+      const mainText = captions.slice(0, 40).map(c => c.text).join(' ');
+      const secText = second.lines.slice(0, 40).map(c => c.text).join(' ');
+      const mainIsEs = ratioEs(mainText) >= ratioEs(secText);
+      if (Math.abs(Math.log(ratioEs(mainText) / ratioEs(secText))) < 0.4) return; // no parecen ES + EN
+      const pares: [string, string][] = [];
+      for (const c of captions) {
+        let best: CaptionLine | null = null, bestOv = 0;
+        for (const d of second.lines) {
+          const ov = Math.min(c.end, d.end) - Math.max(c.start, d.start);
+          if (ov > bestOv) { bestOv = ov; best = d; }
+        }
+        if (!best || bestOv < 0.5 * Math.min(c.end - c.start, best.end - best.start)) continue;
+        const a = c.text.replace(/\s+/g, ' ').trim(), b = best.text.replace(/\s+/g, ' ').trim();
+        if (a && b && a !== b) pares.push(mainIsEs ? [a, b] : [b, a]);
+      }
+      if (pares.length < 5) return;
+      const sig = pares.length + ':' + pares.slice(0, 3).flat().join('|');
+      if (sig === ultimoEnseniado) return;
+      ultimoEnseniado = sig;
+      fetch('/api/aprender', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pares: pares.slice(0, 4000) }), keepalive: pares.length < 300 })
+        .then(r => r.ok ? console.info(`[Yeshua] el motor aprenderá de ${pares.length} frases`) : null).catch(() => {});
+    } catch { /* aprender nunca debe frenar la exportación */ }
+  }
+
   // ── Captions UI ─────────────────────────────────────────────────
   // Qué subtítulo se edita en la lista y se mueve arrastrando: 1 = principal, 2 = otro idioma.
   let editTarget: 'main' | 'second' = 'main';
   function renderCaptionsList() {
+    queueMicrotask(() => tlRender(true));
     if (editTarget === 'second' && !second) editTarget = 'main';
     paintEditTabs();
     if (editTarget === 'second' && second) {
       const arr = second.lines;
       captionsList.innerHTML = arr.map((c, i) => `
-      <div class="rounded-lg border border-amber-500/30 bg-slate-900/40 p-2.5">
+      <div data-row="${i}" class="rounded-lg border border-amber-500/30 bg-slate-900/40 p-2.5">
         <div class="flex items-center gap-2 mb-1.5 text-xs text-slate-500">
           <input type="number" data-i="${i}" data-k="start" value="${c.start.toFixed(2)}" step="0.05" class="cap2-edit w-16 bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-slate-300 mono" />
           <span>→</span>
@@ -960,7 +1604,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       return;
     }
     captionsList.innerHTML = captions.map((c, i) => `
-      <div class="rounded-lg border border-slate-800 bg-slate-900/40 p-2.5">
+      <div data-row="${i}" class="rounded-lg border border-slate-800 bg-slate-900/40 p-2.5">
         <div class="flex items-center gap-2 mb-1.5 text-xs text-slate-500">
           <input type="number" data-i="${i}" data-k="start" value="${c.start.toFixed(2)}" step="0.05" class="cap-edit w-16 bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-slate-300 mono" />
           <span>→</span>
@@ -1163,7 +1807,7 @@ Continue?`;
         if (p.status === 'downloading') {
           captionStatus.textContent = /retrying|falling back/.test(p.message ?? '')
             ? p.message!
-            : `Descargando el modelo de voz (${modelDownloadMb()} MB, solo la primera vez): ${Math.round((p.percent ?? 0))}%`;
+            : `Descargando ${modelArm() === 'turbo' ? 'el motor más potente (Whisper Large v3 Turbo' : 'el modelo de voz (Whisper small'}, ${modelDownloadMb()} MB, solo la primera vez): ${Math.round((p.percent ?? 0))}%`;
           setBar(10 + (p.percent ?? 0) * 0.20);
         } else if (p.status === 'ready') {
           captionStatus.textContent = 'Modelo listo — transcribiendo…';
@@ -1251,6 +1895,7 @@ Continue?`;
           ? `✓ ${lines.length} líneas — modelo chico, revisalas`
           : `✓ ${lines.length} líneas de subtítulos generadas`;
       burnBtn.disabled = false;
+      syncWhatsAppState();
       const _bd = document.getElementById('burn-discord-btn') as HTMLButtonElement | null;
       if (_bd) _bd.disabled = false;
       const burnHint = document.getElementById('burn-hint');
@@ -1278,6 +1923,7 @@ Continue?`;
     captions.push({ start, end: start + 2, text: 'Nuevo subtítulo' });
     renderCaptionsList();
     burnBtn.disabled = captions.length === 0;
+    syncWhatsAppState();
     const burnHint = document.getElementById('burn-hint');
     if (burnHint && !burnBtn.disabled) burnHint.textContent = 'Listo para generar el video — tocá el botón de arriba.';
   });
@@ -1569,13 +2215,19 @@ Continue?`;
     const src = lang as 'es' | 'en';
     const tgt = src === 'es' ? 'en' : 'es';
     localTrBtn.disabled = true;
-    localTrStatus.textContent = 'Preparando el traductor de Chrome…';
+    localTrStatus.textContent = 'Preparando el traductor…';
+    const engine = (document.getElementById('local-tr-engine') as HTMLSelectElement).value as TranslateEngine;
     try {
       const out = await translateLines(captions, src, tgt, (p) => {
-        localTrStatus.textContent = p.stage === 'download'
-          ? `Descargando el idioma (solo la primera vez)… ${Math.round(p.fraction * 100)}%`
-          : `Traduciendo… ${Math.round(p.fraction * 100)}%`;
-      });
+        localTrStatus.textContent = p.stage === 'ia'
+          ? `Traduciendo con IA (Claude, vocabulario de iglesia)… ${Math.round(p.fraction * 100)}%`
+          : p.stage === 'download'
+          ? `Descargando el idioma de Chrome (solo la primera vez)… ${Math.round(p.fraction * 100)}%`
+          : p.stage === 'biblia'
+            ? `Cargando el Motor Biblia (RV1909 + King James, ~5 MB solo la primera vez)… ${Math.round(p.fraction * 100)}%`
+            : `Traduciendo… ${Math.round(p.fraction * 100)}%`;
+      }, undefined, engine);
+      const info = lastTranslateInfo();
       // Orden: español en amarillo ARRIBA (2º idioma) e inglés en blanco ABAJO (principal).
       if (src === 'es') {
         const es = captions.map(l => ({ start: l.start, end: l.end, text: l.text }));
@@ -1586,7 +2238,11 @@ Continue?`;
       } else {
         setSecond(out, 'bridge');
       }
-      localTrStatus.textContent = `✓ ${out.length} líneas traducidas: español arriba (amarillo) e inglés abajo (blanco). Revisá la lista; "⇅ Swap" cambia cuál editás.`;
+      const motor = info?.engine === 'ia' ? 'IA (Claude) + Motor Biblia para las citas' : info?.engine === 'biblia' ? 'Motor Biblia' : info?.engine === 'chrome' ? 'Chrome' : 'Chrome + Motor Biblia';
+      const citas = info && info.verses.length
+        ? ` ${info.verses.length} cita${info.verses.length === 1 ? '' : 's'} bíblica${info.verses.length === 1 ? '' : 's'} con el texto exacto (${[...new Set(info.verses.map(v => v.ref))].slice(0, 4).join(', ')}${info.verses.length > 4 ? '…' : ''}).`
+        : '';
+      localTrStatus.textContent = (info?.iaFallback ? `⚠ La IA no respondió (${info.iaFallback}); usé el traductor local. ` : '') + `✓ ${out.length} líneas traducidas con ${motor}: español arriba (amarillo) e inglés abajo (blanco).${citas} Revisá la lista; "⇅ Swap" cambia cuál editás.`;
     } catch (e: any) {
       localTrStatus.textContent = '✗ ' + (e?.message || String(e));
     } finally {
@@ -1769,9 +2425,11 @@ Continue?`;
     };
 
     let probe: FastProbe | null = null;
+    const ed = await editsForBurn(Math.floor(lv.width / 2) * 2, Math.floor(lv.height / 2) * 2, s => onP({ stage: 'preparing', percent: 1, note: s }));
     if (fastPathAvailable(lv.file)) {
       try {
         const result = await fastBurnVideo({
+          edits: ed.edits,
           file: lv.file,
           width: lv.width,
           height: lv.height,
@@ -1785,8 +2443,11 @@ Continue?`;
             reportStart({ path: 'fast', v: p.vcodec, a: p.acodec ?? '', na: p.audioTracks, fps: p.fps, moovEnd: p.moovAtEnd, st: p.streamed ? 1 : 0 });
           }
         }, p => progress({ ...p, fast: true }));
+        ed.release();
         return { result, fast: true };
       } catch (e: any) {
+        ed.release();
+        if (ed.edits) throw new Error('No se pudo exportar con los cortes / música / capas: ' + (e?.message || e) + '. Probá con un video MP4 (H.264 + AAC).');
         const stage = e instanceof FastPathError ? e.stage : 'run';
         reportStart({ path: 'realtime', why: 'probe failed' });
         trackStep('burn_fast_failed', {
@@ -1809,6 +2470,8 @@ Continue?`;
         onP({ stage: 'preparing', percent: 0, note });
       }
     } else {
+      ed.release();
+      if (ed.edits) throw new Error('Los cortes, la música y las capas necesitan un video MP4 o MOV.');
       note = "this file type can't use fast mode";
       reportStart({ path: 'realtime', why: 'not mp4/mov' });
     }
@@ -1865,6 +2528,7 @@ Continue?`;
       trackStep('burn_done', { fast, ext: result.extension, mb: Math.round(result.blob.size / 1024 / 1024), took: Math.round((performance.now() - burnT0) / 1000), ...(second ? { l2: 1 } : {}), ...(captionModel ? { ...modelMeta(), ...wordMeta() } : {}) });
       exportedThisFile = true;
       burnStage.textContent = `✓ Listo — ${result.extension.toUpperCase()}`;
+      enseniarAlMotor();
       burnEta.textContent = `Saved as ${filename} (${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`;
       console.log(`[BurnSub] Burn complete: ${filename} (${result.mimeType}, ${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`);
       // The showcase dialog used to open here. It is held back: 84 submissions were
@@ -1943,6 +2607,109 @@ Continue?`;
     }
   });
 
+  // ── Dividir para WhatsApp ──────────────────────────────────────
+  // 720p (lado corto) y partes de hasta N MB (170 por defecto, se recuerda). Usa el quemado
+  // rápido (WebCodecs) con `split`: un solo pase de codificación; cada parte se descarga
+  // apenas se cierra, mientras sigue la siguiente. Con subtítulos: quema y divide a la vez.
+  const waBtn = document.getElementById('wa-split-btn') as HTMLButtonElement;
+  const waMax = document.getElementById('wa-max-mb') as HTMLInputElement;
+  const waBurn = document.getElementById('wa-burn') as HTMLInputElement;
+  const waBurnRow = document.getElementById('wa-burn-row')!;
+  const waHint = document.getElementById('wa-hint')!;
+  try { const saved = localStorage.getItem('yeshua.waMaxMb'); if (saved) waMax.value = saved; } catch { /* sin storage */ }
+  waMax.addEventListener('change', () => {
+    const v = Math.min(2000, Math.max(10, Math.round(Number(waMax.value) || 170)));
+    waMax.value = String(v);
+    try { localStorage.setItem('yeshua.waMaxMb', String(v)); } catch { /* sin storage */ }
+  });
+  function syncWhatsAppState() {
+    waBtn.disabled = !loadedVideo;
+    const hasCaps = captions.length > 0;
+    waBurn.disabled = !hasCaps;
+    waBurnRow.classList.toggle('opacity-50', !hasCaps);
+    waBurnRow.title = hasCaps ? 'Quema los subtítulos y divide en un solo paso' : 'Todavía no hay subtítulos: se divide el video tal cual';
+  }
+
+  waBtn.addEventListener('click', async () => {
+    if (!loadedVideo) return;
+    const lv = loadedVideo;
+    if (!fastPathAvailable(lv.file)) {
+      alert('Dividir para WhatsApp necesita un video MP4 o MOV y Chrome o Edge actualizados (computadora, tablet o celular Android).');
+      return;
+    }
+    const maxMb = Math.min(2000, Math.max(10, Math.round(Number(waMax.value) || 170)));
+    const withSubs = waBurn.checked && captions.length > 0;
+    const { width, height } = scaleToShortSide(lv.width, lv.height, 720);
+    // ~3,5 Mbps a 720p: se ve bien y WhatsApp lo recomprime igual.
+    const bitrate = Math.round(Math.min(3_500_000, Math.max(800_000, width * height * 3.8)));
+    const estParts = Math.max(1, Math.ceil(((bitrate + 160_000) * outputDuration(lv.durationSec, edits.cuts) / 8) / (maxMb * 1024 * 1024 * 0.95)));
+    const baseName = (lv.file.name || 'video').replace(/\.[^.]+$/, '');
+    const saved: string[] = [];
+
+    exportedThisFile = false;
+    hideSupport();
+    hideShare();
+    waBtn.disabled = true;
+    burnBtn.disabled = true;
+    burnDiscordBtn.disabled = true;
+    burnProgress.classList.remove('hidden');
+    burnStage.textContent = `📲 Preparando ${width}×${height}${withSubs ? ' con subtítulos' : ''}…`;
+    burnPercent.textContent = '0%';
+    burnBar.style.width = '0%';
+    burnEta.textContent = `Unas ${estParts} parte${estParts === 1 ? '' : 's'} de hasta ${maxMb} MB.`;
+    const releaseAwake = keepAwake();
+    const t0 = performance.now();
+    let edRelease = () => {};
+    try {
+      const ed = await editsForBurn(width, height, st => { burnEta.textContent = st; });
+      edRelease = ed.release;
+      await fastBurnVideo({
+        edits: ed.edits,
+        file: lv.file,
+        width,
+        height,
+        durationSec: lv.durationSec,
+        captions: withSubs ? captions : [],
+        second: withSubs ? second : null,
+        style,
+        bitrate,
+        split: {
+          maxBytes: maxMb * 1024 * 1024,
+          onPart: (part) => {
+            const name = `${baseName}-whatsapp-parte${part.index}.mp4`;
+            downloadBlob(part.blob, name);
+            saved.push(`${part.index}) ${fmtTime(part.startSec)}–${fmtTime(part.endSec)} · ${(part.blob.size / 1048576).toFixed(1)} MB`);
+            waHint.textContent = `Descargadas: ${saved.join(' | ')}`;
+          }
+        }
+      }, p => {
+        burnStage.textContent = `📲 WhatsApp — parte ${saved.length + 1}${p.stage === 'finalizing' ? ' (cerrando)' : ''}…`;
+        burnPercent.textContent = `${Math.round(p.percent)}%`;
+        burnBar.style.width = `${p.percent}%`;
+        if (p.remainingSec && p.remainingSec > 1) burnEta.textContent = `~${Math.round(p.remainingSec)}s restantes · ${saved.length} de ~${estParts} partes descargadas`;
+      });
+      exportedThisFile = true;
+      burnStage.textContent = `✓ Listo para WhatsApp: ${saved.length} parte${saved.length === 1 ? '' : 's'} (${width}×${height})`;
+      enseniarAlMotor();
+      burnEta.textContent = `Tardó ${Math.round((performance.now() - t0) / 1000)}s. Archivos: ${baseName}-whatsapp-parte1…${saved.length}.mp4`;
+      revealShare();
+      revealSupport();
+    } catch (e: any) {
+      console.error('[Yeshua WhatsApp] error:', e);
+      const why = e instanceof FastPathError && e.stage === 'audio'
+        ? 'el audio de este video no es AAC y no se puede copiar directo (pasalo primero por "Quemar subtítulos")'
+        : (e?.message || 'error desconocido');
+      alert(`No se pudo dividir para WhatsApp${saved.length ? ` (ya se descargaron ${saved.length} partes)` : ''}: ${why}`);
+      burnStage.textContent = '❌ Falló';
+      burnEta.textContent = why;
+    } finally {
+      edRelease();
+      releaseAwake();
+      syncWhatsAppState();
+      syncBurnButtonsState();
+    }
+  });
+
   // ── Recipe export ──────────────────────────────────────────────
   const exportRecipeBtn = document.getElementById('export-recipe-btn')!;
   exportRecipeBtn.addEventListener('click', () => {
@@ -1984,6 +2751,7 @@ Continue?`;
     const enabled = !!loadedVideo && captions.length > 0;
     burnBtn.disabled = !enabled;
     burnDiscordBtn.disabled = !enabled;
+    syncWhatsAppState();
   }
   // Hook into existing caption + burn-state updates
   const originalRender = renderCaptionsList;
@@ -2035,6 +2803,7 @@ Continue?`;
     if (loadedVideo) revokeLoaded(loadedVideo);
     loadedVideo = null;
     captions = [];
+    resetEdits();
     bridgeBackup = null;
     bridgeUndo.classList.add('hidden');
     bridgePanel.classList.add('hidden');
@@ -2060,3 +2829,117 @@ Continue?`;
     burnBar.style.width = '0%';
   });
 </script>
+
+<style is:global>
+  /* ── Editor estilo CapCut ─────────────────────────────────────── */
+  #tool-inner:has(#stage-editor:not(.hidden)) { max-width: 1680px; }
+  .cc-editor:not(.hidden) {
+    display: flex; flex-direction: column; gap: 6px;
+    background: #0d0d10; border: 1px solid #232329; border-radius: 14px; padding: 6px;
+    color: #e5e7eb;
+  }
+  .cc-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: #16161b; border: 1px solid #232329; border-radius: 10px; padding: 8px 12px;
+  }
+  .cc-logo { font-weight: 800; letter-spacing: .02em; background: linear-gradient(90deg,#f59e0b,#ef4444); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .cc-btn {
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    font-size: 12.5px; padding: 5px 10px; border-radius: 8px;
+    background: #23232a; border: 1px solid #2f2f37; color: #e5e7eb; transition: background .15s, border-color .15s;
+  }
+  .cc-btn:hover { background: #2c2c35; border-color: #3d3d47; }
+  .cc-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .cc-btn-export {
+    font-size: 13px; font-weight: 700; padding: 6px 16px; border-radius: 8px; color: #fff;
+    background: linear-gradient(90deg,#f97316,#ef4444); box-shadow: 0 0 0 1px #f9731655, 0 4px 14px #f9731633;
+  }
+  .cc-btn-export:hover { filter: brightness(1.1); }
+
+  .cc-workspace {
+    display: grid; gap: 6px;
+    grid-template-columns: 64px minmax(250px, 330px) minmax(0, 1fr) minmax(260px, 330px);
+    grid-template-areas: "rail left center right";
+    height: min(64vh, 680px); min-height: 440px;
+  }
+  .cc-rail { grid-area: rail; display: flex; flex-direction: column; gap: 4px; background: #16161b; border: 1px solid #232329; border-radius: 10px; padding: 6px 4px; }
+  .cc-rail-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 8px; color: #9ca3af; font-size: 10.5px; }
+  .cc-rail-btn:hover { color: #fff; background: #23232a; }
+  .cc-rail-btn.is-on { color: #fff; background: #2a1d12; box-shadow: inset 0 0 0 1px #f9731688; }
+  .cc-rail-btn.is-on svg { color: #fb923c; }
+
+  .cc-left, .cc-right, .cc-center { background: #16161b; border: 1px solid #232329; border-radius: 10px; min-height: 0; }
+  .cc-left { grid-area: left; overflow-y: auto; padding: 10px 12px; }
+  .cc-right { grid-area: right; overflow-y: auto; padding: 10px 12px; }
+  .cc-center { grid-area: center; display: flex; flex-direction: column; padding: 8px; gap: 6px; }
+  .cc-panel-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #9ca3af; margin-bottom: 10px; }
+  .cc-details { border: 1px solid #26262d; border-radius: 8px; padding: 6px 10px; margin-bottom: 12px; font-size: 13px; }
+  .cc-details > summary { cursor: pointer; color: #d1d5db; }
+  .cc-left .mt-6 { margin-top: 0; }
+  .cc-left #captions-list { max-height: none; }
+  .cc-left #captions-list > div.is-sel { border-color: #f97316 !important; box-shadow: 0 0 0 1px #f97316; }
+  .cc-left .bg-ink-soft, .cc-right .bg-ink-soft { background: #1d1d23; }
+
+  .cc-player { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #0a0a0c; border-radius: 8px; container-type: size; }
+  .cc-player #preview-wrap { --ar: 1.7778; width: min(100cqw, 100cqh * var(--ar)) !important; height: auto; max-height: none !important; aspect-ratio: var(--ar) !important; border: 0; border-radius: 4px; margin: 0; }
+  .cc-transport { display: flex; align-items: center; gap: 8px; padding: 2px 4px; }
+  .cc-transport .btn-ghost { background: #23232a; border-color: #2f2f37; }
+  .cc-hint { font-size: 11px; color: #a1a1aa; text-align: center; }
+
+  .cc-timeline { background: #16161b; border: 1px solid #232329; border-radius: 10px; padding: 6px; }
+  .cc-tl-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 2px 6px; }
+  .cc-tl-body { display: flex; }
+  .cc-tl-heads { width: 74px; flex: none; }
+  .cc-tl-head { height: 40px; display: flex; align-items: center; gap: 5px; font-size: 11px; color: #9ca3af; padding-left: 4px; border-bottom: 1px solid #1f1f25; }
+  .cc-tl-head-ruler { height: 22px; }
+  .cc-dot { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; }
+  .cc-tl-scroll { flex: 1; overflow-x: auto; overflow-y: hidden; position: relative; border-left: 1px solid #26262d; }
+  .cc-tl-inner { position: relative; min-width: 100%; }
+  .cc-tl-ruler { position: relative; height: 22px; border-bottom: 1px solid #26262d; cursor: pointer; }
+  .cc-tl-tick { position: absolute; top: 0; height: 100%; border-left: 1px solid #3a3a44; font-size: 10px; color: #71717a; padding-left: 3px; line-height: 14px; font-variant-numeric: tabular-nums; }
+  .cc-tl-tick.minor { height: 6px; top: 16px; border-color: #2a2a31; }
+  .cc-tl-track { position: relative; height: 40px; border-bottom: 1px solid #1f1f25; cursor: pointer; }
+  .cc-tl-video { position: absolute; top: 5px; bottom: 5px; left: 0; right: 0; border-radius: 6px;
+    background: repeating-linear-gradient(90deg,#1e3a5f 0 58px,#173252 58px 60px); border: 1px solid #2b5c93; }
+  .cc-tl-clip {
+    position: absolute; top: 5px; bottom: 5px; border-radius: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    font-size: 11px; line-height: 28px; padding: 0 7px; cursor: grab; touch-action: none; user-select: none;
+  }
+  .cc-tl-clip.t1 { background: #3d3510; border: 1px solid #a16207; color: #fde68a; }
+  .cc-tl-clip.t2 { background: #2a2a31; border: 1px solid #6b7280; color: #f3f4f6; }
+  .cc-tl-clip.is-sel { box-shadow: 0 0 0 2px #f97316; z-index: 2; }
+  .cc-tl-clip::before, .cc-tl-clip::after { content: ""; position: absolute; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+  .cc-tl-clip::before { left: 0; } .cc-tl-clip::after { right: 0; }
+  .cc-tl-clip.is-sel::before, .cc-tl-clip.is-sel::after { background: #f9731699; }
+  .cc-tl-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #f43f5e; pointer-events: none; z-index: 5; }
+  .cc-tl-playhead::before { content: ""; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top-color: #f43f5e; }
+
+  .cc-only-mobile { display: none; }
+  .cc-card { border: 1px solid #26262d; border-radius: 10px; padding: 10px; background: #1a1a20; }
+  .cc-card-title { font-weight: 700; color: #f3f4f6; margin-bottom: 8px; font-size: 13px; }
+  .cc-help { font-size: 11.5px; color: #8b8b96; margin-top: 6px; line-height: 1.4; }
+  .cc-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #c4c4cc; }
+  .cc-row input[type=range] { flex: 1; accent-color: #f97316; min-width: 0; }
+  .cc-ov { border: 1px solid #2a2a31; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+  .cc-ov.is-sel { border-color: #f97316; }
+  .cc-tl-clip.tv { background: #17324f; border: 1px solid #2b5c93; color: #93c5fd; cursor: pointer; }
+  .cc-tl-clip.tv::before, .cc-tl-clip.tv::after { display: none; }
+  .cc-tl-clip.tv.is-cut { background: repeating-linear-gradient(45deg,#3b1219 0 6px,#2a0d12 6px 12px); border-color: #b91c1c; color: #fca5a5; }
+  .cc-tl-clip.to { background: #2e1d4a; border: 1px solid #7c3aed; color: #ddd6fe; }
+  .cc-tl-clip.tm { background: #123826; border: 1px solid #15803d; color: #bbf7d0; }
+
+  /* Tablet y celular: todo apilado */
+  @media (max-width: 1023px) {
+    .cc-workspace { display: contents; }
+    .cc-center { order: 1; } .cc-timeline { order: 2; } .cc-rail { order: 3; } .cc-left { order: 4; } .cc-right { order: 5; }
+    .cc-only-mobile { display: flex; }
+    .cc-rail { flex-direction: row; justify-content: space-around; }
+    .cc-rail-btn { flex: 1; }
+    .cc-player { container-type: normal; }
+    .cc-player #preview-wrap { width: min(100%, 55vh * var(--ar)) !important; }
+    .cc-left, .cc-right { overflow: visible; }
+    .cc-left #captions-list { max-height: 45vh; }
+    .cc-editor.m-style .cc-left { display: none; }
+    .cc-editor:not(.m-style) .cc-right { display: none; }
+  }
+</style>
