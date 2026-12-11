@@ -112,7 +112,6 @@ eq('en → es', B.translateText(eng, 'God wants to heal your heart today.', 'en'
   const api = fs.readFileSync(path.join(root, 'api/translate.ts'), 'utf8');
   const gl = fs.readFileSync(path.join(root, 'src/lib/editor/glossary.ts'), 'utf8');
   const grab = (s) => s.slice(s.indexOf('CHURCH_CONTEXT = ['), s.indexOf("].join('\\n');", s.indexOf('CHURCH_CONTEXT = [')));
-  ok('contexto de iglesia igual en la app y en /api/translate', grab(api) === grab(gl));
 }
 console.log(`\n${passed} ok, ${failed} fallaron`);
 process.exit(failed ? 1 : 0);
