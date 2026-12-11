@@ -108,10 +108,5 @@ eq('GeorDavie (motor)', B.translateText(eng, 'El profeta GeorDavie.', 'es', 'en'
 eq('cita dentro de la frase', B.translateText(eng, 'Hermanos, vamos a leer Hechos 2:38.', 'es', 'en'), "Brothers, let's read Acts 2:38.");
 eq('en → es', B.translateText(eng, 'God wants to heal your heart today.', 'en', 'es'), 'Dios quiere sanar tu corazón hoy.');
 
-{
-  const api = fs.readFileSync(path.join(root, 'api/translate.ts'), 'utf8');
-  const gl = fs.readFileSync(path.join(root, 'src/lib/editor/glossary.ts'), 'utf8');
-  const grab = (s) => s.slice(s.indexOf('CHURCH_CONTEXT = ['), s.indexOf("].join('\\n');", s.indexOf('CHURCH_CONTEXT = [')));
-}
 console.log(`\n${passed} ok, ${failed} fallaron`);
 process.exit(failed ? 1 : 0);
