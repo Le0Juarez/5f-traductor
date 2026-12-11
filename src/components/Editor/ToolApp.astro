@@ -73,8 +73,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <div>
             <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Calidad de transcripción</label>
             <select id="ctl-quality" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
-              <option value="standard">Estándar — Whisper small (~290 MB, más rápido)</option>
-              <option value="high">Alta — Whisper Turbo (~640 MB, PC con placa de video)</option>
+              <option value="high">⭐ Máxima — Whisper Large v3 Turbo (~640 MB, recomendado en PC)</option>
+              <option value="standard">Rápida — Whisper small (~290 MB, tablet o PC sin placa de video)</option>
             </select>
           </div>
 
@@ -140,7 +140,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               <button id="add-line-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Agrega una línea vacía para escribir a mano">+ Agregar línea</button>
               <button id="export-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Descargar subtítulos .srt (sirve para YouTube, CapCut y cualquier editor)">↓ SRT</button>
               <button id="export-vtt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Descargar subtítulos .vtt">↓ VTT</button>
-              <button id="bridge-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="bridge-panel" title="Máxima calidad: copiás el texto a ChatGPT o Claude gratis y pegás la respuesta; los tiempos no cambian">⇄ Traducir con ChatGPT/Claude</button>
+              <button id="bridge-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="bridge-panel" title="Máxima calidad: copiás el texto a ChatGPT o Claude gratis y pegás la respuesta; los tiempos no cambian">⭐ Traducción perfecta (Claude/ChatGPT)</button>
               <button id="local-tr-btn" class="btn-ghost text-sm !py-1.5 !px-3 !border-amber-400/60" title="Traduce español ↔ inglés gratis en tu dispositivo: las citas bíblicas salen exactas (Reina-Valera 1909 ↔ King James) y el resto lo traduce Chrome o el Motor Biblia">⇄ Traducir gratis ES↔EN</button>
               <select id="local-tr-engine" class="bg-ink-soft border border-slate-700 rounded-lg text-xs text-slate-200 px-2 py-1.5" title="Automático: Chrome (en computadora) + Motor Biblia para las citas. Motor Biblia: todo con el traductor propio, sin internet, también en tablet y celular." aria-label="Motor de traducción">
                 <option value="auto">Motor: automático</option>
@@ -1769,7 +1769,7 @@ Continue?`;
         if (p.status === 'downloading') {
           captionStatus.textContent = /retrying|falling back/.test(p.message ?? '')
             ? p.message!
-            : `Descargando el modelo de voz (${modelDownloadMb()} MB, solo la primera vez): ${Math.round((p.percent ?? 0))}%`;
+            : `Descargando ${modelArm() === 'turbo' ? 'el motor más potente (Whisper Large v3 Turbo' : 'el modelo de voz (Whisper small'}, ${modelDownloadMb()} MB, solo la primera vez): ${Math.round((p.percent ?? 0))}%`;
           setBar(10 + (p.percent ?? 0) * 0.20);
         } else if (p.status === 'ready') {
           captionStatus.textContent = 'Modelo listo — transcribiendo…';

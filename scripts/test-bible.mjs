@@ -53,6 +53,9 @@ eq('estunción', B.Ctx.fixTranscript('recibí estunción', 'es'), 'recibí esta 
 eq('alabemos', B.Ctx.fixTranscript('a la bemos al señor', 'es'), 'alabemos al Señor');
 eq('alabanza', B.Ctx.fixTranscript('tiempo de a la banza', 'es'), 'tiempo de alabanza');
 eq('Kathryn Krick', B.Ctx.fixTranscript('la apóstol Catherine Crick', 'es'), 'la Apóstol Kathryn Krick');
+eq('GeorDavie (profeta George David)', B.Ctx.fixTranscript('el profeta George David', 'es'), 'el profeta GeorDavie');
+eq('GeorDavie (Geor Davi)', B.Ctx.fixTranscript('mi padre Geor Davi', 'es'), 'mi padre GeorDavie');
+eq('Jorge David común no se toca', B.Ctx.fixTranscript('mi amigo Jorge David', 'es'), 'mi amigo Jorge David');
 ok('eco del prompt se descarta', B.Ctx.isPromptEcho('Gloria a Dios, aleluya.', B.Ctx.whisperPromptText('es')));
 ok('línea normal no es eco', !B.Ctx.isPromptEcho('Hoy vamos a orar por tu familia', B.Ctx.whisperPromptText('es')));
 {
@@ -98,6 +101,7 @@ eq('glosario de culto', B.translateText(eng, '¿Quién quiere recibir la unción
 eq('alabemos (motor)', B.translateText(eng, 'Alabemos al Señor.', 'es', 'en'), "Let's praise the Lord.");
 eq('unción (motor)', B.translateText(eng, 'Esta unción poderosa.', 'es', 'en'), 'This powerful anointing.');
 eq("let's praise (motor)", B.translateText(eng, "Let's praise the Lord.", 'en', 'es'), 'Alabemos al Señor.');
+eq('GeorDavie (motor)', B.translateText(eng, 'El profeta GeorDavie.', 'es', 'en'), 'Prophet GeorDavie.');
 eq('cita dentro de la frase', B.translateText(eng, 'Hermanos, vamos a leer Hechos 2:38.', 'es', 'en'), "Brothers, let's read Acts 2:38.");
 eq('en → es', B.translateText(eng, 'God wants to heal your heart today.', 'en', 'es'), 'Dios quiere sanar tu corazón hoy.');
 

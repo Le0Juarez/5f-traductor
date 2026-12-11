@@ -10,6 +10,7 @@ const w = (s: string) => new RegExp(`\\b${s}\\b`, 'gi');
 
 /** Correcciones sobre texto ya traducido al ESPAÑOL. */
 const TO_ES: Rule[] = [
+  [/\b(?:geor ?dav(?:i|ie|y|e)|yor ?dav(?:i|ie|y)|(?<=(?:profeta|prophet|Profeta|Prophet) )(?:george|jorge|geor) ?dav(?:id|i|ie|y|e))\b/gi, 'GeorDavie'],
   [/\b(?:c|k)ath?(?:e|a)?r(?:i|y)n(?:e)? (?:c|k)ri(?:c|k|ck)k?\b/gi, 'Kathryn Krick'],
   [/\bap[oó]stola? (?=Kathryn Krick)/gi, 'la Apóstol '],
   [w('salir fuera'), 'sal fuera'],
@@ -50,6 +51,7 @@ const TO_ES: Rule[] = [
 
 /** Correcciones sobre texto ya traducido al INGLÉS. */
 const TO_EN: Rule[] = [
+  [/\b(?:geor ?dav(?:i|ie|y|e)|yor ?dav(?:i|ie|y)|(?<=(?:profeta|prophet|Profeta|Prophet) )(?:george|jorge|geor) ?dav(?:id|i|ie|y|e))\b/gi, 'GeorDavie'],
   [/\b(?:c|k)ath?(?:e|a)?r(?:i|y)n(?:e)? (?:c|k)ri(?:c|k|ck)k?\b/gi, 'Kathryn Krick'],
   [/\b(?:the )?apostle (?=Kathryn Krick)/gi, 'Apostle '],
   [w('liberation'), 'deliverance'],
@@ -85,13 +87,22 @@ const TO_EN: Rule[] = [
 
 /** Texto de contexto para el puente a ChatGPT/Claude (traducción de máxima calidad). */
 export const CHURCH_CONTEXT = [
-  'Context: this is a Pentecostal/charismatic church service (worship, preaching, prophecy, ministry and',
-  'deliverance — casting out demons). Translate with the vocabulary evangelical churches use:',
+  'Context: a Pentecostal/charismatic church service (worship, preaching, prophecy, ministry and deliverance',
+  '— casting out demons), often with Apostle Kathryn Krick and her spiritual father Prophet GeorDavie (always spelled GeorDavie). Translate meaning, not word by word: natural,',
+  'spoken church language, keeping the speaker\'s energy and short lines (they are subtitles).',
+  'Vocabulary evangelical churches use (both directions):',
   "deliverance=liberación, cast out=echar fuera, come out=sal fuera, in Jesus' name=en el nombre de Jesús,",
-  'revival=avivamiento, anointing=unción, praise=alabanza/alabar, let us praise=alabemos, worship=adoración, Holy Spirit=Espíritu Santo, the Word=la Palabra, calling=llamado,',
-  'move of God=mover de Dios, right hand=diestra. Capitalize You/Your/He when referring to God in English.',
-  'Fix obvious speech-recognition mistakes (e.g. "administración" in Spanish is usually "ministración").',
-  'If a demon speaks through a person, start the line with (demon) / (demonio).'
+  'revival=avivamiento, anointing=unción, this powerful anointing=esta unción poderosa, anointed=ungido,',
+  'praise=alabanza/alabar, let us praise the Lord=alabemos al Señor, worship=adoración/adorar,',
+  'Holy Spirit=Espíritu Santo, the Word=la Palabra, calling=llamado, move of God=mover de Dios,',
+  'right hand=diestra, unclean spirit=espíritu inmundo, renounce=renunciar, loose/release=desatar,',
+  'ministry session=ministración, servant=sierva/siervo, bride of Christ=esposa del Señor.',
+  'Bible verses: when a line quotes Scripture, use the King James wording in English and Reina-Valera in Spanish.',
+  'Capitalize You/Your/He/Him when referring to God in English; Señor with capital S for God in Spanish.',
+  'Fix obvious speech-recognition mistakes before translating: "administración" → ministración,',
+  '"función/canción/fusión poderosa" → unción poderosa, "estunción" → esta unción, "a la bemos" → alabemos,',
+  '"Catherine Crick" → Kathryn Krick, "George David/Geor Davi/Jorge Davi" → GeorDavie, "y mundo" → inmundo, "indigénito" → unigénito.',
+  'Song lyrics: start the line with ♪. If a demon speaks through a person, start the line with (demon) / (demonio).'
 ].join('\n');
 
 export function applyGlossary(text: string, target: 'es' | 'en'): string {
