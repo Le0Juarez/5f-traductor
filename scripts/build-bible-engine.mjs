@@ -197,6 +197,15 @@ const iglesia = fs.existsSync(iglesiaFile)
 console.log(`Prédicas de iglesia: ${iglesia.length} líneas (peso ${IGLESIA_PESO})`);
 const esTrain = [...esText], enTrain = [...enText];
 for (let k = 0; k < IGLESIA_PESO; k++) for (const [es, en] of iglesia) { esTrain.push(es); enTrain.push(en); }
+// Prédicas de YouTube emparejadas por el agente (corpus/youtube.tsv, no se publica: queda
+// en el caché del agente). Son muchas y algo ruidosas: peso 2, o 1 si ya son más de 30.000.
+const ytFile = path.join(root, 'corpus', 'youtube.tsv');
+const yt = fs.existsSync(ytFile)
+  ? fs.readFileSync(ytFile, 'utf8').split('\n').map(l => l.split('\t')).filter(p => p.length === 2 && p[0] && p[1])
+  : [];
+const YT_PESO = yt.length > 30000 ? 1 : 2;
+for (let k = 0; k < YT_PESO; k++) for (const [es, en] of yt) { esTrain.push(es); enTrain.push(en); }
+console.log(`Prédicas de YouTube: ${yt.length} pares (peso ${YT_PESO})`);
 
 const esTok = esTrain.map(tokenize), enTok = enTrain.map(tokenize);
 const VES = vocab(esTok), VEN = vocab(enTok);
@@ -310,7 +319,7 @@ function casing(texts) {
 
 const motor = {
   v: 1,
-  fuente: 'Reina-Valera 1909 + King James Version (dominio público) + prédicas 5F traducidas',
+  fuente: 'Reina-Valera 1909 + King James Version (dominio público) + prédicas 5F traducidas' + (yt.length ? ` + ${yt.length} pares de YouTube` : ''),
   es2en: phraseTable(true),
   en2es: phraseTable(false),
   lex: { es2en: lexicon(mEsEn, VES, VEN), en2es: lexicon(mEnEs, VEN, VES) },

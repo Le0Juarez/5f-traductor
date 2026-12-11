@@ -84,6 +84,10 @@ function run(src, tgt) {
 }
 
 const esEn = run('es', 'en'), enEs = run('en', 'es');
+if (process.argv.includes('--json')) {
+  console.log(JSON.stringify({ lineas: pairs.length, esEn: +esEn.chrf.toFixed(2), enEs: +enEs.chrf.toFixed(2), terminosEsEn: esEn.terms, terminosEnEs: enEs.terms }));
+  process.exit(0);
+}
 console.log(`Prédica de prueba: ${pairs.length} líneas`);
 console.log(`ES→EN  chrF ${esEn.chrf.toFixed(1)}  · términos de iglesia ${esEn.terms}%`);
 console.log(`EN→ES  chrF ${enEs.chrf.toFixed(1)}  · términos de iglesia ${enEs.terms}%`);
