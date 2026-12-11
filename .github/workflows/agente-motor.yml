@@ -39,7 +39,9 @@ jobs:
           path: corpus
           key: corpus-${{ github.run_id }}
           restore-keys: corpus-
+      # Desde servidores, YouTube no entrega los subtítulos: este paso queda apagado (no se fuerza).
       - name: Bajar prédicas en los dos idiomas
+        if: ${{ vars.AGENTE_YOUTUBE == '1' }}
         run: python -u scripts/agente/youtube_pares.py 15 2>&1 | tee data/iglesia/agente-log.txt
         continue-on-error: true
       - name: Emparejar frases
