@@ -97,7 +97,7 @@ const tr = async (s, src, tgt) => (await B.translateWithVerses(eng, s, src, tgt,
   const r = await tr('Dios no se ha olvidado de ti.', 'es', 'en');
   ok('la negación no se pierde', /\bnot\b/.test(r.text), r.text);
 }
-eq('glosario de culto', B.translateText(eng, '¿Quién quiere recibir la unción del Espíritu Santo esta noche?', 'es', 'en'), 'Who will receive the anointing of the Holy Spirit tonight?');
+eq('glosario de culto', B.translateText(eng, '¿Quién quiere recibir la unción del Espíritu Santo esta noche?', 'es', 'en'), 'Who wants to receive the anointing of the Holy Spirit tonight?');
 eq('alabemos (motor)', B.translateText(eng, 'Alabemos al Señor.', 'es', 'en'), "Let's praise the Lord.");
 eq('unción (motor)', B.translateText(eng, 'Esta unción poderosa.', 'es', 'en'), 'This powerful anointing.');
 eq("let's praise (motor)", B.translateText(eng, "Let's praise the Lord.", 'en', 'es'), 'Alabemos al Señor.');

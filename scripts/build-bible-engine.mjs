@@ -186,7 +186,19 @@ fs.writeFileSync(path.join(outDir, 'rv1909.txt'), esText.join('\n') + '\n');
 fs.writeFileSync(path.join(outDir, 'kjv.txt'), enText.join('\n') + '\n');
 fs.writeFileSync(path.join(outDir, 'libros.json'), JSON.stringify(books));
 
-const esTok = esText.map(tokenize), enTok = enText.map(tokenize);
+// Prédicas reales ya traducidas y revisadas (data/iglesia/entrenamiento.tsv): enseñan cómo se
+// habla en un culto (vos, sos, renunciá, ministración…), que la Biblia no trae. Pesan más
+// que un versículo porque son pocas y son justo lo que hay que traducir.
+const IGLESIA_PESO = 12;
+const iglesiaFile = path.join(root, 'data', 'iglesia', 'entrenamiento.tsv');
+const iglesia = fs.existsSync(iglesiaFile)
+  ? fs.readFileSync(iglesiaFile, 'utf8').split('\n').filter(l => l && !l.startsWith('#')).map(l => l.split('\t')).filter(p => p.length >= 2 && p[0].trim() && p[1].trim())
+  : [];
+console.log(`Prédicas de iglesia: ${iglesia.length} líneas (peso ${IGLESIA_PESO})`);
+const esTrain = [...esText], enTrain = [...enText];
+for (let k = 0; k < IGLESIA_PESO; k++) for (const [es, en] of iglesia) { esTrain.push(es); enTrain.push(en); }
+
+const esTok = esTrain.map(tokenize), enTok = enTrain.map(tokenize);
 const VES = vocab(esTok), VEN = vocab(enTok);
 console.log(`Vocabulario: ${VES.words.length} es, ${VEN.words.length} en`);
 
@@ -298,12 +310,12 @@ function casing(texts) {
 
 const motor = {
   v: 1,
-  fuente: 'Reina-Valera 1909 + King James Version (dominio público)',
+  fuente: 'Reina-Valera 1909 + King James Version (dominio público) + prédicas 5F traducidas',
   es2en: phraseTable(true),
   en2es: phraseTable(false),
   lex: { es2en: lexicon(mEsEn, VES, VEN), en2es: lexicon(mEnEs, VEN, VES) },
   lm: { es: languageModel(esTok), en: languageModel(enTok) },
-  mayus: { es: casing(esText), en: casing(enText) },
+  mayus: { es: casing([...esText, ...iglesia.map(p => p[0])]), en: casing([...enText, ...iglesia.map(p => p[1])]) },
 };
 const json = JSON.stringify(motor);
 fs.writeFileSync(path.join(outDir, 'motor.json'), json);

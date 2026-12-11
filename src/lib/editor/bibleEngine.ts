@@ -131,6 +131,22 @@ const CHURCH: Record<'es2en' | 'en2es', Record<string, string>> = {
     'miedo': 'fear', 'olvidado': 'forgotten', 'se ha olvidado': 'has forgotten', 'tu vida': 'your life',
     'tu corazón': 'your heart', 'tu casa': 'your house', 'te ama': 'loves you', 'te amo': 'I love you',
     'mira': 'look', 'escucha': 'listen', 'ven': 'come', 'vengan': 'come', 'dale': 'come on',
+    // Ministración: renuncias, desatar, echar fuera (formas que la Biblia no trae así)
+    'renuncio': 'I renounce', 'renunciás': 'do you renounce', 'renuncias': 'do you renounce', 'renunciar': 'renounce',
+    'renunciando': 'renouncing', 'renunciaste': 'you renounced', 'renunciá': 'renounce', 'renuncia': 'renounce',
+    'quiero renunciar': 'I want to renounce', 'te desato': 'I loose you', 'desato': 'I loose', 'desatar': 'loose',
+    'te libero': 'I set you free', 'libero': 'I release', 'te echo fuera': 'I cast you out', 'lo echo fuera': 'I cast it out',
+    'echo fuera': 'I cast out', 'le ordeno': 'I command it', 'te ordeno': 'I command you', 'ordeno': 'I command',
+    'cae ahora': 'falls now', 'caen ahora': 'fall now', 'caiga': 'fall', 'cae': 'falls', 'caen': 'fall',
+    'a la cuenta de tres': 'on the count of three', 'uno': 'one', 'dos': 'two', 'tres': 'three',
+    'retenerte': 'hold you back', 'atormentarte': 'torment you', 'pasaste': 'did you go through',
+    'falsa identidad': 'false identity', 'falsas identidades': 'false identities', 'espíritu añadido': 'added spirit',
+    'espíritus añadidos': 'added spirits', 'falta de perdón': 'unforgiveness', 'línea generacional': 'generational line',
+    'maldición': 'curse', 'maldiciones': 'curses', 'brujería': 'witchcraft', 'pacto': 'covenant', 'pactos': 'covenants',
+    'sos libre': 'you are free', 'sos': 'you are', 'vos': 'you', 'a vos': 'to you', 'en vos': 'in you', 'sobre vos': 'on you',
+    'tenés': 'you have', 'querés': 'do you want', 'podés': 'you can', 'mirame': 'look at me',
+    'nueva criatura': 'new creation', 'sangre del cordero': 'blood of the Lamb', 'la sangre de cristo': 'the blood of Christ',
+    'gracias señor': 'thank You Lord', 'gracias, señor': 'thank You, Lord',
     // Alabanza y unción (todas las formas que se dicen en un culto)
     'alabar': 'praise', 'alabemos': "let's praise", 'alabemos al señor': "let's praise the Lord", 'vamos a alabar': "let's praise",
     'alabamos': 'we praise', 'alabo': 'I praise', 'alabando': 'praising', 'alabándolo': 'praising Him', 'alabanzas': 'praises',
@@ -331,7 +347,7 @@ export function translateText(eng: BibleEngine, text: string, src: Lang, tgt: La
   let out = '';
   for (const p of pieces) {
     if (p.ref) { out += (out && !/\s$/.test(out) ? ' ' : '') + p.ref; continue; }
-    for (const seg of p.text.split(/([.,;:!?¿¡"“”«»()—–-]+)/)) {
+    for (const seg of p.text.split(/([.,;:!?¿¡"“”«»()—–…-]+)/)) {
       if (!seg) continue;
       if (!/[\p{L}\p{N}]/u.test(seg)) {
         // Los signos de apertura del español no existen en inglés.
