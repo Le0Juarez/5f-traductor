@@ -131,13 +131,26 @@ const CHURCH: Record<'es2en' | 'en2es', Record<string, string>> = {
     'miedo': 'fear', 'olvidado': 'forgotten', 'se ha olvidado': 'has forgotten', 'tu vida': 'your life',
     'tu corazón': 'your heart', 'tu casa': 'your house', 'te ama': 'loves you', 'te amo': 'I love you',
     'mira': 'look', 'escucha': 'listen', 'ven': 'come', 'vengan': 'come', 'dale': 'come on',
+    // Alabanza y unción (todas las formas que se dicen en un culto)
+    'alabar': 'praise', 'alabemos': "let's praise", 'alabemos al señor': "let's praise the Lord", 'vamos a alabar': "let's praise",
+    'alabamos': 'we praise', 'alabo': 'I praise', 'alabando': 'praising', 'alabándolo': 'praising Him', 'alabanzas': 'praises',
+    'alabado sea dios': 'praise God', 'alabado sea el señor': 'praise the Lord', 'alabado': 'praised', 'alabadle': 'praise Him',
+    'alaben al señor': 'praise the Lord', 'adoremos': "let's worship", 'adorar': 'worship', 'adoramos': 'we worship', 'adorando': 'worshiping',
+    'la unción': 'the anointing', 'esta unción': 'this anointing', 'unción poderosa': 'powerful anointing',
+    'esta unción poderosa': 'this powerful anointing', 'unción del espíritu santo': 'anointing of the Holy Spirit',
+    'ungido': 'anointed', 'ungida': 'anointed', 'ungidos': 'anointed', 'ungidas': 'anointed', 'ungir': 'anoint', 'unge': 'anoints',
     'un llamado': 'a calling', 'el llamado': 'the calling', 'gracia de dios': 'grace of God', 'presencia de dios': 'presence of God', 'esta': 'this', 'este': 'this',
   },
   en2es: {
     "in jesus' name": 'en el nombre de Jesús', "in jesus name": 'en el nombre de Jesús',
     'holy spirit': 'Espíritu Santo', 'holy ghost': 'Espíritu Santo', 'glory to god': 'gloria a Dios',
     'hallelujah': 'aleluya', 'amen': 'amén', 'deliverance': 'liberación', 'ministry': 'ministración',
-    'anointing': 'unción', 'revival': 'avivamiento', 'cast out': 'echar fuera', 'come out': 'sal fuera',
+    'anointing': 'unción', 'revival': 'avivamiento',
+    "let's praise": 'alabemos', "let's praise the lord": 'alabemos al Señor', 'praise the lord': 'alaben al Señor',
+    'praise god': 'alabado sea Dios', 'we praise': 'alabamos', 'praising': 'alabando', 'praises': 'alabanzas',
+    'praise and worship': 'alabanza y adoración', "let's worship": 'adoremos', 'worshiping': 'adorando',
+    'the anointing': 'la unción', 'this anointing': 'esta unción', 'powerful anointing': 'unción poderosa',
+    'anointed': 'ungido', 'anoint': 'ungir', 'anoints': 'unge', 'cast out': 'echar fuera', 'come out': 'sal fuera',
     'church': 'iglesia', 'pastor': 'pastor', 'worship': 'adoración', 'healing': 'sanidad',
     'calling': 'llamado', 'prophecy': 'profecía', 'miracle': 'milagro', 'miracles': 'milagros',
     'lord': 'Señor', 'god': 'Dios', 'jesus': 'Jesús', 'christ': 'Cristo', 'yeshua': 'Yeshúa',
@@ -271,6 +284,8 @@ function modernizeEn(s: string): string {
 
 // Español de la RV1909 → español de una prédica actual (tuteo, "ustedes").
 const MODERN_ES: [RegExp, string][] = [
+  // "alabar/adorar a alguien" lleva "a": alabemos al Señor, no "alabemos el Señor"
+  [/(?<![\p{L}])((?:alab|ador|bendig|exalt|glorific)\p{L}*) el Señor(?![\p{L}])/giu, '$1 al Señor'],
   [/(?<![\p{L}])vosotros(?![\p{L}])/giu, 'ustedes'], [/(?<![\p{L}])vosotras(?![\p{L}])/giu, 'ustedes'],
   [/(?<![\p{L}])vuestros(?![\p{L}])/giu, 'tus'], [/(?<![\p{L}])vuestras(?![\p{L}])/giu, 'tus'],
   [/(?<![\p{L}])vuestro(?![\p{L}])/giu, 'tu'], [/(?<![\p{L}])vuestra(?![\p{L}])/giu, 'tu'],

@@ -47,6 +47,12 @@ console.log('Correcciones de Whisper');
 eq('Espíritu Santo', B.Ctx.fixTranscript('el espiritu santo esta aqui', 'es'), 'el Espíritu Santo esta aqui');
 eq('libro antes de número', B.Ctx.fixTranscript('abran en efesios 6 12', 'es'), 'abran en Efesios 6:12');
 eq('aleluya', B.Ctx.fixTranscript('aleluia gloria a dios', 'es'), 'aleluya gloria a Dios');
+eq('unción mal oída', B.Ctx.fixTranscript('libero esta función poderosa del señor', 'es'), 'libero esta unción poderosa del Señor');
+eq('canción poderosa → unción', B.Ctx.fixTranscript('que esta canción poderosa caiga sobre vos', 'es'), 'que esta unción poderosa caiga sobre vos');
+eq('estunción', B.Ctx.fixTranscript('recibí estunción', 'es'), 'recibí esta unción');
+eq('alabemos', B.Ctx.fixTranscript('a la bemos al señor', 'es'), 'alabemos al Señor');
+eq('alabanza', B.Ctx.fixTranscript('tiempo de a la banza', 'es'), 'tiempo de alabanza');
+eq('Kathryn Krick', B.Ctx.fixTranscript('la apóstol Catherine Crick', 'es'), 'la Apóstol Kathryn Krick');
 ok('eco del prompt se descarta', B.Ctx.isPromptEcho('Gloria a Dios, aleluya.', B.Ctx.whisperPromptText('es')));
 ok('línea normal no es eco', !B.Ctx.isPromptEcho('Hoy vamos a orar por tu familia', B.Ctx.whisperPromptText('es')));
 {
@@ -89,6 +95,9 @@ const tr = async (s, src, tgt) => (await B.translateWithVerses(eng, s, src, tgt,
   ok('la negación no se pierde', /\bnot\b/.test(r.text), r.text);
 }
 eq('glosario de culto', B.translateText(eng, '¿Quién quiere recibir la unción del Espíritu Santo esta noche?', 'es', 'en'), 'Who will receive the anointing of the Holy Spirit tonight?');
+eq('alabemos (motor)', B.translateText(eng, 'Alabemos al Señor.', 'es', 'en'), "Let's praise the Lord.");
+eq('unción (motor)', B.translateText(eng, 'Esta unción poderosa.', 'es', 'en'), 'This powerful anointing.');
+eq("let's praise (motor)", B.translateText(eng, "Let's praise the Lord.", 'en', 'es'), 'Alabemos al Señor.');
 eq('cita dentro de la frase', B.translateText(eng, 'Hermanos, vamos a leer Hechos 2:38.', 'es', 'en'), "Brothers, let's read Acts 2:38.");
 eq('en → es', B.translateText(eng, 'God wants to heal your heart today.', 'en', 'es'), 'Dios quiere sanar tu corazón hoy.');
 

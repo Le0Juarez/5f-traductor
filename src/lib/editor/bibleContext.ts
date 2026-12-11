@@ -17,15 +17,15 @@ import { BOOKS, fold, rewriteReferences } from './bibleBooks';
  *  quita lugar a la transcripción (Whisper tiene 448 tokens por bloque) y uno largo hace
  *  que el modelo lo repita en los silencios. Los 66 libros se corrigen después. */
 const PROMPT_ES =
-  'Prédica y ministración en la iglesia con la Apóstol Kathryn Krick. Gloria a Dios, aleluya. Jesús, Cristo, Espíritu Santo, Jehová, Yeshúa. ' +
-  'Unción, avivamiento, liberación, echar fuera demonios en el nombre de Jesús, santidad, arrepentimiento, gracia, ' +
+  'Prédica y ministración en la iglesia con la Apóstol Kathryn Krick. Gloria a Dios, aleluya. Alabemos al Señor, alabanza y adoración. Jesús, Cristo, Espíritu Santo, Jehová, Yeshúa. ' +
+  'Esta unción poderosa, ungidos, avivamiento, liberación, echar fuera demonios en el nombre de Jesús, santidad, arrepentimiento, gracia, ' +
   'misericordia, la sangre de Cristo, la Palabra, profecía, el llamado, el Reino de Dios. ' +
   'Génesis, Éxodo, Salmos, Proverbios, Isaías, Mateo, Marcos, Lucas, Juan, Hechos, Romanos, Corintios, Gálatas, ' +
   'Efesios, Filipenses, Hebreos, Santiago, Pedro, Apocalipsis.';
 
 const PROMPT_EN =
-  'Preaching and ministry at church with Apostle Kathryn Krick. Glory to God, hallelujah. Jesus, Christ, the Holy Spirit, the Lord, Yeshua. ' +
-  "Anointing, revival, deliverance, casting out demons in Jesus' name, holiness, repentance, grace, mercy, " +
+  'Preaching and ministry at church with Apostle Kathryn Krick. Glory to God, hallelujah. Praise the Lord, praise and worship. Jesus, Christ, the Holy Spirit, the Lord, Yeshua. ' +
+  "This powerful anointing, anointed, revival, deliverance, casting out demons in Jesus' name, holiness, repentance, grace, mercy, " +
   'the blood of Jesus, the Word, prophecy, the calling, the Kingdom of God. ' +
   'Genesis, Exodus, Psalms, Proverbs, Isaiah, Matthew, Mark, Luke, John, Acts, Romans, Corinthians, Galatians, ' +
   'Ephesians, Philippians, Hebrews, James, Peter, Revelation.';
@@ -99,11 +99,22 @@ const ASR_ES: Rule[] = [
   [w('pentecost[eé]s'), 'Pentecostés'],
   [w('sion'), 'Sion'],
   [w('unsi[oó]n|uncion'), 'unción'],
+  // "unción" mal oída: fusión, función, canción (antes de poderosa/del Espíritu), estunción
+  [w('(?:fusi[oó]n|funci[oó]n|canci[oó]n|un si[oó]n)(?= (?:poderosa|del esp[ií]ritu|del se[ñn]or|de dios|mayor|que porta))'), 'unción'],
+  [w('la fusi[oó]n'), 'la unción'],
+  [w('estunci[oó]n|esta funci[oó]n(?= poderosa)'), 'esta unción'],
+  // "alabar" mal oída: a la bemos, ala vemos, a la banza, a la bar
+  [w('a la bemos|ala vemos|a la vemos(?= al se[ñn]or)|alab[eé]mos'), 'alabemos'],
+  [w('a la banza|ala banza'), 'alabanza'],
+  [w('a la bar(?= al se[ñn]or| a dios| su nombre)'), 'alabar'],
+  [w('a la bado sea'), 'alabado sea'],
   [w('a vivamiento|abivamiento'), 'avivamiento'],
   [w('arrepentimento'), 'arrepentimiento'],
   [w('la palabra de dios'), 'la Palabra de Dios'],
   [w('el reino de dios'), 'el Reino de Dios'],
   [w('padre nuestro'), 'Padre nuestro'],
+  [w('(?<=(?:al|del|el|oh|mi|gracias,?) )se[ñn]or'), 'Señor'],
+  [w('se[ñn]or(?= jes[uú]s)'), 'Señor'],
   [w('dios'), 'Dios'],
 ];
 
