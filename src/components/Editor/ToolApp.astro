@@ -241,6 +241,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           </div>
           <div class="cc-panel hidden" data-panel="export">
             <div class="cc-panel-title">Exportar</div>
+            <label class="cc-row mb-3"><input id="cc-aprender" type="checkbox" checked class="accent-orange-500" /> Enseñarle al traductor con este video (queda privado)</label>
             <div class="space-y-5">
           <!-- Burn button -->
           <button id="burn-btn" class="btn-burn w-full text-base py-3 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
@@ -1522,6 +1523,42 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   }
   renderMedia();
 
+  // ── El motor aprende de cada video exportado ───────────────────
+  // Manda los pares español/inglés (los dos subtítulos que salieron en el video) a
+  // /api/aprender, un depósito privado; el agente del motor los usa para reentrenarse.
+  let ultimoEnseniado = '';
+  const STOP_ES = /\b(que|de|la|el|en|los|las|por|para|con|una|del|pero|está|vos|sos|señor|dios)\b/gi;
+  const STOP_EN = /\b(the|and|you|that|for|with|this|is|are|lord|god|of|to)\b/gi;
+  const ratioEs = (t: string) => ((t.match(STOP_ES) || []).length + 1) / ((t.match(STOP_EN) || []).length + 1);
+  function enseniarAlMotor() {
+    try {
+      const opt = document.getElementById('cc-aprender') as HTMLInputElement | null;
+      if (opt && !opt.checked) return;
+      if (!captions.length || !second || !second.lines.length) return;
+      const mainText = captions.slice(0, 40).map(c => c.text).join(' ');
+      const secText = second.lines.slice(0, 40).map(c => c.text).join(' ');
+      const mainIsEs = ratioEs(mainText) >= ratioEs(secText);
+      if (Math.abs(Math.log(ratioEs(mainText) / ratioEs(secText))) < 0.4) return; // no parecen ES + EN
+      const pares: [string, string][] = [];
+      for (const c of captions) {
+        let best: CaptionLine | null = null, bestOv = 0;
+        for (const d of second.lines) {
+          const ov = Math.min(c.end, d.end) - Math.max(c.start, d.start);
+          if (ov > bestOv) { bestOv = ov; best = d; }
+        }
+        if (!best || bestOv < 0.5 * Math.min(c.end - c.start, best.end - best.start)) continue;
+        const a = c.text.replace(/\s+/g, ' ').trim(), b = best.text.replace(/\s+/g, ' ').trim();
+        if (a && b && a !== b) pares.push(mainIsEs ? [a, b] : [b, a]);
+      }
+      if (pares.length < 5) return;
+      const sig = pares.length + ':' + pares.slice(0, 3).flat().join('|');
+      if (sig === ultimoEnseniado) return;
+      ultimoEnseniado = sig;
+      fetch('/api/aprender', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pares: pares.slice(0, 4000) }), keepalive: pares.length < 300 })
+        .then(r => r.ok ? console.info(`[Yeshua] el motor aprenderá de ${pares.length} frases`) : null).catch(() => {});
+    } catch { /* aprender nunca debe frenar la exportación */ }
+  }
+
   // ── Captions UI ─────────────────────────────────────────────────
   // Qué subtítulo se edita en la lista y se mueve arrastrando: 1 = principal, 2 = otro idioma.
   let editTarget: 'main' | 'second' = 'main';
@@ -2491,6 +2528,7 @@ Continue?`;
       trackStep('burn_done', { fast, ext: result.extension, mb: Math.round(result.blob.size / 1024 / 1024), took: Math.round((performance.now() - burnT0) / 1000), ...(second ? { l2: 1 } : {}), ...(captionModel ? { ...modelMeta(), ...wordMeta() } : {}) });
       exportedThisFile = true;
       burnStage.textContent = `✓ Listo — ${result.extension.toUpperCase()}`;
+      enseniarAlMotor();
       burnEta.textContent = `Saved as ${filename} (${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`;
       console.log(`[BurnSub] Burn complete: ${filename} (${result.mimeType}, ${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`);
       // The showcase dialog used to open here. It is held back: 84 submissions were
@@ -2652,6 +2690,7 @@ Continue?`;
       });
       exportedThisFile = true;
       burnStage.textContent = `✓ Listo para WhatsApp: ${saved.length} parte${saved.length === 1 ? '' : 's'} (${width}×${height})`;
+      enseniarAlMotor();
       burnEta.textContent = `Tardó ${Math.round((performance.now() - t0) / 1000)}s. Archivos: ${baseName}-whatsapp-parte1…${saved.length}.mp4`;
       revealShare();
       revealSupport();

@@ -23,11 +23,15 @@ node('scripts/build-bible-engine.mjs');
 const ahora = JSON.parse(node('scripts/eval-motor.mjs', ['--json']).trim().split('\n').at(-1));
 const yt = fs.existsSync(path.join(root, 'corpus', 'youtube.tsv'))
   ? fs.readFileSync(path.join(root, 'corpus', 'youtube.tsv'), 'utf8').split('\n').filter(Boolean).length : 0;
-const publicado = prom(ahora) >= prom(antes) - 0.3;
+const cuenta = f => fs.existsSync(path.join(root, 'corpus', f)) ? fs.readFileSync(path.join(root, 'corpus', f), 'utf8').split('\n').filter(Boolean).length : 0;
+const paresApp = cuenta('app.tsv'), paresTatoeba = cuenta('tatoeba.tsv');
+const mb = fs.statSync(motorPath).size / 1e6;
+// Que no empeore y que la app no tenga que bajar un motor gigante.
+const publicado = prom(ahora) >= prom(antes) - 0.3 && mb <= 25;
 if (!publicado) fs.copyFileSync(backup, motorPath);
 fs.rmSync(backup);
 
-const entrada = { fecha: new Date().toISOString().slice(0, 10), ...ahora, paresYoutube: yt, publicado };
+const entrada = { fecha: new Date().toISOString().slice(0, 10), ...ahora, paresYoutube: yt, paresApp, paresTatoeba, mb: +mb.toFixed(1), publicado };
 hist.push(entrada);
 fs.writeFileSync(histPath, JSON.stringify(hist, null, 1));
 
@@ -44,16 +48,16 @@ const informe = [
   `| Inglés → español | ${antes.enEs} | ${ahora.enEs} |`,
   `| Términos de iglesia ES→EN | ${antes.terminosEsEn ?? '—'}% | ${ahora.terminosEsEn}% |`,
   '',
-  `Pares de prédicas de YouTube aprendidos: ${yt}`,
+  `Aprendió de: ${paresApp} frases de videos exportados en la app · ${paresTatoeba} frases cotidianas (Tatoeba) · ${yt} de YouTube. Motor: ${mb.toFixed(1)} MB${mb > 25 ? ' (demasiado grande, no se publica)' : ''}.`,
   '',
   'Puntaje (0–100): > 65 casi no se corrige · 55–65 se corrigen detalles · < 55 hay que corregir bastante.',
   ganancia === null ? '' : `Última mejora: ${ganancia >= 0 ? '+' : ''}${ganancia.toFixed(1)} puntos. ${ganancia < 1 ? 'Se está estabilizando: con este tipo de datos ya aprendió casi todo.' : 'Todavía está aprendiendo.'}`,
   '',
   '## Historial',
   '',
-  '| Fecha | ES→EN | EN→ES | Pares YouTube | Publicado |',
+  '| Fecha | ES→EN | EN→ES | Frases de la app | Publicado |',
   '|---|---|---|---|---|',
-  ...hist.slice(-30).reverse().map(h => `| ${h.fecha} | ${h.esEn} | ${h.enEs} | ${h.paresYoutube ?? 0} | ${h.publicado ? 'sí' : 'no'} |`),
+  ...hist.slice(-30).reverse().map(h => `| ${h.fecha} | ${h.esEn} | ${h.enEs} | ${h.paresApp ?? 0} | ${h.publicado ? 'sí' : 'no'} |`),
   ''
 ].join('\n');
 fs.writeFileSync(path.join(root, 'data', 'iglesia', 'informe.md'), informe);

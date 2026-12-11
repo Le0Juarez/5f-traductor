@@ -206,6 +206,15 @@ const yt = fs.existsSync(ytFile)
 const YT_PESO = yt.length > 30000 ? 1 : 2;
 for (let k = 0; k < YT_PESO; k++) for (const [es, en] of yt) { esTrain.push(es); enTrain.push(en); }
 console.log(`Prédicas de YouTube: ${yt.length} pares (peso ${YT_PESO})`);
+// Traducciones exportadas desde la app (revisadas por quien las hizo): pesan casi como las prédicas de base.
+const leer = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').map(l => l.split('\t')).filter(p => p.length === 2 && p[0] && p[1]) : [];
+const app = leer(path.join(root, 'corpus', 'app.tsv'));
+const APP_PESO = 8;
+for (let k = 0; k < APP_PESO; k++) for (const [es, en] of app) { esTrain.push(es); enTrain.push(en); }
+// Base general (Tatoeba, frases cotidianas, CC-BY 2.0 FR): vocabulario y gramática de todos los días.
+const tat = leer(path.join(root, 'corpus', 'tatoeba.tsv'));
+for (const [es, en] of tat) { esTrain.push(es); enTrain.push(en); }
+console.log(`Traducciones de la app: ${app.length} pares (peso ${APP_PESO}) · Tatoeba: ${tat.length} pares`);
 
 const esTok = esTrain.map(tokenize), enTok = enTrain.map(tokenize);
 const VES = vocab(esTok), VEN = vocab(enTok);
@@ -319,7 +328,7 @@ function casing(texts) {
 
 const motor = {
   v: 1,
-  fuente: 'Reina-Valera 1909 + King James Version (dominio público) + prédicas 5F traducidas' + (yt.length ? ` + ${yt.length} pares de YouTube` : ''),
+  fuente: 'Reina-Valera 1909 + King James Version (dominio público) + prédicas 5F traducidas' + (yt.length ? ` + ${yt.length} pares de YouTube` : '') + (app.length ? ` + ${app.length} traducciones de la app` : '') + (tat.length ? ' + Tatoeba (CC-BY 2.0 FR)' : ''),
   es2en: phraseTable(true),
   en2es: phraseTable(false),
   lex: { es2en: lexicon(mEsEn, VES, VEN), en2es: lexicon(mEnEs, VEN, VES) },
