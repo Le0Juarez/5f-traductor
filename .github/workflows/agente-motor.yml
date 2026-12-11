@@ -40,7 +40,7 @@ jobs:
           key: corpus-${{ github.run_id }}
           restore-keys: corpus-
       - name: Bajar prédicas en los dos idiomas
-        run: python scripts/agente/youtube_pares.py 15
+        run: python -u scripts/agente/youtube_pares.py 15 2>&1 | tee data/iglesia/agente-log.txt
         continue-on-error: true
       - name: Emparejar frases
         run: node scripts/agente/alinear.mjs
@@ -55,7 +55,7 @@ jobs:
         run: |
           git config user.name "Agente del motor"
           git config user.email "agente-motor@users.noreply.github.com"
-          git add public/biblia/motor.json data/iglesia/puntajes.json data/iglesia/informe.md data/iglesia/procesados.json
+          git add public/biblia/motor.json data/iglesia/puntajes.json data/iglesia/informe.md data/iglesia/procesados.json data/iglesia/agente-log.txt
           if git diff --cached --quiet; then echo "Nada nuevo"; exit 0; fi
           git commit -m "Agente del motor: $(date +%F)"
           git push

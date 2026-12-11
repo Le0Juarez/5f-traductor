@@ -54,6 +54,9 @@ def enlace_ingles(desc):
     return None
 
 nuevos = 0
+revisados = 0
+# Los marcados antes sin original se revisan de nuevo (la primera corrida pudo fallar).
+state['hechos'] = {k: v for k, v in state['hechos'].items() if v == 'ok'}
 for canal in CANALES_ES:
     lista = run_json(['--flat-playlist', canal])
     for e in lista.get('entries', []):
@@ -64,7 +67,14 @@ for canal in CANALES_ES:
             continue
         try:
             info = run_json(['--skip-download', f'https://www.youtube.com/watch?v={vid}'])
-            en_id = enlace_ingles(info.get('description', ''))
+            desc = info.get('description') or ''
+            if revisados < 5:
+                print(f'· {vid}: descripción {len(desc)} letras, subtítulos auto {sorted((info.get("automatic_captions") or {}).keys())[:6]}, manuales {sorted((info.get("subtitles") or {}).keys())[:6]}')
+            revisados += 1
+            if not desc:
+                print(f'✗ {vid}: YouTube no devolvió la descripción (reintento otro día)')
+                continue
+            en_id = enlace_ingles(desc)
             if not en_id:
                 state['hechos'][vid] = 'sin original en inglés'
                 continue
