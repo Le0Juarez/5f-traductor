@@ -55,7 +55,7 @@ eq('alabanza', B.Ctx.fixTranscript('tiempo de a la banza', 'es'), 'tiempo de ala
 eq('Kathryn Krick', B.Ctx.fixTranscript('la apóstol Catherine Crick', 'es'), 'la Apóstol Kathryn Krick');
 eq('GeorDavie (profeta George David)', B.Ctx.fixTranscript('el profeta George David', 'es'), 'el profeta GeorDavie');
 eq('GeorDavie (Geor Davi)', B.Ctx.fixTranscript('mi padre Geor Davi', 'es'), 'mi padre GeorDavie');
-eq('Jorge David común no se toca', B.Ctx.fixTranscript('mi amigo Jorge David', 'es'), 'mi amigo Jorge David');
+eq('GeorDavie (Jorge David suelto)', B.Ctx.fixTranscript('gracias a Jorge David', 'es'), 'gracias a GeorDavie');
 ok('eco del prompt se descarta', B.Ctx.isPromptEcho('Gloria a Dios, aleluya.', B.Ctx.whisperPromptText('es')));
 ok('línea normal no es eco', !B.Ctx.isPromptEcho('Hoy vamos a orar por tu familia', B.Ctx.whisperPromptText('es')));
 {

@@ -84,8 +84,8 @@ const w = (s: string, flags = 'gi') => new RegExp(`(?<![\\p{L}])${s}(?![\\p{L}])
 
 /** Lo que Whisper suele escribir mal en una prédica en español. */
 const ASR_ES: Rule[] = [
-  // Profeta GeorDavie (así se escribe): se oye George David, Geor Davi, Jorge Davi, Yordavi.
-  [w('geor ?dav(?:i|ie|y|e)|yor ?dav(?:i|ie|y)|(?<=(?:profeta|prophet|padre espiritual|spiritual father) )(?:george|jorge|yorch|geor) ?dav(?:id|i|ie|y|e)'), 'GeorDavie'],
+  // Profeta GeorDavie (así se escribe): se oye George David, Geor Davi, Jorge Davi, Yordavi. En estas prédicas siempre es él.
+  [w('(?:george|jorge|yorch|geor|yor|jor) ?dav(?:id|i|ie|y|e|ies?)'), 'GeorDavie'],
   // Apóstol Kathryn Krick: Whisper la escribe Catherine/Katherine/Kathrin Crick/Krik/Kric.
   [w('(?:c|k)ath?(?:e|a)?r(?:i|y)n(?:e)? (?:c|k)ri(?:c|k|ck)k?'), 'Kathryn Krick'],
   [w('ap[oó]stol(?= Kathryn Krick)'), 'Apóstol'],
@@ -121,8 +121,8 @@ const ASR_ES: Rule[] = [
 ];
 
 const ASR_EN: Rule[] = [
-  // Profeta GeorDavie (así se escribe): se oye George David, Geor Davi, Jorge Davi, Yordavi.
-  [w('geor ?dav(?:i|ie|y|e)|yor ?dav(?:i|ie|y)|(?<=(?:profeta|prophet|padre espiritual|spiritual father) )(?:george|jorge|yorch|geor) ?dav(?:id|i|ie|y|e)'), 'GeorDavie'],
+  // Profeta GeorDavie (así se escribe): se oye George David, Geor Davi, Jorge Davi, Yordavi. En estas prédicas siempre es él.
+  [w('(?:george|jorge|yorch|geor|yor|jor) ?dav(?:id|i|ie|y|e|ies?)'), 'GeorDavie'],
   // Apóstol Kathryn Krick: Whisper la escribe Catherine/Katherine/Kathrin Crick/Krik/Kric.
   [w('(?:c|k)ath?(?:e|a)?r(?:i|y)n(?:e)? (?:c|k)ri(?:c|k|ck)k?'), 'Kathryn Krick'],
   [w('apostle(?= Kathryn Krick)'), 'Apostle'],
