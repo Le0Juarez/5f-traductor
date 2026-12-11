@@ -11,10 +11,11 @@
 Pares de prédicas de YouTube aprendidos: 0
 
 Puntaje (0–100): > 65 casi no se corrige · 55–65 se corrigen detalles · < 55 hay que corregir bastante.
-
+Última mejora: +0.0 puntos. Se está estabilizando: con este tipo de datos ya aprendió casi todo.
 
 ## Historial
 
 | Fecha | ES→EN | EN→ES | Pares YouTube | Publicado |
 |---|---|---|---|---|
+| 2026-12-11 | 66.78 | 67.41 | 0 | sí |
 | 2026-12-11 | 66.78 | 67.41 | 0 | sí |
