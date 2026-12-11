@@ -272,6 +272,27 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               </div>
               <p id="wa-hint" class="text-[11px] text-slate-500">Si Chrome pregunta, permití "descargar varios archivos".</p>
             </div>
+            <!-- Dividir en partes: cada N minutos o en las marcas ✂ de la línea de tiempo -->
+            <div id="parts-box" class="col-span-2 rounded-xl border border-orange-500/40 bg-orange-500/5 p-2.5 space-y-2">
+              <button id="parts-btn" class="btn-ghost w-full text-sm !py-2 !border-orange-400/70 disabled:opacity-50 disabled:cursor-not-allowed" disabled title="Corta el video largo en varios videos, cada uno se descarga apenas está listo">
+                🎞 Dividir en partes
+              </button>
+              <div class="flex flex-col gap-1.5 text-xs text-slate-300">
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="parts-mode" value="min" checked class="accent-orange-500" />
+                  Cada <input id="parts-min" type="number" min="1" max="180" step="1" value="10" class="w-14 bg-ink-soft border border-slate-700 rounded-md px-1.5 py-0.5 text-slate-100" aria-label="Minutos por parte" /> minutos
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer" title="Poné el cursor y tocá ✂ Dividir sobre la pista del video en cada lugar donde querés cortar">
+                  <input type="radio" name="parts-mode" value="marks" class="accent-orange-500" />
+                  En mis marcas ✂ de la línea de tiempo
+                </label>
+                <label id="parts-burn-row" class="flex items-center gap-1.5 cursor-pointer">
+                  <input id="parts-burn" type="checkbox" class="accent-orange-500" checked />
+                  Con subtítulos quemados
+                </label>
+              </div>
+              <p id="parts-hint" class="text-[11px] text-slate-500">Cada parte sale con la calidad original y se descarga sola.</p>
+            </div>
             <button id="export-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Guardá tu estilo en un archivo para usarlo después">
               ↓ Guardar estilo
             </button>
@@ -507,6 +528,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <button id="tl-split" type="button" class="cc-btn" title="Corta en dos el subtítulo que está bajo el cursor (tecla S)">✂ Dividir</button>
           <button id="tl-add" type="button" class="cc-btn" title="Agrega un subtítulo de 2 segundos en el cursor">＋ Texto acá</button>
           <button id="tl-del" type="button" class="cc-btn" title="Borra el subtítulo seleccionado (tecla Supr)">🗑 Borrar</button>
+          <button id="tl-parts" type="button" class="cc-btn" title="Cortar el video en varios videos">🎞 Dividir en partes</button>
           <span id="tl-sel" class="text-xs text-slate-500 truncate"></span>
           <span class="ml-auto flex items-center gap-2 text-xs text-slate-400">
             <button id="tl-fit" type="button" class="cc-btn" title="Ver el video entero">⤢ Ajustar</button>
@@ -2604,6 +2626,98 @@ Continue?`;
     }
   });
 
+  // ── Dividir en partes ───────────────────────────────────────────
+  // Corta el video (con lo editado) en varios videos de calidad original: cada N minutos o en
+  // las marcas ✂ que el usuario puso sobre la pista del video. Un solo pase de codificación.
+  const partsBtn = document.getElementById('parts-btn') as HTMLButtonElement;
+  const partsMin = document.getElementById('parts-min') as HTMLInputElement;
+  const partsBurn = document.getElementById('parts-burn') as HTMLInputElement;
+  const partsHint = document.getElementById('parts-hint')!;
+  document.getElementById('tl-parts')!.addEventListener('click', () => {
+    ccShowPanel('export');
+    document.getElementById('parts-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  function partBoundaries(lv: LoadedVideo): number[] {
+    const outDur = outputDuration(lv.durationSec, edits.cuts);
+    const mode = (document.querySelector('input[name="parts-mode"]:checked') as HTMLInputElement)?.value;
+    if (mode === 'marks') {
+      const cs = sortedCuts(edits.cuts);
+      return [...new Set(edits.splits.filter(x => !inCut(x, cs)).map(x => Math.round(outputDuration(x, cs) * 100) / 100))]
+        .filter(x => x > 1 && x < outDur - 1).sort((a, b) => a - b);
+    }
+    const step = Math.min(180, Math.max(1, Math.round(Number(partsMin.value) || 10))) * 60;
+    const out: number[] = [];
+    for (let t = step; t < outDur - 5; t += step) out.push(t);
+    return out;
+  }
+  partsBtn.addEventListener('click', async () => {
+    if (!loadedVideo) return;
+    const lv = loadedVideo;
+    if (!fastPathAvailable(lv.file)) {
+      alert('Dividir en partes necesita un video MP4 o MOV y Chrome o Edge actualizados.');
+      return;
+    }
+    const cutsAt = partBoundaries(lv);
+    if (!cutsAt.length) {
+      alert((document.querySelector('input[name="parts-mode"]:checked') as HTMLInputElement)?.value === 'marks'
+        ? 'Todavía no hay marcas: poné el cursor rojo donde querés cortar, tocá la pista del video y ✂ Dividir.'
+        : 'El video es más corto que una parte: bajá los minutos.');
+      return;
+    }
+    const withSubs = partsBurn.checked && captions.length > 0;
+    const width = Math.floor(lv.width / 2) * 2, height = Math.floor(lv.height / 2) * 2;
+    const bitrate = Math.round(Math.min(8_000_000, Math.max(1_500_000, width * height * 4)));
+    const baseName = (lv.file.name || 'video').replace(/\.[^.]+$/, '');
+    const total = cutsAt.length + 1;
+    const saved: string[] = [];
+    exportedThisFile = false;
+    hideSupport(); hideShare();
+    partsBtn.disabled = true; waBtn.disabled = true; burnBtn.disabled = true; burnDiscordBtn.disabled = true;
+    burnProgress.classList.remove('hidden');
+    burnStage.textContent = `🎞 Dividiendo en ${total} partes${withSubs ? ' con subtítulos' : ''}…`;
+    burnPercent.textContent = '0%'; burnBar.style.width = '0%';
+    burnEta.textContent = `Cortes en ${cutsAt.map(fmtTime).join(', ')}`;
+    const releaseAwake = keepAwake();
+    const t0 = performance.now();
+    let edRelease = () => {};
+    try {
+      const ed = await editsForBurn(width, height, st => { burnEta.textContent = st; });
+      edRelease = ed.release;
+      await fastBurnVideo({
+        edits: ed.edits, file: lv.file, width, height, durationSec: lv.durationSec,
+        captions: withSubs ? captions : [], second: withSubs ? second : null, style, bitrate,
+        split: {
+          atSec: cutsAt,
+          onPart: (part) => {
+            downloadBlob(part.blob, `${baseName}-parte${String(part.index).padStart(2, '0')}.mp4`);
+            saved.push(`${part.index}) ${fmtTime(part.startSec)}–${fmtTime(part.endSec)}`);
+            partsHint.textContent = `Descargadas: ${saved.join(' | ')}`;
+          }
+        }
+      }, p => {
+        burnStage.textContent = `🎞 Parte ${Math.min(total, saved.length + 1)} de ${total}${p.stage === 'finalizing' ? ' (cerrando)' : ''}…`;
+        burnPercent.textContent = `${Math.round(p.percent)}%`;
+        burnBar.style.width = `${p.percent}%`;
+        if (p.remainingSec && p.remainingSec > 1) burnEta.textContent = `~${Math.round(p.remainingSec)}s restantes · ${saved.length} de ${total} partes descargadas`;
+      });
+      exportedThisFile = true;
+      burnStage.textContent = `✓ Listo: ${saved.length} partes`;
+      enseniarAlMotor();
+      burnEta.textContent = `Tardó ${Math.round((performance.now() - t0) / 1000)}s. Archivos: ${baseName}-parte01…${String(saved.length).padStart(2, '0')}.mp4`;
+      revealShare(); revealSupport();
+    } catch (e: any) {
+      console.error('[Yeshua partes] error:', e);
+      alert(`No se pudo dividir en partes${saved.length ? ` (ya se descargaron ${saved.length})` : ''}: ${e?.message || 'error desconocido'}`);
+      burnStage.textContent = '❌ Falló';
+    } finally {
+      edRelease();
+      releaseAwake();
+      syncWhatsAppState();
+      burnBtn.disabled = captions.length === 0;
+      burnDiscordBtn.disabled = captions.length === 0;
+    }
+  });
+
   // ── Dividir para WhatsApp ──────────────────────────────────────
   // 720p (lado corto) y partes de hasta N MB (170 por defecto, se recuerda). Usa el quemado
   // rápido (WebCodecs) con `split`: un solo pase de codificación; cada parte se descarga
@@ -2621,6 +2735,7 @@ Continue?`;
   });
   function syncWhatsAppState() {
     waBtn.disabled = !loadedVideo;
+    partsBtn.disabled = !loadedVideo;
     const hasCaps = captions.length > 0;
     waBurn.disabled = !hasCaps;
     waBurnRow.classList.toggle('opacity-50', !hasCaps);

@@ -60,7 +60,8 @@ export interface FastBurnOptions {
    * parte empieza en un cuadro clave, lleva su propio audio y se entrega con `onPart` apenas
    * está lista, mientras sigue la codificación de la siguiente.
    */
-  split?: { maxBytes: number; onPart: (part: SplitPart) => void };
+  /** Dividir en partes: por tamaño (maxBytes) y/o en segundos fijos del video exportado (atSec). */
+  split?: { maxBytes?: number; atSec?: number[]; onPart: (part: SplitPart) => void };
   /** Edición: tramos cortados, capas encima y música (tiempos del video original). */
   edits?: { cuts: Range[]; overlays: OverlayRender[]; music: MixMusic | null; origVolume: number } | null;
 }
@@ -332,7 +333,9 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   let lastPartBlob: Blob | null = null;
   // Margen para el índice del MP4 (moov) y los cuadros que el codificador todavía no
   // devolvió cuando se decide el corte.
-  const partBudget = split ? split.maxBytes - Math.max(2 * 1024 * 1024, split.maxBytes * 0.03) : Infinity;
+  const partBudget = split?.maxBytes ? split.maxBytes - Math.max(2 * 1024 * 1024, split.maxBytes * 0.03) : Infinity;
+  const cutAtUs = (split?.atSec ?? []).filter(x => x > 0.5).sort((a, b) => a - b).map(x => Math.round(x * 1e6));
+  let nextCut = 0;
   const audioBytesPerUs = () => (audioMaxUs > 0 ? audioBytesSeen / audioMaxUs : (audioOut ? 192_000 / 8 / 1e6 : 0));
 
   // ── Compositing canvas ────────────────────────────────────────────
@@ -400,6 +403,10 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         if (part && pendingCutUs === null && outTs > part.startUs) {
           const projected = part.videoBytes + (outTs - part.startUs) * audioBytesPerUs();
           if (projected >= partBudget) { pendingCutUs = outTs; keyFrame = true; }
+        }
+        if (part && pendingCutUs === null && nextCut < cutAtUs.length && outTs >= cutAtUs[nextCut]) {
+          while (nextCut < cutAtUs.length && cutAtUs[nextCut] <= outTs) nextCut++;
+          pendingCutUs = outTs; keyFrame = true;
         }
         if (keyFrame) lastKeyUs = outTs;
         const outFrame = new VideoFrame(canvas, {
