@@ -148,7 +148,7 @@ const CHURCH: Record<'es2en' | 'en2es', Record<string, string>> = {
     'hallelujah': 'aleluya', 'amen': 'amén', 'deliverance': 'liberación', 'ministry': 'ministración',
     'anointing': 'unción', 'revival': 'avivamiento',
     'prophet geordavie': 'el Profeta GeorDavie', 'geordavie': 'GeorDavie', 'kathryn krick': 'Kathryn Krick', 'apostle kathryn krick': 'la Apóstol Kathryn Krick',
-    "let's praise": 'alabemos', "let's praise the lord": 'alabemos al Señor', 'praise the lord': 'alaben al Señor',
+    "let's praise": 'alabemos', "let's praise the lord": 'alabemos al Señor',
     'praise god': 'alabado sea Dios', 'we praise': 'alabamos', 'praising': 'alabando', 'praises': 'alabanzas',
     'praise and worship': 'alabanza y adoración', "let's worship": 'adoremos', 'worshiping': 'adorando',
     'the anointing': 'la unción', 'this anointing': 'esta unción', 'powerful anointing': 'unción poderosa',
