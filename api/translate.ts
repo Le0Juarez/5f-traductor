@@ -116,12 +116,7 @@ export async function POST(req: Request): Promise<Response> {
 }
 
 /** Chequeo rápido: la función está viva y tiene acceso al AI Gateway. */
-export async function GET(req: Request): Promise<Response> {
-  if (new URL(req.url).searchParams.get('selftest') === 'tmp-7731') {
-    const fake = new Request(req.url, { method: 'POST', headers: { 'sec-fetch-site': 'same-origin', 'content-type': 'application/json', ...(req.headers.get('x-vercel-oidc-token') ? { 'x-vercel-oidc-token': req.headers.get('x-vercel-oidc-token')! } : {}) },
-      body: JSON.stringify({ source: 'es', target: 'en', lines: ['Y ver función poderosa del Señor ahora que recibas gozo y paz', 'a la bemos al señor, gloria a Dios', 'como dijo el profeta Jorge Davi, esta unción', 'Por la sangre del Cordero, ellos vencieron a Satanás,', 'todo espíritu y mundo, sal fuera en el nombre de Jesús'] }) });
-    return POST(fake);
-  }
+export function GET(req: Request): Response {
   const has = !!(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || req.headers.get('x-vercel-oidc-token'));
   return json({ ok: true, gateway: has });
 }
