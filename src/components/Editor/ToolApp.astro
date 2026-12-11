@@ -280,8 +280,16 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               <div class="flex flex-col gap-1.5 text-xs text-slate-300">
                 <label class="flex items-center gap-1.5 cursor-pointer">
                   <input type="radio" name="parts-mode" value="min" checked class="accent-orange-500" />
-                  Cada <input id="parts-min" type="number" min="1" max="180" step="1" value="10" class="w-14 bg-ink-soft border border-slate-700 rounded-md px-1.5 py-0.5 text-slate-100" aria-label="Minutos por parte" /> minutos
+                  Cada <input id="parts-min" type="text" inputmode="decimal" value="10" class="w-16 bg-ink-soft border border-slate-700 rounded-md px-1.5 py-0.5 text-slate-100" aria-label="Duración de cada parte: minutos, o minutos:segundos" title="Minutos (10) o minutos:segundos (2:30)" /> min
                 </label>
+                <div class="flex flex-wrap gap-1 pl-5" role="group" aria-label="Duraciones rápidas">
+                  <button type="button" class="cc-btn !py-0.5 !px-2" data-parts-min="3">3</button>
+                  <button type="button" class="cc-btn !py-0.5 !px-2" data-parts-min="5">5</button>
+                  <button type="button" class="cc-btn !py-0.5 !px-2 is-on" data-parts-min="10">10</button>
+                  <button type="button" class="cc-btn !py-0.5 !px-2" data-parts-min="20">20</button>
+                  <button type="button" class="cc-btn !py-0.5 !px-2" data-parts-min="30">30</button>
+                </div>
+                <p class="pl-5 text-[11px] text-slate-500">O escribí el tiempo exacto: 7, 2:30, 12:45…</p>
                 <label class="flex items-center gap-1.5 cursor-pointer" title="Poné el cursor y tocá ✂ Dividir sobre la pista del video en cada lugar donde querés cortar">
                   <input type="radio" name="parts-mode" value="marks" class="accent-orange-500" />
                   En mis marcas ✂ de la línea de tiempo
@@ -2637,6 +2645,25 @@ Continue?`;
     ccShowPanel('export');
     document.getElementById('parts-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
+  /** "10" → 600 s · "2:30" → 150 s · "1:05:00" → 3900 s · "7,5" → 450 s. Mínimo 10 s. */
+  function partsSeconds(): number {
+    const v = partsMin.value.trim().replace(',', '.');
+    let sec: number;
+    if (v.includes(':')) sec = v.split(':').map(Number).reduce((a, x) => a * 60 + (isFinite(x) ? x : 0), 0);
+    else sec = (Number(v) || 10) * 60;
+    return Math.max(10, Math.min(6 * 3600, sec));
+  }
+  const presetBtns = document.querySelectorAll<HTMLButtonElement>('[data-parts-min]');
+  const markPreset = () => presetBtns.forEach(b => b.classList.toggle('is-on', Number(b.dataset.partsMin) * 60 === partsSeconds()));
+  presetBtns.forEach(b => b.addEventListener('click', () => {
+    partsMin.value = b.dataset.partsMin!;
+    (document.querySelector('input[name="parts-mode"][value="min"]') as HTMLInputElement).checked = true;
+    markPreset();
+  }));
+  partsMin.addEventListener('input', () => {
+    (document.querySelector('input[name="parts-mode"][value="min"]') as HTMLInputElement).checked = true;
+    markPreset();
+  });
   function partBoundaries(lv: LoadedVideo): number[] {
     const outDur = outputDuration(lv.durationSec, edits.cuts);
     const mode = (document.querySelector('input[name="parts-mode"]:checked') as HTMLInputElement)?.value;
@@ -2645,7 +2672,7 @@ Continue?`;
       return [...new Set(edits.splits.filter(x => !inCut(x, cs)).map(x => Math.round(outputDuration(x, cs) * 100) / 100))]
         .filter(x => x > 1 && x < outDur - 1).sort((a, b) => a - b);
     }
-    const step = Math.min(180, Math.max(1, Math.round(Number(partsMin.value) || 10))) * 60;
+    const step = partsSeconds();
     const out: number[] = [];
     for (let t = step; t < outDur - 5; t += step) out.push(t);
     return out;
@@ -2661,7 +2688,7 @@ Continue?`;
     if (!cutsAt.length) {
       alert((document.querySelector('input[name="parts-mode"]:checked') as HTMLInputElement)?.value === 'marks'
         ? 'Todavía no hay marcas: poné el cursor rojo donde querés cortar, tocá la pista del video y ✂ Dividir.'
-        : 'El video es más corto que una parte: bajá los minutos.');
+        : 'El video es más corto que una parte: elegí menos tiempo.');
       return;
     }
     const withSubs = partsBurn.checked && captions.length > 0;
@@ -2962,6 +2989,7 @@ Continue?`;
   }
   .cc-btn:hover { background: #2c2c35; border-color: #3d3d47; }
   .cc-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .cc-btn.is-on { background: #3a2412; border-color: #f97316; color: #fff; }
   .cc-btn-export {
     font-size: 13px; font-weight: 700; padding: 6px 16px; border-radius: 8px; color: #fff;
     background: linear-gradient(90deg,#f97316,#ef4444); box-shadow: 0 0 0 1px #f9731655, 0 4px 14px #f9731633;
