@@ -49,7 +49,7 @@ jobs:
         continue-on-error: true
         run: |
           TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=yeshua-aprender" | jq -r .value)
-          curl -sS -f -H "Authorization: Bearer $TOKEN" "${{ vars.APP_URL || 'https://5f-traductor.vercel.app' }}/api/aprender" -o /tmp/aprender.json
+          curl -sS -f -H "Authorization: Bearer $TOKEN" "${{ vars.APP_URL || 'https://leoj-edicion.vercel.app' }}/api/aprender" -o /tmp/aprender.json
           mkdir -p corpus
           jq -r '.pares[] | select(length == 2) | map(gsub("[\t\n]"; " ")) | @tsv' /tmp/aprender.json > corpus/app.tsv
           echo "Videos de la app: $(jq .videos /tmp/aprender.json) · pares: $(wc -l < corpus/app.tsv)"
