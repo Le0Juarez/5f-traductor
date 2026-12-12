@@ -47,6 +47,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <span id="output-format-badge" class="ml-1 text-xs px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">→ MP4</span>
         </div>
         <div class="flex items-center gap-2">
+          <select id="cfg-select" class="cc-btn cc-cfg" title="Guardá tu configuración (estilo, calidad, idioma, partes…) y cargala de una" aria-label="Mis configuraciones">
+            <option value="">⚙ Mis configuraciones</option>
+          </select>
           <button id="reset-btn" class="cc-btn">↺ Otro video</button>
           <button id="share-style-btn" class="cc-btn hidden md:inline-flex">🔗 Compartir estilo</button>
           <button id="cc-export-top" class="cc-btn-export" type="button">⬆ Exportar</button>
@@ -323,11 +326,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               </div>
               <p id="parts-hint" class="text-[11px] text-slate-500">Cada parte sale con la calidad elegida arriba y se descarga sola.</p>
             </div>
-            <button id="export-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Guardá tu estilo en un archivo para usarlo después">
-              ↓ Guardar estilo
+            <button id="export-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Guardá toda tu configuración en un archivo (para pasarla a otro dispositivo)">
+              ↓ Configuración a archivo
             </button>
-            <button id="import-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Cargar un estilo guardado">
-              ↑ Cargar estilo
+            <button id="import-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Cargar una configuración guardada en archivo">
+              ↑ Cargar de archivo
             </button>
             <input id="recipe-file-input" type="file" accept=".json,application/json" class="hidden" />
             <a href="/embed/" target="_blank" rel="noopener" class="hidden btn-ghost text-xs !py-2 !px-2 text-center" title="Embed BurnSub on your own site">
@@ -2941,9 +2944,10 @@ Continue?`;
     const recipe = {
       _format: 'burnsub-recipe-v1',
       _exported: new Date().toISOString(),
-      style
+      style,
+      config: collectConfig()
     };
-    downloadFile(JSON.stringify(recipe, null, 2), 'burnsub-style.json', 'application/json');
+    downloadFile(JSON.stringify(recipe, null, 2), 'leo-edicion-configuracion.json', 'application/json');
   });
 
   // ── Recipe import ──────────────────────────────────────────────
@@ -2963,13 +2967,97 @@ Continue?`;
       style = { ...DEFAULT_STYLE, ...incoming, preset: 'custom' };
       applyStyleToControls();
       presetSelect.value = 'custom';
-      alert('✓ Recipe loaded.');
+      if (parsed?.config?.campos) applyConfig(parsed.config);
+      alert('✓ Configuración cargada.');
     } catch (e: any) {
       alert('No se pudo cargar el estilo: ' + (e?.message || 'invalid JSON'));
     } finally {
       recipeFileInput.value = '';
     }
   });
+
+  // ── Mis configuraciones ─────────────────────────────────────────
+  // Guarda con un nombre todo lo que se elige (estilo de subtítulos, calidad, idioma, motor,
+  // partes, WhatsApp…) y lo vuelve a poner de una. La última usada se carga sola al abrir.
+  type Config = { v: 1; style: typeof style; campos: Record<string, string | boolean> };
+  const CFG_KEY = 'yeshua.configuraciones', CFG_LAST = 'yeshua.config.ultima';
+  const CFG_FIELDS = ['ctl-language', 'ctl-quality', 'local-tr-engine', 'q-res', 'q-peso', 'wa-max-mb', 'wa-burn', 'parts-min', 'parts-burn', 'cc-aprender'];
+  const cfgSelect = document.getElementById('cfg-select') as HTMLSelectElement;
+  const cfgAll = (): Record<string, Config> => { try { return JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch { return {}; } };
+  const cfgSaveAll = (all: Record<string, Config>) => { try { localStorage.setItem(CFG_KEY, JSON.stringify(all)); } catch { alert('No se pudo guardar (el navegador no deja guardar datos).'); } };
+  function collectConfig(): Config {
+    const campos: Record<string, string | boolean> = {};
+    for (const id of CFG_FIELDS) {
+      const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
+      if (!el) continue;
+      campos[id] = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : el.value;
+    }
+    const mode = (document.querySelector('input[name="parts-mode"]:checked') as HTMLInputElement | null)?.value;
+    if (mode) campos['parts-mode'] = mode;
+    return { v: 1, style: JSON.parse(JSON.stringify(style)), campos };
+  }
+  function applyConfig(cfg: Config) {
+    if (cfg.style && typeof cfg.style.font === 'string') {
+      style = { ...DEFAULT_STYLE, ...cfg.style };
+      applyStyleToControls();
+      presetSelect.value = (style as any).preset || 'custom';
+    }
+    for (const [id, val] of Object.entries(cfg.campos || {})) {
+      if (id === 'parts-mode') {
+        const r = document.querySelector(`input[name="parts-mode"][value="${val}"]`) as HTMLInputElement | null;
+        if (r) r.checked = true;
+        continue;
+      }
+      const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
+      if (!el) continue;
+      if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = !!val;
+      else el.value = String(val);
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (loadedVideo) drawPreview(hiddenVideo.currentTime);
+  }
+  function paintCfgSelect(selected = '') {
+    const names = Object.keys(cfgAll()).sort((a, b) => a.localeCompare(b));
+    cfgSelect.innerHTML = '<option value="">⚙ Mis configuraciones</option>' +
+      names.map(n => `<option value="cargar:${n.replace(/"/g, '&quot;')}">▶ ${n.replace(/</g, '&lt;')}</option>`).join('') +
+      '<option value="guardar">💾 Guardar la actual…</option>' +
+      (names.length ? '<option value="borrar">🗑 Borrar una…</option>' : '');
+    cfgSelect.value = selected && names.includes(selected) ? `cargar:${selected}` : '';
+  }
+  cfgSelect.addEventListener('change', () => {
+    const v = cfgSelect.value;
+    const all = cfgAll();
+    if (v === 'guardar') {
+      const last = (() => { try { return localStorage.getItem(CFG_LAST) || ''; } catch { return ''; } })();
+      const name = (prompt('Nombre para esta configuración (por ejemplo: "Prédica 5F", "Shorts", "WhatsApp"):', last) || '').trim().slice(0, 40);
+      if (name) {
+        if (all[name] && !confirm(`Ya existe "${name}". ¿La reemplazo?`)) { paintCfgSelect(); return; }
+        all[name] = collectConfig();
+        cfgSaveAll(all);
+        try { localStorage.setItem(CFG_LAST, name); } catch { /* */ }
+      }
+      paintCfgSelect(name);
+    } else if (v === 'borrar') {
+      const name = (prompt('¿Qué configuración borro? Escribí el nombre:\n' + Object.keys(all).join('\n')) || '').trim();
+      if (name && all[name]) { delete all[name]; cfgSaveAll(all); }
+      paintCfgSelect();
+    } else if (v.startsWith('cargar:')) {
+      const name = v.slice(7);
+      if (all[name]) {
+        applyConfig(all[name]);
+        try { localStorage.setItem(CFG_LAST, name); } catch { /* */ }
+      }
+      paintCfgSelect(name);
+    }
+  });
+  (() => {
+    let last = '';
+    try { last = localStorage.getItem(CFG_LAST) || ''; } catch { /* */ }
+    const all = cfgAll();
+    if (last && all[last]) applyConfig(all[last]);
+    paintCfgSelect(last);
+  })();
 
   // Enable Discord button when captions exist
   function syncBurnButtonsState() {
@@ -3076,6 +3164,7 @@ Continue?`;
   .cc-btn:hover { background: #2c2c35; border-color: #3d3d47; }
   .cc-btn:disabled { opacity: .4; cursor: not-allowed; }
   .cc-btn.is-on { background: #3a2412; border-color: #f97316; color: #fff; }
+  .cc-cfg { max-width: 190px; cursor: pointer; }
   .cc-btn-export {
     font-size: 13px; font-weight: 700; padding: 6px 16px; border-radius: 8px; color: #fff;
     background: linear-gradient(90deg,#f97316,#ef4444); box-shadow: 0 0 0 1px #f9731655, 0 4px 14px #f9731633;
