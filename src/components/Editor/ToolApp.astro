@@ -241,6 +241,28 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <div class="cc-panel hidden" data-panel="export">
             <div class="cc-panel-title">Exportar <button type="button" class="cc-sheet-close" aria-label="Cerrar">✕</button></div>
             <label class="cc-row mb-3"><input id="cc-aprender" type="checkbox" checked class="accent-orange-500" /> Enseñarle al traductor con este video (queda privado)</label>
+            <!-- Calidad: vale para Quemar, Dividir en partes y WhatsApp -->
+            <div class="cc-card mb-3 space-y-2">
+              <div class="cc-card-title">🎚 Calidad del video</div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <label class="flex flex-col gap-1 text-slate-400">Resolución
+                  <select id="q-res" class="bg-ink-soft border border-slate-700 rounded-md px-2 py-1.5 text-slate-100 text-sm">
+                    <option value="0">Original</option>
+                    <option value="1080">1080p (Full HD)</option>
+                    <option value="720">720p (HD)</option>
+                    <option value="480">480p (liviano)</option>
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1 text-slate-400">Peso
+                  <select id="q-peso" class="bg-ink-soft border border-slate-700 rounded-md px-2 py-1.5 text-slate-100 text-sm">
+                    <option value="alta">Alta calidad</option>
+                    <option value="media">Media</option>
+                    <option value="liviana">Liviana (pesa menos)</option>
+                  </select>
+                </label>
+              </div>
+              <p id="q-est" class="text-[11px] text-slate-500"></p>
+            </div>
             <div class="space-y-5">
           <!-- Burn button -->
           <button id="burn-btn" class="btn-burn w-full text-base py-3 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
@@ -299,7 +321,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
                   Con subtítulos quemados
                 </label>
               </div>
-              <p id="parts-hint" class="text-[11px] text-slate-500">Cada parte sale con la calidad original y se descarga sola.</p>
+              <p id="parts-hint" class="text-[11px] text-slate-500">Cada parte sale con la calidad elegida arriba y se descarga sola.</p>
             </div>
             <button id="export-recipe-btn" class="btn-ghost text-xs !py-2 !px-2" title="Guardá tu estilo en un archivo para usarlo después">
               ↓ Guardar estilo
@@ -2443,6 +2465,41 @@ Continue?`;
   //   burn_start        what the file was (type, size, length, codecs) and which path it took
   //   burn_fast_failed  why the fast path gave up, at which stage, how far it had got
   //   burn_p25/50/75    how far a burn got, for tabs that never report again
+  // ── Calidad de exportación (resolución + peso), se recuerda ───────
+  const qRes = document.getElementById('q-res') as HTMLSelectElement;
+  const qPeso = document.getElementById('q-peso') as HTMLSelectElement;
+  const qEst = document.getElementById('q-est')!;
+  try {
+    const saved = JSON.parse(localStorage.getItem('yeshua.calidad') || '{}');
+    if (saved.res) qRes.value = saved.res;
+    if (saved.peso) qPeso.value = saved.peso;
+  } catch { /* sin storage */ }
+  const PESO_K: Record<string, number> = { alta: 6, media: 3.5, liviana: 1.8 };
+  /** Medidas y bitrate según lo elegido (originalAs: qué resolución usar si se deja "Original"). */
+  function exportQuality(lv: LoadedVideo, opts: { originalAs?: number } = {}) {
+    let short = Number(qRes.value) || 0;
+    if (!short && opts.originalAs) short = opts.originalAs;
+    const { width, height } = short ? scaleToShortSide(lv.width, lv.height, short) : { width: Math.floor(lv.width / 2) * 2, height: Math.floor(lv.height / 2) * 2 };
+    const k = PESO_K[qPeso.value] ?? 6;
+    const bitrate = Math.round(Math.min(16_000_000, Math.max(600_000, width * height * k)));
+    return { width, height, bitrate };
+  }
+  function paintQuality() {
+    try { localStorage.setItem('yeshua.calidad', JSON.stringify({ res: qRes.value, peso: qPeso.value })); } catch { /* */ }
+    const lv = loadedVideo;
+    if (!lv) { qEst.textContent = ''; return; }
+    const shortOrig = Math.min(lv.width, lv.height);
+    Array.from(qRes.options).forEach(o => { const v = Number(o.value); o.disabled = v > 0 && v > shortOrig; });
+    if (qRes.selectedOptions[0]?.disabled) qRes.value = '0';
+    qRes.options[0].textContent = `Original (${lv.width}×${lv.height})`;
+    const q = exportQuality(lv);
+    const mb = ((q.bitrate + 160_000) * outputDuration(lv.durationSec, edits.cuts) / 8) / 1048576;
+    qEst.textContent = `Sale en ${q.width}×${q.height} · ≈ ${mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : Math.round(mb) + ' MB'} en total`;
+  }
+  qRes.addEventListener('change', paintQuality);
+  qPeso.addEventListener('change', paintQuality);
+  setInterval(() => { if (loadedVideo && !document.hidden) paintQuality(); }, 3000);
+
   async function burnWithFastPath(
     bitrate: number | undefined,
     onP: (p: BurnProgress & { fast?: boolean; note?: string }) => void
@@ -2480,14 +2537,16 @@ Continue?`;
     };
 
     let probe: FastProbe | null = null;
-    const ed = await editsForBurn(Math.floor(lv.width / 2) * 2, Math.floor(lv.height / 2) * 2, s => onP({ stage: 'preparing', percent: 1, note: s }));
+    const q = exportQuality(lv);
+    bitrate = bitrate ?? q.bitrate;
+    const ed = await editsForBurn(q.width, q.height, s => onP({ stage: 'preparing', percent: 1, note: s }));
     if (fastPathAvailable(lv.file)) {
       try {
         const result = await fastBurnVideo({
           edits: ed.edits,
           file: lv.file,
-          width: lv.width,
-          height: lv.height,
+          width: q.width,
+          height: q.height,
           durationSec: lv.durationSec,
           captions,
           second,
@@ -2532,8 +2591,8 @@ Continue?`;
     }
     const result = await burnVideo({
       videoEl: hiddenVideo,
-      width: lv.width,
-      height: lv.height,
+      width: q.width,
+      height: q.height,
       durationSec: lv.durationSec,
       captions,
       second,
@@ -2720,8 +2779,7 @@ Continue?`;
       return;
     }
     const withSubs = partsBurn.checked && captions.length > 0;
-    const width = Math.floor(lv.width / 2) * 2, height = Math.floor(lv.height / 2) * 2;
-    const bitrate = Math.round(Math.min(8_000_000, Math.max(1_500_000, width * height * 4)));
+    const { width, height, bitrate } = exportQuality(lv);
     const baseName = (lv.file.name || 'video').replace(/\.[^.]+$/, '');
     const total = cutsAt.length + 1;
     const saved: string[] = [];
@@ -2806,9 +2864,9 @@ Continue?`;
     }
     const maxMb = Math.min(2000, Math.max(10, Math.round(Number(waMax.value) || 170)));
     const withSubs = waBurn.checked && captions.length > 0;
-    const { width, height } = scaleToShortSide(lv.width, lv.height, 720);
-    // ~3,5 Mbps a 720p: se ve bien y WhatsApp lo recomprime igual.
-    const bitrate = Math.round(Math.min(3_500_000, Math.max(800_000, width * height * 3.8)));
+    // WhatsApp: con "Original" sale en 720p (lo recomprime igual); si elegís otra resolución, la respeta.
+    const { width, height, bitrate: qb } = exportQuality(lv, { originalAs: 720 });
+    const bitrate = Math.min(qb, 6_000_000);
     const estParts = Math.max(1, Math.ceil(((bitrate + 160_000) * outputDuration(lv.durationSec, edits.cuts) / 8) / (maxMb * 1024 * 1024 * 0.95)));
     const baseName = (lv.file.name || 'video').replace(/\.[^.]+$/, '');
     const saved: string[] = [];
