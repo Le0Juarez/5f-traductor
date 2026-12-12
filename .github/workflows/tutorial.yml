@@ -1,0 +1,32 @@
+# Une el video del tutorial (grabado sin voz) con la voz de vidIQ y lo publica en la app.
+# Corre solo cuando cambia tutorial/ (o a mano).
+name: Tutorial con voz
+on:
+  push:
+    branches: [main]
+    paths: ['tutorial/**', '.github/workflows/tutorial.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Unir video y voz
+        run: |
+          curl -sS -f -L -o /tmp/voz.mp3 "$(cat tutorial/voz-url.txt)"
+          ffmpeg -loglevel error -y -i tutorial/sin-voz.mp4 -i /tmp/voz.mp3 \
+            -filter_complex "[1:a]adelay=300|300,apad,volume=1.15[a]" -map 0:v -map "[a]" \
+            -c:v copy -c:a aac -b:a 160k -shortest -movflags +faststart public/tutorial/tutorial.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 public/tutorial/tutorial.mp4
+      - name: Publicar
+        run: |
+          git config user.name "Tutorial"
+          git config user.email "tutorial@users.noreply.github.com"
+          git add public/tutorial/tutorial.mp4
+          git diff --cached --quiet && exit 0
+          git commit -m "Tutorial con voz armado"
+          git pull --rebase -q
+          git push

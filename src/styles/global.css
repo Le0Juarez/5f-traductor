@@ -343,3 +343,12 @@ html.light .cc-tl-clip.t1 { background: #FEF3C7; border-color: #D97706; color: #
 html.light .cc-tl-clip.tv { background: #DBEAFE; border-color: #3B82F6; color: #1E3A8A; }
 html.light .cc-tl-clip.to { background: #EDE9FE; border-color: #7C3AED; color: #4C1D95; }
 html.light .cc-tl-clip.tm { background: #DCFCE7; border-color: #16A34A; color: #14532D; }
+
+/* ── Tutorial en video ─────────────────────────────────────────────── */
+.tut-open { display: inline-flex; align-items: center; height: 38px; padding: 0 12px; border-radius: 9999px; border: 1px solid #334155; background: #1E293B; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
+html.light .tut-open { background: #fff; border-color: #CBD5E1; color: #111827; }
+.tut-modal { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.8); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.tut-modal.hidden { display: none; }
+.tut-box { position: relative; width: min(960px, 100%); }
+.tut-box video { width: 100%; border-radius: 14px; background: #000; box-shadow: 0 20px 60px #000c; }
+.tut-close { position: absolute; top: -14px; right: -6px; width: 34px; height: 34px; border-radius: 9999px; background: #fff; color: #111; font-weight: 800; z-index: 1; }

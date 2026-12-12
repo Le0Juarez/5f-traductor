@@ -8,6 +8,7 @@
       <span class="hidden sm:inline text-slate-400 font-medium text-sm">· Traductor de subtítulos</span>
     </a>
     <div class="flex items-center gap-2">
+      <button id="tut-open" type="button" class="tut-open" title="Video de cómo se usa la app (1 minuto)">▶<span class="hidden sm:inline">&nbsp;Cómo se usa</span></button>
       <button id="theme-toggle" type="button" class="theme-toggle" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro / oscuro">
         <span class="theme-icon-dark" aria-hidden="true">🌙</span><span class="theme-icon-light" aria-hidden="true">☀️</span>
       </button>
@@ -15,8 +16,21 @@
     </div>
   </div>
 </header>
+<div id="tut-modal" class="tut-modal hidden" role="dialog" aria-modal="true" aria-label="Cómo se usa Leo Edición">
+  <div class="tut-box">
+    <button id="tut-close" type="button" class="tut-close" aria-label="Cerrar">✕</button>
+    <video id="tut-video" controls playsinline preload="none" poster="" src="/tutorial/tutorial.mp4"></video>
+  </div>
+</div>
 
 <script>
+  const tutModal = document.getElementById('tut-modal');
+  const tutVideo = document.getElementById('tut-video') as HTMLVideoElement | null;
+  const closeTut = () => { tutModal?.classList.add('hidden'); tutVideo?.pause(); };
+  document.getElementById('tut-open')?.addEventListener('click', () => { tutModal?.classList.remove('hidden'); tutVideo?.play().catch(() => {}); });
+  document.getElementById('tut-close')?.addEventListener('click', closeTut);
+  tutModal?.addEventListener('click', e => { if (e.target === tutModal) closeTut(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeTut(); });
   const btn = document.getElementById('theme-toggle');
   btn?.addEventListener('click', () => {
     const light = !document.documentElement.classList.contains('light');
