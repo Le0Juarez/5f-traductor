@@ -65,7 +65,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         <!-- Panel izquierdo -->
         <div class="cc-left">
           <div class="cc-panel" data-panel="subs">
-            <div class="cc-panel-title">Subtítulos</div>
+            <div class="cc-panel-title">Subtítulos <button type="button" class="cc-sheet-close" aria-label="Cerrar">✕</button></div>
             <details class="cc-details">
               <summary>Ajustes de transcripción</summary>
               <div class="space-y-4 pt-3">
@@ -209,7 +209,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           </div>
           </div>
           <div class="cc-panel hidden" data-panel="media">
-            <div class="cc-panel-title">Medios</div>
+            <div class="cc-panel-title">Medios <button type="button" class="cc-sheet-close" aria-label="Cerrar">✕</button></div>
             <div class="space-y-4 text-sm">
               <section class="cc-card">
                 <div class="cc-card-title">🎵 Música o audio</div>
@@ -239,7 +239,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
             </div>
           </div>
           <div class="cc-panel hidden" data-panel="export">
-            <div class="cc-panel-title">Exportar</div>
+            <div class="cc-panel-title">Exportar <button type="button" class="cc-sheet-close" aria-label="Cerrar">✕</button></div>
             <label class="cc-row mb-3"><input id="cc-aprender" type="checkbox" checked class="accent-orange-500" /> Enseñarle al traductor con este video (queda privado)</label>
             <div class="space-y-5">
           <!-- Burn button -->
@@ -377,7 +377,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 
         <!-- Derecha: propiedades -->
         <aside class="cc-right" data-panel="style">
-          <div class="cc-panel-title">Propiedades · Estilo</div>
+          <div class="cc-panel-title">Propiedades · Estilo <button type="button" class="cc-sheet-close" aria-label="Cerrar">✕</button></div>
           <div class="space-y-5">
           <!-- Preset picker -->
           <div>
@@ -1074,19 +1074,32 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   const ccEditor = document.getElementById('stage-editor')!;
   type CcPanel = 'subs' | 'media' | 'export' | 'style';
   document.querySelectorAll<HTMLButtonElement>('.cc-rail-btn').forEach(btn => {
-    btn.addEventListener('click', () => ccShowPanel(btn.dataset.panel as CcPanel));
+    btn.addEventListener('click', () => ccShowPanel(btn.dataset.panel as CcPanel, true));
   });
-  function ccShowPanel(panel: CcPanel) {
+  const isMobileLayout = () => window.matchMedia('(max-width: 1023px)').matches;
+  let ccOpenPanel: CcPanel | null = null;
+  /** En PC cambia el panel de la izquierda; en celular/tablet abre una hoja desde abajo (como CapCut). */
+  function ccShowPanel(panel: CcPanel, toggle = false) {
+    if (isMobileLayout() && toggle && ccOpenPanel === panel) { ccCloseSheet(); return; }
+    ccOpenPanel = panel;
     document.querySelectorAll<HTMLButtonElement>('.cc-rail-btn').forEach(b => b.classList.toggle('is-on', b.dataset.panel === panel));
     ccEditor.classList.toggle('m-style', panel === 'style');
+    ccEditor.classList.toggle('sheet-left', panel !== 'style');
+    ccEditor.classList.toggle('sheet-right', panel === 'style');
     if (panel !== 'style') {
       document.querySelectorAll<HTMLElement>('.cc-left .cc-panel').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== panel));
     }
   }
+  function ccCloseSheet() {
+    ccOpenPanel = null;
+    ccEditor.classList.remove('sheet-left', 'sheet-right');
+    if (isMobileLayout()) document.querySelectorAll<HTMLButtonElement>('.cc-rail-btn').forEach(b => b.classList.remove('is-on'));
+  }
+  document.querySelectorAll<HTMLButtonElement>('.cc-sheet-close').forEach(b => b.addEventListener('click', ccCloseSheet));
+  if (isMobileLayout()) ccCloseSheet();
   document.getElementById('cc-export-top')!.addEventListener('click', () => {
     ccShowPanel('export');
     document.querySelector('.cc-left')?.scrollTo({ top: 0, behavior: 'smooth' });
-    if (window.innerWidth < 1024) document.querySelector('.cc-left')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
   // Estado de la edición (cortes, capas, música). Tiempos del video original.
@@ -1229,6 +1242,16 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   [tlRuler, tlTrack1, tlTrack2, tlOv, tlMusic].forEach(el => {
     el.addEventListener('pointerdown', e => {
       if ((e.target as HTMLElement).closest('.cc-tl-clip')) return;
+      if (e.pointerType === 'touch') {
+        // En el celular deslizar mueve la línea de tiempo; un toque corto pone el cursor.
+        const x0 = e.clientX, y0 = e.clientY, t0 = performance.now();
+        const end = (ev: PointerEvent) => {
+          window.removeEventListener('pointerup', end);
+          if (Math.abs(ev.clientX - x0) < 10 && Math.abs(ev.clientY - y0) < 10 && performance.now() - t0 < 500) tlSeek(tlTimeAt(ev.clientX));
+        };
+        window.addEventListener('pointerup', end);
+        return;
+      }
       tlSeek(tlTimeAt(e.clientX));
       const move = (ev: PointerEvent) => tlSeek(tlTimeAt(ev.clientX));
       const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
@@ -1301,7 +1324,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     };
     clip.addEventListener('pointermove', onMove);
     clip.addEventListener('pointerup', onUp);
-    clip.addEventListener('pointercancel', onUp);
+    clip.addEventListener('pointercancel', () => {
+      clip.removeEventListener('pointermove', onMove);
+      clip.removeEventListener('pointerup', onUp);
+      tlDragging = false;
+      if (moved) tlRender(true);
+    }, { once: true });
   });
 
   // Herramientas: dividir, agregar, borrar
@@ -3069,17 +3097,43 @@ Continue?`;
   .cc-tl-clip.tm { background: #123826; border: 1px solid #15803d; color: #bbf7d0; }
 
   /* Tablet y celular: todo apilado */
+  .cc-sheet-close { display: none; }
+  .cc-tl-clip { touch-action: pan-x; }
+  .cc-tl-clip.is-sel { touch-action: none; }
+
+  /* Celular y tablet: como CapCut — video arriba, línea de tiempo, barra de herramientas fija
+     abajo y cada herramienta se abre en una hoja que sube desde abajo. */
   @media (max-width: 1023px) {
+    .cc-editor:not(.hidden) { padding: 4px 4px 76px; border-radius: 0; border-left: 0; border-right: 0; }
     .cc-workspace { display: contents; }
-    .cc-center { order: 1; } .cc-timeline { order: 2; } .cc-rail { order: 3; } .cc-left { order: 4; } .cc-right { order: 5; }
+    .cc-topbar { position: sticky; top: 0; z-index: 40; padding: 6px 8px; }
+    .cc-topbar #file-meta, .cc-topbar #output-format-badge, .cc-topbar #reset-btn { display: none; }
+    .cc-center { order: 1; padding: 4px; } .cc-timeline { order: 2; }
+    .cc-player { container-type: normal; background: #000; }
+    .cc-player #preview-wrap { width: min(100%, 42vh * var(--ar)) !important; }
+    .cc-transport { justify-content: center; gap: 14px; }
+    .cc-transport button { min-height: 40px; min-width: 44px; }
+    .cc-tl-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .cc-tl-bar .cc-btn { padding: 8px 12px; font-size: 13px; }
+    .cc-tl-bar > span.ml-auto { margin-left: 8px; }
+    .cc-tl-heads { width: 54px; }
+    .cc-tl-head { height: 38px; font-size: 10px; }
+    .cc-tl-track { height: 38px; }
     .cc-only-mobile { display: flex; }
-    .cc-rail { flex-direction: row; justify-content: space-around; }
-    .cc-rail-btn { flex: 1; }
-    .cc-player { container-type: normal; }
-    .cc-player #preview-wrap { width: min(100%, 55vh * var(--ar)) !important; }
-    .cc-left, .cc-right { overflow: visible; }
-    .cc-left #captions-list { max-height: 45vh; }
-    .cc-editor.m-style .cc-left { display: none; }
-    .cc-editor:not(.m-style) .cc-right { display: none; }
+    .cc-rail {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; flex-direction: row; justify-content: space-around;
+      border-radius: 0; border-width: 1px 0 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: #111115;
+    }
+    .cc-rail-btn { flex: 1; padding: 6px 2px; font-size: 11px; }
+    .cc-left, .cc-right {
+      display: block !important; position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 55;
+      max-height: 62vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 14px 14px 20px;
+      box-shadow: 0 -12px 40px #000c; transform: translateY(115%); transition: transform .22s ease; visibility: hidden;
+    }
+    .cc-left::before, .cc-right::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 4px; background: #3f3f46; margin: -4px auto 10px; }
+    .cc-editor.sheet-left .cc-left, .cc-editor.sheet-right .cc-right { transform: none; visibility: visible; }
+    .cc-sheet-close { display: inline-flex; float: right; margin-top: -4px; width: 30px; height: 30px; align-items: center; justify-content: center; border-radius: 9999px; background: #23232a; color: #e5e7eb; font-size: 14px; text-transform: none; }
+    .cc-left #captions-list { max-height: none; }
+    .cc-hint { display: none; }
   }
 </style>
