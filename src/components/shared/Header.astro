@@ -7,6 +7,20 @@
       <span class="brand-gradient-text">Yeshua</span>
       <span class="hidden sm:inline text-slate-400 font-medium text-sm">· Traductor de subtítulos</span>
     </a>
-    <a href="/#tool" class="btn-burn !py-2 !px-4 text-sm whitespace-nowrap">Subtitular un video</a>
+    <div class="flex items-center gap-2">
+      <button id="theme-toggle" type="button" class="theme-toggle" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro / oscuro">
+        <span class="theme-icon-dark" aria-hidden="true">🌙</span><span class="theme-icon-light" aria-hidden="true">☀️</span>
+      </button>
+      <a href="/#tool" class="btn-burn !py-2 !px-4 text-sm whitespace-nowrap">Subtitular un video</a>
+    </div>
   </div>
 </header>
+
+<script>
+  const btn = document.getElementById('theme-toggle');
+  btn?.addEventListener('click', () => {
+    const light = !document.documentElement.classList.contains('light');
+    document.documentElement.classList.toggle('light', light);
+    try { localStorage.setItem('yeshua.tema', light ? 'claro' : 'oscuro'); } catch { /* sin storage */ }
+  });
+</script>

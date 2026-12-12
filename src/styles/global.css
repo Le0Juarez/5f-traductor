@@ -295,3 +295,51 @@ code, pre, .mono {
 .btn-burn.hidden {
   display: none;
 }
+
+/* ── Tema claro (botón ☀️/🌙 del encabezado; se recuerda) ─────────── */
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 9999px; border: 1px solid #334155; background: #1E293B; font-size: 17px; }
+.theme-toggle .theme-icon-light { display: none; }
+html.light .theme-toggle { background: #fff; border-color: #CBD5E1; }
+html.light .theme-toggle .theme-icon-light { display: inline; }
+html.light .theme-toggle .theme-icon-dark { display: none; }
+
+html.light { color-scheme: light; }
+html.light body { background: #F5F6F8; color: #1F2937; }
+html.light .bg-ink, html.light .bg-ink\/80 { background-color: rgba(255, 255, 255, .9); }
+html.light .bg-ink-soft, html.light .bg-ink-soft\/40, html.light .bg-slate-900, html.light .bg-slate-900\/40, html.light .bg-slate-800 { background-color: #FFFFFF; }
+html.light .text-white { color: #111827; }
+html.light .text-slate-100, html.light .text-slate-200 { color: #1F2937; }
+html.light .text-slate-300 { color: #374151; }
+html.light .text-slate-400 { color: #4B5563; }
+html.light .text-slate-500, html.light .text-slate-600 { color: #6B7280; }
+html.light .border-slate-700, html.light .border-slate-800, html.light .border-slate-800\/60 { border-color: #E2E8F0; }
+html.light input, html.light select, html.light textarea { color: #111827; }
+/* Lo que va sobre naranja o sobre el video sigue en blanco */
+html.light .btn-burn, html.light .btn-burn *, html.light .cc-btn-export, html.light .brand-gradient, html.light .brand-gradient * { color: #fff; }
+
+/* Editor estilo CapCut en claro */
+html.light .cc-editor:not(.hidden) { background: #EEF0F3; border-color: #DADDE3; color: #1F2937; }
+html.light .cc-topbar, html.light .cc-rail, html.light .cc-left, html.light .cc-right, html.light .cc-center, html.light .cc-timeline { background: #FFFFFF; border-color: #E2E5EA; }
+html.light .cc-btn { background: #F3F4F6; border-color: #D9DCE1; color: #1F2937; }
+html.light .cc-btn:hover { background: #E9EBEF; }
+html.light .cc-btn.is-on { background: #FFEDD5; border-color: #F97316; color: #9A3412; }
+html.light .cc-rail-btn { color: #6B7280; }
+html.light .cc-rail-btn:hover { color: #111827; background: #F3F4F6; }
+html.light .cc-rail-btn.is-on { color: #9A3412; background: #FFEDD5; }
+html.light .cc-panel-title, html.light .cc-tl-head { color: #6B7280; }
+html.light .cc-card, html.light .cc-details, html.light .cc-ov { background: #FAFAFB; border-color: #E2E5EA; }
+html.light .cc-card-title { color: #111827; }
+html.light .cc-row { color: #374151; }
+html.light .cc-tl-head, html.light .cc-tl-track { border-color: #ECEEF1; }
+html.light .cc-tl-ruler, html.light .cc-tl-scroll { border-color: #E2E5EA; }
+html.light .cc-tl-tick { border-color: #CBD0D8; color: #6B7280; }
+html.light .cc-tl-clip.t2 { background: #F3F4F6; border-color: #9CA3AF; color: #111827; }
+html.light .cc-transport .btn-ghost { background: #F3F4F6; border-color: #D9DCE1; color: #1F2937; }
+html.light .cc-sheet-close { background: #F3F4F6; color: #1F2937; }
+html.light .dropzone { background: #FFFFFF; border-color: #CBD5E1; }
+html.light .dropzone:hover, html.light .dropzone.is-dragover { background: #FFF7ED; border-color: #F97316; }
+html.light .btn-ghost { background: #FFFFFF; border-color: #D1D5DB; color: #1F2937; }
+html.light .cc-tl-clip.t1 { background: #FEF3C7; border-color: #D97706; color: #78350F; }
+html.light .cc-tl-clip.tv { background: #DBEAFE; border-color: #3B82F6; color: #1E3A8A; }
+html.light .cc-tl-clip.to { background: #EDE9FE; border-color: #7C3AED; color: #4C1D95; }
+html.light .cc-tl-clip.tm { background: #DCFCE7; border-color: #16A34A; color: #14532D; }
