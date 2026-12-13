@@ -76,16 +76,28 @@ function terms(srcs, hyps, tgt) {
   return need ? Math.round((100 * hit) / need) : 100;
 }
 
-function run(src, tgt) {
+// --neural: Opus-MT (Transformers.js, el mismo que correría en el navegador) + versículos + glosario.
+const NEURAL = process.argv.includes('--neural');
+const dtypeArg = (process.argv.find(a => a.startsWith('--dtype=')) || '--dtype=q8').slice(8);
+async function neural(src, tgt) {
+  const { pipeline } = await import('@huggingface/transformers');
+  const t = await pipeline('translation', `Xenova/opus-mt-${src}-${tgt}`, { dtype: dtypeArg });
+  return async text => B.Gl.applyGlossary((await t(text))[0].translation_text, tgt);
+}
+async function run(src, tgt) {
   const srcs = pairs.map(p => (src === 'es' ? p[0] : p[1]));
   const refs = pairs.map(p => (src === 'es' ? p[1] : p[0]));
-  const hyps = srcs.map(s => B.translateText(eng, B.Ctx.fixTranscript(s, src), src, tgt));
+  const hyps = [];
+  if (NEURAL) {
+    const base = await neural(src, tgt);
+    for (const s of srcs) hyps.push((await B.translateWithVerses(eng, B.Ctx.fixTranscript(s, src), src, tgt, base)).text);
+  } else for (const s of srcs) hyps.push(B.translateText(eng, B.Ctx.fixTranscript(s, src), src, tgt));
   return { srcs, refs, hyps, chrf: chrf(hyps, refs), terms: terms(srcs, hyps, tgt) };
 }
 
-const esEn = run('es', 'en'), enEs = run('en', 'es');
+const esEn = await run('es', 'en'), enEs = await run('en', 'es');
 if (process.argv.includes('--json')) {
-  console.log(JSON.stringify({ lineas: pairs.length, esEn: +esEn.chrf.toFixed(2), enEs: +enEs.chrf.toFixed(2), terminosEsEn: esEn.terms, terminosEnEs: enEs.terms }));
+  console.log(JSON.stringify({ motor: NEURAL ? 'opus-mt ' + dtypeArg : 'biblia', lineas: pairs.length, esEn: +esEn.chrf.toFixed(2), enEs: +enEs.chrf.toFixed(2), terminosEsEn: esEn.terms, terminosEnEs: enEs.terms }));
   process.exit(0);
 }
 console.log(`Prédica de prueba: ${pairs.length} líneas`);

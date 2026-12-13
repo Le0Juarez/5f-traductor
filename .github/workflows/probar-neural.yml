@@ -1,0 +1,19 @@
+name: Probar motor neuronal
+on:
+  workflow_dispatch:
+  push:
+    paths: ['scripts/eval-motor.mjs', '.github/workflows/probar-neural.yml']
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Motor Biblia (actual)
+        run: node scripts/eval-motor.mjs --json
+      - name: Opus-MT q8
+        run: node scripts/eval-motor.mjs --neural --dtype=q8 --json
+      - name: Opus-MT fp32
+        run: node scripts/eval-motor.mjs --neural --dtype=fp32 --json
