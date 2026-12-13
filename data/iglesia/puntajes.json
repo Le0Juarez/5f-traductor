@@ -64,5 +64,19 @@
   "paresTatoeba": 144215,
   "mb": 20.3,
   "publicado": true
+ },
+ {
+  "fecha": "2026-12-13",
+  "motor": "biblia",
+  "lineas": 119,
+  "esEn": 68.46,
+  "enEs": 68.02,
+  "terminosEsEn": 86,
+  "terminosEnEs": 100,
+  "paresYoutube": 0,
+  "paresApp": 0,
+  "paresTatoeba": 144215,
+  "mb": 20.3,
+  "publicado": true
  }
 ]
