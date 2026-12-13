@@ -75,6 +75,7 @@ const TO_EN: Rule[] = [
   [w('lord'), 'Lord'],
   [w('move of god'), 'move of God'],
   [w('ministration'), 'ministry'],
+  [/\bI(?:'ll| will)? drive (you|him|her|them) (?:out )?(?:of|from)\b/gi, 'I loose $1 from'],
   [w('untie'), 'loose'], [w('untying'), 'loosing'], [w('unleash'), 'loose'],
   [w('give up'), 'renounce'], [w('giving up'), 'renouncing'], [w('gave up'), 'renounced'], [w('gives up'), 'renounces'],
   [w('throw (it|them|him|her) out'), 'cast $1 out'], [w('throw out'), 'cast out'], [w('expel'), 'cast out'],
