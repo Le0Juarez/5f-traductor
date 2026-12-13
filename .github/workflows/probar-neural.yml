@@ -14,6 +14,4 @@ jobs:
       - name: Motor Biblia (actual)
         run: node scripts/eval-motor.mjs --json
       - name: Opus-MT q8
-        run: node scripts/eval-motor.mjs --neural --dtype=q8 --json
-      - name: Opus-MT fp32
-        run: node scripts/eval-motor.mjs --neural --dtype=fp32 --json
+        run: node scripts/eval-motor.mjs --neural --dtype=q8 --fallos --json

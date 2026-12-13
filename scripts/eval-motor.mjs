@@ -96,6 +96,12 @@ async function run(src, tgt) {
 }
 
 const esEn = await run('es', 'en'), enEs = await run('en', 'es');
+if (process.argv.includes('--fallos')) {
+  for (const [r, tgt] of [[esEn, 'en'], [enEs, 'es']]) r.srcs.forEach((s, i) => {
+    for (const [want, srcRe] of Object.entries(TERMS[tgt]))
+      if (srcRe.test(s.toLowerCase()) && !new RegExp(want, 'i').test(r.hyps[i].toLowerCase())) console.log(`FALLO ${want}: ${s}  →  ${r.hyps[i]}`);
+  });
+}
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify({ motor: NEURAL ? 'opus-mt ' + dtypeArg : 'biblia', lineas: pairs.length, esEn: +esEn.chrf.toFixed(2), enEs: +enEs.chrf.toFixed(2), terminosEsEn: esEn.terms, terminosEnEs: enEs.terms }));
   process.exit(0);
