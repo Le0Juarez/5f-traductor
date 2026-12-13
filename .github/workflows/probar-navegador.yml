@@ -1,5 +1,7 @@
 name: Probar traductor en navegador
 on:
+  schedule:
+    - cron: '47 8 * * *'   # 5:47 de Argentina, después del agente del motor
   workflow_dispatch:
   push:
     paths: ['scripts/pruebas/neural-navegador.mjs', '.github/workflows/probar-navegador.yml']
