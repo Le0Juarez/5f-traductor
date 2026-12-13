@@ -2,8 +2,12 @@
 // Transformers.js, ~75 MB por idioma, se baja una vez y queda en caché). En la prédica de
 // prueba saca ES→EN 74 y EN→ES 71 (el Motor Biblia solo: 68 y 68). Los versículos los sigue
 // poniendo el Motor Biblia y las palabras de iglesia las corrige glossary.ts.
-import { pipeline, type TranslationPipeline } from '@huggingface/transformers';
+import { pipeline, env, type TranslationPipeline } from '@huggingface/transformers';
 import { applyGlossary, porOraciones, sinVoseo } from './glossary';
+
+env.useBrowserCache = true;
+env.allowLocalModels = false;
+env.allowRemoteModels = true;
 
 const cache = new Map<string, Promise<TranslationPipeline>>();
 
