@@ -36,6 +36,8 @@ const TO_ES: Rule[] = [
   [w('mover de dios'), 'mover de Dios'],
   [w('movimiento de Dios'), 'mover de Dios'],
   [w('ser liberado'), 'ser libre'],
+  [w('te suelto'), 'te desato'], [w('te despojo'), 'te desato'], [w('soltando'), 'desatando'],
+  [w('entrega(?= (?:y|de|del|en|total))'), 'liberación'],
   [w('ella está libre'), 'ella es libre'],
   [w('él está libre'), 'él es libre'],
   [w('estás libre'), 'eres libre'],
@@ -73,6 +75,10 @@ const TO_EN: Rule[] = [
   [w('lord'), 'Lord'],
   [w('move of god'), 'move of God'],
   [w('ministration'), 'ministry'],
+  [w('untie'), 'loose'], [w('untying'), 'loosing'], [w('unleash'), 'loose'],
+  [w('give up'), 'renounce'], [w('giving up'), 'renouncing'], [w('gave up'), 'renounced'], [w('gives up'), 'renounces'],
+  [w('throw (it|them|him|her) out'), 'cast $1 out'], [w('throw out'), 'cast out'], [w('expel'), 'cast out'],
+  [w('impure spirit'), 'unclean spirit'], [w('filthy spirit'), 'unclean spirit'],
   [w('you are released'), 'you are free'],
   // Libros que un traductor genérico traduce como palabras comunes (sólo seguidos de capítulo)
   [/\b(?:Facts|Deeds|Acts of the Apostles)(?= \d)/g, 'Acts'],
@@ -110,4 +116,22 @@ export function applyGlossary(text: string, target: 'es' | 'en'): string {
   for (const [re, rep] of target === 'es' ? TO_ES : TO_EN) out = out.replace(re, rep);
   // Citas con formato uniforme: "Juan 3 16" / "John 3, 16" → "Juan 3:16" / "John 3:16".
   return rewriteReferences(out, target, target);
+}
+
+
+/** Voseo → tú, sólo para que el traductor neuronal (entrenado con español neutro) entienda.
+ *  No toca lo que se muestra: es la entrada del traductor. */
+const VOSEO: Record<string, string> = {
+  sos: 'eres', tenés: 'tienes', podés: 'puedes', querés: 'quieres', sabés: 'sabes', venís: 'vienes',
+  decís: 'dices', hacés: 'haces', sentís: 'sientes', creés: 'crees', vivís: 'vives', recibís: 'recibes',
+  estás: 'estás', mirá: 'mira', vení: 'ven', decí: 'di', hacé: 'haz', andá: 've', poné: 'pon', salí: 'sal',
+  tené: 'ten', levantá: 'levanta', recibí: 'recibe', escuchá: 'escucha', cerrá: 'cierra', abrí: 'abre',
+  respirá: 'respira', renunciá: 'renuncia', declará: 'declara', alabá: 'alaba', soltá: 'suelta',
+  pensás: 'piensas', necesitás: 'necesitas', buscás: 'buscas', amás: 'amas', confiás: 'confías', dejá: 'deja',
+};
+export function sinVoseo(text: string): string {
+  return text.replace(/\b(vos)\b/gi, 'tú').replace(/\p{L}+/gu, m => {
+    const r = VOSEO[m.toLowerCase()];
+    return r ? (m[0] === m[0].toUpperCase() ? r[0].toUpperCase() + r.slice(1) : r) : m;
+  });
 }

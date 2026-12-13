@@ -43,8 +43,10 @@ export async function POST(req: Request): Promise<Response> {
   }
   if (!limpios.length) return json({ error: 'sin pares válidos' }, 400);
   const dia = new Date().toISOString().slice(0, 10);
-  await put(`aprender/${dia}/video.json`, JSON.stringify({ fecha: new Date().toISOString(), pares: limpios }), {
-    access: 'private', contentType: 'application/json', addRandomSuffix: true
+  const id = typeof body?.id === 'string' && /^[a-z0-9]{6,20}$/.test(body.id) ? body.id : null;
+  // Con id, el mismo video se guarda siempre en el mismo archivo: la última corrección pisa a la anterior.
+  await put(id ? `aprender/v/${id}.json` : `aprender/${dia}/video.json`, JSON.stringify({ fecha: new Date().toISOString(), pares: limpios }), {
+    access: 'private', contentType: 'application/json', addRandomSuffix: !id, allowOverwrite: !!id
   });
   return json({ ok: true, guardados: limpios.length });
 }
@@ -72,5 +74,7 @@ export async function GET(req: Request): Promise<Response> {
     }
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
-  return json({ videos, pares });
+  const vistos = new Set<string>();
+  const unicos = pares.filter(p => { const k = p.join('\t'); if (vistos.has(k)) return false; vistos.add(k); return true; });
+  return json({ videos, pares: unicos });
 }

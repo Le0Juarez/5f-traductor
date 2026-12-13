@@ -3,6 +3,7 @@
 // reconoce citas de versículos y traduce solo donde Chrome no puede. Nada sale del equipo.
 // Después de traducir se aplica el glosario cristiano (glossary.ts).
 
+import { neuralTranslator } from './neuralTranslate';
 import type { CaptionLine } from './captionCleanup';
 import { applyGlossary } from './glossary';
 import { loadBibleEngine, translateText, translateWithVerses, type BibleEngine } from './bibleEngine';
@@ -25,7 +26,7 @@ export function localTranslatorSupported(): boolean {
 
 export interface LocalTranslateProgress {
   /** download = paquete de idioma de Chrome · biblia = descarga del Motor Biblia */
-  stage: 'download' | 'biblia' | 'translate';
+  stage: 'download' | 'biblia' | 'neural' | 'translate';
   /** 0–1 */
   fraction: number;
 }
@@ -35,7 +36,7 @@ export interface LocalTranslateProgress {
 export type TranslateEngine = 'auto' | 'biblia';
 
 export interface TranslateInfo {
-  engine: 'chrome+biblia' | 'biblia' | 'chrome';
+  engine: 'neural+biblia' | 'neural' | 'chrome+biblia' | 'biblia' | 'chrome';
   /** líneas en las que se reconoció un versículo y se usó el texto paralelo */
   verses: { line: number; ref: string }[];
 }
@@ -80,20 +81,26 @@ export async function translateLines(
     if (engine === 'biblia') throw e;
     console.warn('[Yeshua] Motor Biblia no disponible, sigo sólo con Chrome:', e);
   }
-  // 2. Traductor de Chrome, si hay y si no se pidió sólo el Motor Biblia.
+  // 2. Traductor neuronal (Opus-MT, el más preciso medido); si no carga, el de Chrome.
+  let neural: ((s: string) => Promise<string>) | null = null;
   let translator: Awaited<ReturnType<typeof chromeTranslator>> = null;
   if (engine === 'auto') {
-    try { translator = await chromeTranslator(source, target, onProgress); } catch (e) { console.warn('[Yeshua] Traductor de Chrome no disponible:', e); }
+    try { neural = await neuralTranslator(source, target, f => onProgress?.({ stage: 'neural', fraction: f })); }
+    catch (e) { console.warn('[Yeshua] Traductor neuronal no disponible:', e); }
+    if (!neural) {
+      try { translator = await chromeTranslator(source, target, onProgress); } catch (e) { console.warn('[Yeshua] Traductor de Chrome no disponible:', e); }
+    }
   }
-  if (!translator && !bible) {
+  if (!neural && !translator && !bible) {
     throw new Error('No pude preparar ningún traductor: revisá la conexión para descargar el Motor Biblia (sólo la primera vez), o usá "Traducir con ChatGPT/Claude".');
   }
   const base = async (text: string): Promise<string> => {
+    if (neural) return neural(text);
     if (translator) return applyGlossary(await translator.translate(text), target);
     return translateText(bible!, text, source, target);
   };
 
-  const info: TranslateInfo = { engine: translator && bible ? 'chrome+biblia' : translator ? 'chrome' : 'biblia', verses: [] };
+  const info: TranslateInfo = { engine: neural ? (bible ? 'neural+biblia' : 'neural') : translator && bible ? 'chrome+biblia' : translator ? 'chrome' : 'biblia', verses: [] };
   const out: CaptionLine[] = [];
   try {
     for (let i = 0; i < lines.length; i++) {

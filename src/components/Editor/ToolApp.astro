@@ -146,7 +146,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               <button id="bridge-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="bridge-panel" title="Máxima calidad: copiás el texto a ChatGPT o Claude gratis y pegás la respuesta; los tiempos no cambian">⇄ Copiar a ChatGPT/Claude (manual)</button>
               <button id="local-tr-btn" class="btn-ghost text-sm !py-1.5 !px-3 !border-amber-400/60" title="Traduce español ↔ inglés gratis en tu dispositivo, con vocabulario de iglesia; las citas bíblicas salen exactas (Reina-Valera 1909 ↔ King James)">⭐ Traducir gratis ES↔EN</button>
               <select id="local-tr-engine" class="bg-ink-soft border border-slate-700 rounded-lg text-xs text-slate-200 px-2 py-1.5" title="Automático: Chrome (en computadora) + Motor Biblia para las citas. Motor Biblia: todo con el traductor propio, sin internet, también en tablet y celular." aria-label="Motor de traducción">
-                <option value="auto" selected>Motor: Chrome + Biblia (gratis)</option>
+                <option value="auto" selected>Motor: Inteligente + Biblia (gratis, el más preciso)</option>
                 <option value="biblia">Motor: sólo Biblia (sin internet)</option>
               </select>
               <button id="timing-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="timing-panel" title="¿Los subtítulos aparecen antes o después? Ajustalos acá">⏱ Ajustar tiempos</button>
@@ -243,7 +243,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           </div>
           <div class="cc-panel hidden" data-panel="export">
             <div class="cc-panel-title">Exportar <button type="button" class="cc-sheet-close" aria-label="Cerrar">✕</button></div>
-            <label class="cc-row mb-3"><input id="cc-aprender" type="checkbox" checked class="accent-orange-500" /> Enseñarle al traductor con este video (queda privado)</label>
+            <label class="cc-row mb-3"><input id="cc-aprender" type="checkbox" checked class="accent-orange-500" /> Enseñarle al traductor: aprende solo de cada subtítulo que corregís (queda privado)</label>
             <!-- Calidad: vale para Quemar, Dividir en partes y WhatsApp -->
             <div class="cc-card mb-3 space-y-2">
               <div class="cc-card-title">🎚 Calidad del video</div>
@@ -964,6 +964,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   }
 
   async function handleFile(file: File) {
+    idAprender = Math.random().toString(36).slice(2, 14); huboCorreccion = false; clearTimeout(timerAprender);
     trackStep('file_selected', { ext: (file.name.split('.').pop() || '').toLowerCase().slice(0, 6), mb: Math.round(file.size / 1024 / 1024) });
     if (compat.blockers.length) {
       alert('A tu navegador le faltan funciones. Usá Chrome o Edge actualizado en una computadora.');
@@ -1609,6 +1610,18 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   // Manda los pares español/inglés (los dos subtítulos que salieron en el video) a
   // /api/aprender, un depósito privado; el agente del motor los usa para reentrenarse.
   let ultimoEnseniado = '';
+  // Cada video tiene su id: si se manda varias veces (cada corrección), pisa lo anterior.
+  let idAprender = Math.random().toString(36).slice(2, 14);
+  let huboCorreccion = false, timerAprender: number | undefined;
+  /** Al corregir un subtítulo, el motor aprende solo (45 s después de la última corrección). */
+  function corregido() {
+    huboCorreccion = true;
+    clearTimeout(timerAprender);
+    timerAprender = window.setTimeout(enseniarAlMotor, 45000);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && huboCorreccion) { clearTimeout(timerAprender); enseniarAlMotor(); }
+  });
   const STOP_ES = /\b(que|de|la|el|en|los|las|por|para|con|una|del|pero|está|vos|sos|señor|dios)\b/gi;
   const STOP_EN = /\b(the|and|you|that|for|with|this|is|are|lord|god|of|to)\b/gi;
   const ratioEs = (t: string) => ((t.match(STOP_ES) || []).length + 1) / ((t.match(STOP_EN) || []).length + 1);
@@ -1636,7 +1649,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const sig = pares.length + ':' + pares.slice(0, 3).flat().join('|');
       if (sig === ultimoEnseniado) return;
       ultimoEnseniado = sig;
-      fetch('/api/aprender', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pares: pares.slice(0, 4000) }), keepalive: pares.length < 300 })
+      fetch('/api/aprender', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: idAprender, pares: pares.slice(0, 4000) }), keepalive: pares.length < 300 })
         .then(r => r.ok ? console.info(`[Yeshua] el motor aprenderá de ${pares.length} frases`) : null).catch(() => {});
     } catch { /* aprender nunca debe frenar la exportación */ }
   }
@@ -1666,7 +1679,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           if (!second) return;
           const i = parseInt(el.dataset.i!);
           const k = el.dataset.k as 'start' | 'end' | 'text';
-          if (k === 'text') second.lines[i].text = el.value;
+          if (k === 'text') { second.lines[i].text = el.value; corregido(); }
           else second.lines[i][k] = parseFloat(el.value) || 0;
           if (loadedVideo) drawPreview(hiddenVideo.currentTime);
         });
@@ -1701,7 +1714,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       el.addEventListener('input', () => {
         const i = parseInt(el.dataset.i!);
         const k = el.dataset.k as 'start' | 'end' | 'text';
-        if (k === 'text') { (captions[i] as any)[k] = el.value; if (loadedVideo) drawPreview(hiddenVideo.currentTime); }
+        if (k === 'text') { (captions[i] as any)[k] = el.value; corregido(); if (loadedVideo) drawPreview(hiddenVideo.currentTime); }
         else {
           (captions[i] as any)[k] = parseFloat(el.value) || 0;
           // Word timings are absolute; once the line moves they no longer fit it. Karaoke
@@ -2305,7 +2318,9 @@ Continue?`;
           ? `Descargando el idioma de Chrome (solo la primera vez)… ${Math.round(p.fraction * 100)}%`
           : p.stage === 'biblia'
             ? `Cargando el Motor Biblia (RV1909 + King James, ~5 MB solo la primera vez)… ${Math.round(p.fraction * 100)}%`
-            : `Traduciendo… ${Math.round(p.fraction * 100)}%`;
+            : p.stage === 'neural'
+              ? `Cargando el traductor inteligente (~75 MB solo la primera vez)… ${Math.round(p.fraction * 100)}%`
+              : `Traduciendo… ${Math.round(p.fraction * 100)}%`;
       }, undefined, engine);
       const info = lastTranslateInfo();
       // Orden: español en amarillo ARRIBA (2º idioma) e inglés en blanco ABAJO (principal).
@@ -2318,7 +2333,7 @@ Continue?`;
       } else {
         setSecond(out, 'bridge');
       }
-      const motor = info?.engine === 'biblia' ? 'Motor Biblia' : info?.engine === 'chrome' ? 'Chrome' : 'Chrome + Motor Biblia';
+      const motor = info?.engine === 'biblia' ? 'Motor Biblia' : info?.engine === 'chrome' ? 'Chrome' : info?.engine?.startsWith('neural') ? 'Traductor inteligente + Motor Biblia' : 'Chrome + Motor Biblia';
       const citas = info && info.verses.length
         ? ` ${info.verses.length} cita${info.verses.length === 1 ? '' : 's'} bíblica${info.verses.length === 1 ? '' : 's'} con el texto exacto (${[...new Set(info.verses.map(v => v.ref))].slice(0, 4).join(', ')}${info.verses.length > 4 ? '…' : ''}).`
         : '';

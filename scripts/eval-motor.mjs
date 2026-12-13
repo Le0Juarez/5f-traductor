@@ -61,7 +61,7 @@ function chrf(hyps, refs) {
 }
 
 const TERMS = {
-  en: { anointing: /unci[oó]n/, deliverance: /liberaci[oó]n/, 'cast out|come out': /echa\w* fuera|sal fuera/, 'unclean spirit': /esp[ií]ritu inmundo/, praise: /alab/, 'holy spirit': /esp[ií]ritu santo/, 'in jesus|name of jesus': /nombre de jes[uú]s/, renounce: /renunci/, loose: /desat/ },
+  en: { anointing: /unci[oó]n/, deliverance: /liberaci[oó]n/, 'cast out|come out': /echa\w* fuera|sal fuera/, 'unclean spirit': /esp[ií]ritu inmundo/, praise: /alab/, 'holy spirit': /esp[ií]ritu santo/, "in jesus|name of jesus|jesus' name": /nombre de jes[uú]s/, renounce: /renunci/, loose: /desat/ },
   es: { 'unción': /anointing/, 'liberación': /deliverance/, 'fuera': /(cast|come) out/, 'inmundo': /unclean/, 'alab': /prais/, 'espíritu santo': /holy spirit/i, 'nombre de jesús': /(jesus'? name|name of jesus)/, 'renunci': /renounc/, 'desat': /loos|releas/ }
 };
 function terms(srcs, hyps, tgt) {
@@ -82,7 +82,7 @@ const dtypeArg = (process.argv.find(a => a.startsWith('--dtype=')) || '--dtype=q
 async function neural(src, tgt) {
   const { pipeline } = await import('@huggingface/transformers');
   const t = await pipeline('translation', `Xenova/opus-mt-${src}-${tgt}`, { dtype: dtypeArg });
-  return async text => B.Gl.applyGlossary((await t(text))[0].translation_text, tgt);
+  return async text => B.Gl.applyGlossary((await t(src === 'es' ? B.Gl.sinVoseo(text) : text))[0].translation_text, tgt);
 }
 async function run(src, tgt) {
   const srcs = pairs.map(p => (src === 'es' ? p[0] : p[1]));
