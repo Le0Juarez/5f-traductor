@@ -1,0 +1,14 @@
+name: Probar traductor en navegador
+on:
+  workflow_dispatch:
+  push:
+    paths: ['scripts/pruebas/neural-navegador.mjs', '.github/workflows/probar-navegador.yml']
+jobs:
+  navegador:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: TJS_VER=$(node -p "require('./package.json').dependencies['@huggingface/transformers'].replace(/[^0-9.]/g,'')") node scripts/pruebas/neural-navegador.mjs
