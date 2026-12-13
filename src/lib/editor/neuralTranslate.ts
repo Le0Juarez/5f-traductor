@@ -3,7 +3,7 @@
 // prueba saca ES→EN 74 y EN→ES 71 (el Motor Biblia solo: 68 y 68). Los versículos los sigue
 // poniendo el Motor Biblia y las palabras de iglesia las corrige glossary.ts.
 import { pipeline, type TranslationPipeline } from '@huggingface/transformers';
-import { applyGlossary, sinVoseo } from './glossary';
+import { applyGlossary, porOraciones, sinVoseo } from './glossary';
 
 const cache = new Map<string, Promise<TranslationPipeline>>();
 
@@ -29,9 +29,10 @@ export function loadNeural(src: 'es' | 'en', tgt: 'es' | 'en', onProgress?: (fra
 
 export async function neuralTranslator(src: 'es' | 'en', tgt: 'es' | 'en', onProgress?: (fraction: number) => void) {
   const t = await loadNeural(src, tgt, onProgress);
-  return async (text: string): Promise<string> => {
-    const input = src === 'es' ? sinVoseo(text) : text;
-    const out = await t(input, { max_new_tokens: 256 } as any) as any;
-    return applyGlossary(out[0].translation_text, tgt);
+  const una = async (text: string): Promise<string> => {
+    const out = await t(text, { max_new_tokens: 256 } as any) as any;
+    return out[0].translation_text;
   };
+  return async (text: string): Promise<string> =>
+    applyGlossary(await porOraciones(src === 'es' ? sinVoseo(text) : text, una), tgt);
 }

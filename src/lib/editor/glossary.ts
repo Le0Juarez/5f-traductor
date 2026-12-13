@@ -135,3 +135,12 @@ export function sinVoseo(text: string): string {
     return r ? (m[0] === m[0].toUpperCase() ? r[0].toUpperCase() + r.slice(1) : r) : m;
   });
 }
+
+/** El traductor neuronal a veces se come una oración cuando la línea trae dos: se traducen de a una. */
+export async function porOraciones(text: string, fn: (s: string) => Promise<string>): Promise<string> {
+  const partes = text.split(/(?<=[.!?…])\s+(?=\S)/).filter(p => /[\p{L}\p{N}]/u.test(p));
+  if (partes.length <= 1) return fn(text);
+  const out: string[] = [];
+  for (const p of partes) out.push(await fn(p));
+  return out.join(' ');
+}
