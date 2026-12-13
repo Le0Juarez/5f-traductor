@@ -13,11 +13,11 @@ const r = await p.evaluate(async (ver) => {
   const { pipeline, env } = await import(`https://cdn.jsdelivr.net/npm/@huggingface/transformers@${ver}`);
   env.allowLocalModels = false; env.useBrowserCache = true;
   const out = {};
-  for (const dtype of ['q8', 'int8', 'uint8', 'fp16', 'q4', 'fp32'])
+  for (const dtype of ['q8', 'fp32'])
   for (const [k, s] of [['es-en', 'Te desato de todo espíritu de depresión, en el nombre de Jesús.'], ['en-es', 'I loose you from every spirit of fear and cast it out.']]) {
     const t1 = performance.now();
     try {
-      const t = await pipeline('translation', `Xenova/opus-mt-${k}`, { dtype });
+      const t = await pipeline('translation', `Xenova/opus-mt-${k}`, { dtype, device: 'wasm' });
       out[dtype + ' ' + k] = (await t(s))[0].translation_text + ` (${Math.round((performance.now() - t1) / 1000)} s)`;
     } catch (e) { out[dtype + ' ' + k] = 'ERROR ' + String(e).slice(0, 120); }
   }

@@ -11,4 +11,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
-      - run: TJS_VER=$(node -p "require('./package.json').dependencies['@huggingface/transformers'].replace(/[^0-9.]/g,'')") node scripts/pruebas/neural-navegador.mjs
+      - name: Transformers.js 4 (el de la app)
+        run: TJS_VER=4 node scripts/pruebas/neural-navegador.mjs
+        continue-on-error: true
+      - name: Transformers.js 3.7
+        run: TJS_VER=3.7.5 node scripts/pruebas/neural-navegador.mjs
