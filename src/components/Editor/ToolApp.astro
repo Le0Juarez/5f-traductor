@@ -561,6 +561,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <button id="tl-split" type="button" class="cc-btn" title="Corta en dos el subtítulo que está bajo el cursor (tecla S)">✂ Dividir</button>
           <button id="tl-add" type="button" class="cc-btn" title="Agrega un subtítulo de 2 segundos en el cursor">＋ Texto acá</button>
           <button id="tl-del" type="button" class="cc-btn" title="Borra el subtítulo seleccionado (tecla Supr)">🗑 Borrar</button>
+          <button id="tl-undo-cut" type="button" class="cc-btn" title="Deshacer el último corte o división de video" disabled>↶ Deshacer corte</button>
+          <button id="tl-redo-cut" type="button" class="cc-btn" title="Rehacer el corte o división de video" disabled>↷ Rehacer corte</button>
           <button id="tl-parts" type="button" class="cc-btn" title="Cortar el video en varios videos">🎞 Dividir en partes</button>
           <span id="tl-sel" class="text-xs text-slate-500 truncate"></span>
           <span class="ml-auto flex items-center gap-2 text-xs text-slate-400">
@@ -1364,11 +1366,45 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const arr = tlArr(track) as CaptionLine[] | null;
     return arr ? { track, arr } : null;
   }
+  // Sólo guardamos marcas y tramos, nunca archivos ni fotogramas.
+  type CutState = Pick<Edits, 'splits' | 'cuts'>;
+  const pastCuts: CutState[] = [];
+  const futureCuts: CutState[] = [];
+  const undoCut = document.getElementById('tl-undo-cut') as HTMLButtonElement;
+  const redoCut = document.getElementById('tl-redo-cut') as HTMLButtonElement;
+  function syncCutButtons() {
+    undoCut.disabled = !pastCuts.length;
+    redoCut.disabled = !futureCuts.length;
+  }
+  function snapshotCuts(): CutState {
+    return { splits: edits.splits.slice(), cuts: edits.cuts.map(c => ({ ...c })) };
+  }
+  function rememberCuts() {
+    pastCuts.push(snapshotCuts());
+    if (pastCuts.length > 50) pastCuts.shift();
+    futureCuts.length = 0;
+    syncCutButtons();
+  }
+  function restoreCuts(from: CutState[], to: CutState[]) {
+    const state = from.pop();
+    if (!state) return;
+    to.push(snapshotCuts());
+    edits.splits = state.splits;
+    edits.cuts = state.cuts;
+    if (tlSel?.track === 'video') tlSel = null;
+    syncCutButtons();
+    tlRender(true);
+    renderMedia();
+  }
+  undoCut.addEventListener('click', () => restoreCuts(pastCuts, futureCuts));
+  redoCut.addEventListener('click', () => restoreCuts(futureCuts, pastCuts));
+
   function splitVideoAt(t: number) {
     if (t <= 0.1 || t >= tlDur - 0.1) return;
     const segs = segments(tlDur, edits.splits);
     const seg = segs.find(s => t > s.start && t < s.end);
     if (!seg || isCutSeg(seg) || edits.splits.some(x => Math.abs(x - t) < 0.05)) return;
+    rememberCuts();
     edits.splits.push(t);
     edits.splits.sort((a, b) => a - b);
     const idx = segments(tlDur, edits.splits).findIndex(s => Math.abs(s.start - t) < 1e-3);
@@ -1418,10 +1454,13 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const seg = segments(tlDur, edits.splits)[i];
       if (!seg) return;
       const k = edits.cuts.findIndex(c => sameRange(c, seg));
-      if (k >= 0) edits.cuts.splice(k, 1);
-      else {
+      if (k >= 0) {
+        rememberCuts();
+        edits.cuts.splice(k, 1);
+      } else {
         const kept = segments(tlDur, edits.splits).filter(s => !isCutSeg(s));
         if (kept.length <= 1) { tlSelInfo.textContent = 'No se puede cortar todo el video.'; return; }
+        rememberCuts();
         edits.cuts.push({ ...seg });
       }
       tlRender(true); renderMedia();
@@ -1590,6 +1629,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     edits.music?.el.pause();
     edits.overlays.forEach(o => { if (o.kind === 'video') (o.el as HTMLVideoElement).pause(); URL.revokeObjectURL(o.url); });
     if (edits.music) URL.revokeObjectURL(edits.music.url);
+    pastCuts.length = futureCuts.length = 0;
+    syncCutButtons();
     edits = newEdits();
     tlSel = null;
     renderMedia();
