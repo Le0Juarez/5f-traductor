@@ -2,6 +2,50 @@
 import { getCollection } from 'astro:content';
 import { SUPPORT_URL } from '../../config';
 
+const clipTools = [
+  ["Dividir","split","M4 3h5v18H4M20 3h-5v18h5"],
+  ["Volumen","volume","M2 9h5l6-5v16l-6-5H2ZM17 7v10m4-8v6"],
+  ["Animaciones","animation","M3 3h18v18H3ZM10 8l6 4-6 4Z"],
+  ["Efectos","","M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1ZM18 17l4 5"],
+  ["Eliminar","delete","M3 6h18M6 6v15h12V6M9 3h6M10 10v7m4-7v7"],
+  ["Velocidad","speed","M12 3a9 9 0 1 0 9 9M12 12l8-8M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0"],
+  ["Ritmos","","M5 22V3h14l-4 5 4 5H5"],
+  ["Recortar","trim","M6 2v16h16M2 6h16v16M9 15l6-6"],
+  ["Duplicar","","M3 7h14v14H3ZM7 3h14v14"],
+  ["Sustituir","","M3 12V6h17l-4-4M21 12v6H4l4 4"],
+  ["Superposición","layer","M2 6h5l10 12h5m-4-4 4 4-4 4M2 18h5L17 6h5m-4-4 4 4-4 4"],
+  ["Ajustar","","M2 6h10m4 0h6M2 12h4m4 0h12M2 18h12m4 0h4M12 4h4v4h-4ZM6 10h4v4H6ZM14 16h4v4h-4Z"],
+  ["Filtros","","M18 8a6 6 0 1 1-12 0 6 6 0 1 1 12 0M5 10a6 6 0 1 0 8 7M19 10a6 6 0 1 1-8 7"],
+  ["Retoque","","M6 7h10v9a5 5 0 0 1-10 0ZM6 3a15 11 0 0 1 15 11v7M2 3h5M4 1v5"],
+  ["Calidad de video","quality","M2 4h20v13H2ZM9 7l5 3-5 3ZM8 21h8"],
+  ["Eliminar fondo","","M4 21v-3q0-3 5-4a6 6 0 1 1 6 0M15 16h7v6h-7Zm0 6 7-6"],
+  ["Eliminación con IA","","M2 14l12-12 8 8-11 11H9ZM7 9l10 9M17 20h6m-3-3v6"],
+  ["Ampliación de IA","","M3 8V3h5M16 3h5v5M3 16v5h5m8 0h5v-5M8 8h8v8H8Z"],
+  ["Remix de IA","","M2 12a10 10 0 0 1 16-8M9 15l9-9 4 4-9 9ZM9 15l-6 6 10-2"],
+  ["Contacto visual","","M2 12Q12-4 22 12 12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"],
+  ["Adición de iluminación","","M5 6l12 3-2 9-12-3ZM11 7l1-5M9 2h6M20 10l3-1m-4 5 3 2"],
+  ["Opacidad","","M12 2Q-2 21 12 22 26 21 12 2ZM5 13h14"],
+  ["Movimiento difuminado","","M2 18l8-8 5 5h7M6 21l5-5 5 5M19 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M2 13l4-4"],
+  ["Sincronización labial","","M2 12l7-5 3 2 3-2 7 5q-10 13-20 0Zm1 0h18"],
+  ["Transformación","","M6 2v16h16M2 6h16v16"],
+  ["Autoenmarcado","","M7 3h10v18H7ZM3 4v2m0 3v2m0 3v2m0 3v2M21 4v2m0 3v2m0 3v2m0 3v2"],
+  ["Estabilización","","M8 3h8v18H8ZM3 2l2 4-2 4 2 4-2 4 2 4M21 2l-2 4 2 4-2 4 2 4-2 4"],
+  ["Seguimiento de cámara","","M2 5h14v14H2ZM16 10l6-4v12l-6-4"],
+  ["Generador de audio","","M3 9v6m4-10v14m4-17v20m4-16v6m4-4v2M18 14v8m-4-4h8"],
+  ["Extraer audio","extract","M2 3h19v13H2ZM9 7l5 3-5 3ZM6 20h4m4 0h6"],
+  ["Aislar voz","","M2 3h20v14H2ZM7 9v3m5-6v8m5-6v4M16 15l6 7"],
+  ["Reducir el ruido","","M3 9v6m4-10v14m4-17v20m4-15v2m0 3v2m0 3v1m4-9v1m0 3v1"],
+  ["Efectos de audio","","M2 13A10 10 0 0 1 21 8M22 11A10 10 0 0 1 3 16M7 11v2m3-5v8m4-10v12m3-8v4"],
+  ["Mejorar voz","","M3 13l13-9a4 4 0 0 1 5 6L6 17ZM11 8l4 5m-3 2v6m-4 0h8M5 2v5M2 4h6"],
+  ["Traductor de videos","translate","M2 5h12M8 2v3M5 7q2 6 8 9M12 5Q9 14 2 18M12 22l5-13 5 13m-8-5h6"],
+  ["Congelar","","M5 3h14v18H5ZM1 4v16M23 4v16"],
+  ["Revertir","","M21 8a9 9 0 1 0 0 8M21 3v5h-5M10 8l6 4-6 4Z"],
+  ["Máscara","","M2 2h20v20H2ZM18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M8 16l8-8"],
+  ["Desvincular","","M2 3h12v9H2ZM10 8h12v9H10ZM15 16l6 6"],
+  ["Zoom de pista","zoom","M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l7 7M6 10h8M10 6v8"],
+  ["Dividir en partes","parts","M3 3h7v18H3ZM14 3h7v18h-7Z"],
+];
+
 const styles = await getCollection('styles');
 // Nuestros estilos primero.
 const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWith('ys-')) - Number(a.slug.startsWith('ys-')));
@@ -68,6 +112,26 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 
       <div class="cc-workspace">
         <!-- Riel de herramientas -->
+        <nav class="clip-dock" aria-label="Edición del clip">
+          <button type="button" id="clip-back" aria-label="Volver a las herramientas">
+            <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M16 4L8 12L16 20"/></svg>
+          </button>
+          <div id="clip-strip">
+            {clipTools.map(([label, action, path]) => (
+              <button type="button" data-action={action} disabled={!action} aria-label={action ? label : label + ' (pendiente)'}>
+                <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d={path}/></svg>
+                <span>{label}</span>
+                {!action && <small>Pendiente</small>}
+              </button>
+            ))}
+          </div>
+          <div id="clip-settings" hidden>
+            <button type="button" id="clip-close" aria-label="Cerrar ajuste">×</button>
+            <strong id="clip-title"></strong>
+            <div id="clip-fields"></div>
+            <p id="clip-message" role="status"></p>
+          </div>
+        </nav>
         <nav class="cc-rail" aria-label="Herramientas">
           <button type="button" class="phone" id="phone-edit" aria-label="Ediciones"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 18M19 3L5 21M9 17a4 4 0 1 1-8 0 4 4 0 1 1 8 0M23 17a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span>Ediciones</span></button>
           <button type="button" class="phone" id="phone-audio" aria-label="Audio"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span>Audio</span></button>
@@ -1140,6 +1204,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   /** En PC cambia el panel de la izquierda; en celular/tablet abre una hoja desde abajo (como CapCut). */
   function ccShowPanel(panel: CcPanel, toggle = false) {
     if (isMobileLayout() && toggle && ccOpenPanel === panel) { ccCloseSheet(); return; }
+    closeClipSettings();
     ccOpenPanel = panel;
     document.querySelectorAll<HTMLButtonElement>('.cc-rail-btn').forEach(b => b.classList.toggle('is-on', b.dataset.panel === panel));
     ccEditor.classList.toggle('m-style', panel === 'style');
@@ -1255,7 +1320,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const cut = t === 'video' && isCutSeg(c) ? ' is-cut' : '';
       const left = c.start * tlPx, w = Math.max(3, (c.end - c.start) * tlPx);
       const label = t === 'video' ? (cut ? '✂ cortado' : '') : (c.text ?? c.name ?? '');
-      return `<div class="cc-tl-clip ${cls}${sel}${cut}" data-t="${t}" data-i="${i}" style="left:${left.toFixed(1)}px;width:${w.toFixed(1)}px" title="${esc(label)}">${w > 24 ? esc(label) : ''}</div>`;
+      const duration = t === 'video' && sel && isMobileLayout() && w > 50 ? '<span>' + (c.end-c.start).toFixed(1) + ' s</span>' : '';
+      return `<div class="cc-tl-clip ${cls}${sel}${cut}" data-t="${t}" data-i="${i}" style="left:${left.toFixed(1)}px;width:${w.toFixed(1)}px" title="${esc(label)}">${duration || (w > 24 ? esc(label) : '')}</div>`;
     }).join('');
     tlTrack1.innerHTML = clips('main', 't1');
     tlTrack2.innerHTML = clips('second', 't2');
@@ -1288,6 +1354,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     let extra = '';
     if (c && tlSel!.track === 'video') extra = isCutSeg(c) ? ' · cortado (Borrar lo restaura)' : ' · Borrar lo corta';
     tlSelInfo.textContent = c ? `${trackName[tlSel!.track]} · ${fmtTime(c.start)}–${fmtTime(c.end)}${extra} · ${(c.text ?? c.name ?? '').slice(0, 50)}` : '';
+    ccEditor.classList.toggle('subtitle-actions', !!tlSel && isCapTrack(tlSel.track));
+    const del = clipStrip.querySelector<HTMLButtonElement>('[data-action="delete"]')!;
+    const verb = c && tlSel?.track === 'video' && isCutSeg(c) ? 'Restaurar' : 'Eliminar';
+    del.setAttribute('aria-label', verb);
+    del.querySelector('span')!.textContent = verb;
     tlDelBtn.textContent = c && tlSel!.track === 'video' && isCutSeg(c) ? '↺ Restaurar' : '🗑 Borrar';
   }
   function tlSeek(t: number) {
@@ -1298,6 +1369,16 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if (!isPlaying) setTimeout(() => drawPreview(hiddenVideo.currentTime), 60);
   }
   function tlSelect(track: TlTrack, i: number, scrollList = true) {
+    ccEditor.classList.toggle('subtitle-actions', isCapTrack(track));
+    if (isMobileLayout()) {
+      if (track === 'video') {
+        const opening = !ccEditor.classList.contains('cut-tools');
+        ccEditor.classList.add('cut-tools');
+        if (opening) clipStrip.scrollLeft = 0;
+        phone('edit').setAttribute('aria-pressed', 'true');
+        closeClipSettings();
+      } else leaveClipTools();
+    }
     tlSel = { track, i };
     if (isCapTrack(track) && editTarget !== track) { editTarget = track as 'main' | 'second'; renderCaptionsList(); }
     tlRender(true);
@@ -1435,7 +1516,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     to.push(snapshotCuts());
     edits.splits = state.splits;
     edits.cuts = state.cuts;
-    if (tlSel?.track === 'video') tlSel = null;
+    if (ccEditor.classList.contains('cut-tools')) {
+      const i = segments(tlDur, edits.splits).findIndex(seg => hiddenVideo.currentTime < seg.end);
+      tlSel = { track:'video', i: i < 0 ? edits.splits.length : i };
+      closeClipSettings();
+    } else if (tlSel?.track === 'video') tlSel = null;
     syncCutButtons();
     tlRender(true);
     renderMedia();
@@ -1477,9 +1562,166 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   phone('undo').onclick = () => undoCut.click();
   phone('redo').onclick = () => redoCut.click();
   syncCutButtons();
+  const clipStrip = document.getElementById('clip-strip')!;
+  const clipSettings = document.getElementById('clip-settings')!;
+  const clipFields = document.getElementById('clip-fields')!;
+  const clipMessage = document.getElementById('clip-message')!;
+  function closeClipSettings() {
+    clipSettings.hidden = true;
+    clipFields.replaceChildren();
+  }
+  function leaveClipTools() {
+    closeClipSettings();
+    ccEditor.classList.remove('cut-tools');
+    phone('edit').setAttribute('aria-pressed','false');
+    clipStrip.scrollLeft = 0;
+  }
+  document.getElementById('clip-back')!.onclick = () => {
+    ccCloseSheet();
+    leaveClipTools();
+    tlSel = null;
+    tlRender(true);
+    phone('edit').focus({preventScroll:true});
+  };
+  document.getElementById('clip-close')!.onclick = closeClipSettings;
+  function clipPanel(title: string, note = '') {
+    closeClipSettings();
+    document.getElementById('clip-title')!.textContent = title;
+    clipMessage.textContent = note;
+    clipSettings.hidden = false;
+  }
+  function clipButton(label: string, run: () => void) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.onclick = run;
+    clipFields.append(b);
+    return b;
+  }
+  function clipRange(label:string, min:number, max:number, step:number, value:number, unit:string, onChange:(n:number)=>void) {
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.setAttribute('aria-label', label);
+    Object.assign(slider, { min, max, step, value });
+    const out = document.createElement('output');
+    out.textContent = slider.value + unit;
+    slider.oninput = () => {
+      out.textContent = slider.value + unit;
+      onChange(Number(slider.value));
+    };
+    clipFields.append(slider, out);
+  }
+  function showClipControl(panel:CcPanel, id:string) {
+    ccShowPanel(panel);
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({block:'center'}));
+  }
+  function trimAtCursor(seg:Range, removeStart:boolean) {
+    const t = hiddenVideo.currentTime;
+    if (isCutSeg(seg) || t <= seg.start + .1 || t >= seg.end - .1) {
+      clipMessage.textContent = 'Ubicá el cursor dentro de un tramo activo, a más de 0,1 s de sus extremos.';
+      return;
+    }
+    rememberCuts();
+    edits.splits.push(t);
+    edits.splits.sort((a,b) => a-b);
+    edits.cuts.push(removeStart ? {start:seg.start,end:t} : {start:t,end:seg.end});
+    const i = edits.splits.indexOf(t);
+    tlSelect('video',removeStart ? i+1 : i);
+    renderMedia();
+    paintQuality();
+  }
+
+  // Reutiliza la pista de voz local a 16 kHz. No se sube el video.
+  async function saveClipAudio(file:File, seg:Range, button:HTMLButtonElement) {
+    button.disabled = true;
+    button.textContent = 'Extrayendo…';
+    try {
+      const pcm = await extractAudioForWhisper(file);
+      if (loadedVideo?.file !== file || !button.isConnected) return;
+      const samples = pcm.subarray(Math.round(seg.start*16000),Math.round(seg.end*16000));
+      if (!samples.length) throw new Error('Sin audio');
+      const data = new DataView(new ArrayBuffer(44 + samples.length*2));
+      const tag = (offset:number, name:string) => {
+        for(let i=0;i<name.length;i++) data.setUint8(offset+i,name.charCodeAt(i));
+      };
+      tag(0,'RIFF'); data.setUint32(4,data.byteLength-8,true); tag(8,'WAVEfmt ');
+      data.setUint32(16,16,true); data.setUint16(20,1,true); data.setUint16(22,1,true);
+      data.setUint32(24,16000,true); data.setUint32(28,32000,true);
+      data.setUint16(32,2,true); data.setUint16(34,16,true);
+      tag(36,'data'); data.setUint32(40,samples.length*2,true);
+      for (let i=0;i<samples.length;i++) data.setInt16(44+i*2,Math.min(1,Math.max(-1,samples[i]))*32767,true);
+      downloadBlob(new Blob([data.buffer], {type:'audio/wav'}), file.name.replace(/\.[^.]+$/, '') + '-voz.wav');
+      closeClipSettings();
+    } catch {
+      if (button.isConnected) clipMessage.textContent = 'No se pudo extraer el audio. Revisá que el archivo tenga una pista compatible.';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Descargar WAV';
+    }
+  }
+
+  clipStrip.addEventListener('click', e => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-action]');
+    if (!b || b.disabled || !loadedVideo) return;
+    ccCloseSheet();
+    closeClipSettings();
+    const seg = tlSel?.track === 'video' ? segments(tlDur, edits.splits)[tlSel.i] : null;
+    const file = loadedVideo.file;
+    switch (b.dataset.action) {
+      case 'split': {
+        const count = edits.splits.length;
+        splitVideoAt(hiddenVideo.currentTime);
+        if (count === edits.splits.length) clipPanel('Dividir','Mové el cursor al interior del tramo que querés dividir.');
+        break;
+      }
+      case 'delete':
+        if (!seg) return;
+        if (!isCutSeg(seg) && segments(tlDur,edits.splits).filter(s => !isCutSeg(s)).length === 1) {
+          clipPanel('Eliminar','Primero dividí el video. Tiene que quedar al menos un tramo.');
+          return;
+        }
+        tlDelete();
+        paintQuality();
+        break;
+      case 'volume':
+        clipPanel('Volumen del video','Se aplica a todo el video original.');
+        clipRange('Volumen',0,100,1,+mdOrigVol.value,'%',n => {
+          mdOrigVol.value = String(n);
+          mdOrigVol.dispatchEvent(new Event('input'));
+        });
+        break;
+      case 'animation': showClipControl('style','ctl-animation'); break;
+      case 'speed':
+        clipPanel('Velocidad de vista previa','Solo cambia la reproducción del video. La exportación y la música agregada conservan su velocidad.');
+        clipRange('Velocidad',.5,2,.1,hiddenVideo.playbackRate,'×',n => hiddenVideo.playbackRate = n);
+        break;
+      case 'trim':
+        if (!seg) return;
+        clipPanel('Recortar en el cursor','Se recorta únicamente el tramo seleccionado.');
+        clipButton('Quitar inicio', () => trimAtCursor(seg,true));
+        clipButton('Quitar final', () => trimAtCursor(seg,false));
+        break;
+      case 'layer': phone('layer').click(); break;
+      case 'quality': phone('quality').click(); break;
+      case 'translate': showClipControl('subs', captions.length ? 'local-tr-btn' : 'caption-btn'); break;
+      case 'extract': {
+        if (!seg) return;
+        clipPanel('Extraer audio','Audio original del tramo seleccionado en WAV mono de 16 kHz, optimizado para voz.');
+        const save = clipButton('Descargar WAV', () => saveClipAudio(file,seg,save));
+        break;
+      }
+      case 'zoom':
+        clipPanel('Zoom de la línea de tiempo');
+        clipRange('Zoom',0,100,1,+tlZoom.value,'%',n => tlSetZoom(n));
+        break;
+      case 'parts': document.getElementById('tl-parts')!.click(); break;
+    }
+  });
   phone('edit').onclick = () => {
     ccCloseSheet();
-    phone('edit').setAttribute('aria-pressed', String(ccEditor.classList.toggle('cut-tools')));
+    const t = hiddenVideo.currentTime;
+    const i = segments(tlDur, edits.splits).findIndex(seg => t < seg.end);
+    tlSelect('video', i < 0 ? edits.splits.length : i);
   };
   phone('layer').onclick = () => document.getElementById('md-ov-add')!.click();
   phone('audio').onclick = phone('add-audio').onclick = () => {
@@ -1527,8 +1769,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       if (ev.type !== 'pointerup' || dragged) return;
       if (videoClip) {
         tlSelect('video', Number(videoClip.dataset.i));
-        ccEditor.classList.add('cut-tools');
-        phone('edit').setAttribute('aria-pressed','true');
+
       }
       tlSeek(tlTimeAt(x));
     };
@@ -3357,7 +3598,9 @@ Continue?`;
     captions = [];
     stopStrip();
     lastVolume = '100';
-    ccEditor.classList.remove('expanded','cut-tools');
+    leaveClipTools();
+    hiddenVideo.playbackRate = 1;
+    ccEditor.classList.remove('expanded','cut-tools','subtitle-actions');
     phone('edit').setAttribute('aria-pressed','false');
     phone('expand').setAttribute('aria-label','Ampliar vista previa');
     tlDur = 0;
@@ -3558,7 +3801,7 @@ Continue?`;
     body:has(#stage-editor:not(.hidden)) #tool { padding: 0; }
     body:has(#stage-editor:not(.hidden)) .cc-editor:not(.hidden) { min-height: 100dvh; }
   }
-  .phone { display:none }
+  .phone,.clip-dock { display:none }
   @media (max-width:1023px) {
     .phone { display:flex; align-items:center; justify-content:center }
     .wide-label,body:has(.home-heading) main>section:first-child:not(#tool),body:has(.home-heading) header.sticky {display:none}
@@ -3613,7 +3856,31 @@ Continue?`;
     .cc-transport {position:relative}
     .cc-timeline {background:#1d1d1d;display:flex;flex-direction:column;flex:none}
     .cc-tl-bar {display:none;order:2;padding:0 5px}
-    .cut-tools .cc-tl-bar {display:flex}
+    .subtitle-actions:not(.cut-tools) .cc-tl-bar {display:flex}
+    .cut-tools .cc-rail {display:none}
+    .cut-tools:not(.expanded) .clip-dock {display:flex}
+    .cut-tools #preview-wrap {outline:2px solid #19baba;outline-offset:-2px}
+    .cut-tools #preview-wrap::after {content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px #18b9b9}
+    .clip-dock {position:fixed;z-index:60;bottom:0;left:0;right:0;background:#252525;color:#eee;padding:0 0 env(safe-area-inset-bottom) 10px;align-items:center;height:calc(76px + env(safe-area-inset-bottom))}
+    #clip-back {height:60px;flex:none;width:36px;display:grid;place-items:center;border-radius:5px;background:#404040}
+    #clip-strip {display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;align-items:stretch;height:76px;padding-right:10px}
+    #clip-strip button {position:relative;flex:none;display:flex;flex-direction:column;align-items:center;min-width:62px;gap:7px;padding:15px 8px 0;font-size:11px;line-height:12px;font-weight:500}
+    #clip-strip span {max-width:85px;text-wrap:balance}
+    #clip-strip button:not(:disabled):active {color:#00d4e3}
+    #clip-strip button:disabled {color:#aaa}
+    #clip-strip small {position:absolute;top:2px;background:#3a3a3a;color:#ccc;border-radius:4px;font-size:8px;line-height:11px;padding:0 4px}
+    #clip-settings {position:absolute;bottom:100%;width:100%;left:0;padding:14px 18px;background:#242424;border-radius:14px 14px 0 0;border-bottom:1px solid #383838;font-size:14px;box-shadow:0 -5px 20px #0004}
+    #clip-close {float:right;width:40px;height:36px;font-size:24px}
+    #clip-fields {display:flex;align-items:center;gap:10px;flex-wrap:wrap;clear:both}
+    #clip-fields input {flex:1;min-width:110px;accent-color:#0ad0df;height:36px}
+    #clip-fields button {background:#3b3b3b;padding:10px;border-radius:7px}
+    #clip-fields button:disabled {opacity:.5}
+    #clip-message {font-size:12px;color:#ddd;line-height:1.5}
+    #clip-message:not(:empty) {margin-top:6px}
+    .cut-tools #tl-video .tv.is-sel {border:2px solid white;box-shadow:none}
+    .cut-tools #tl-video .tv.is-sel::before,.cut-tools #tl-video .tv.is-sel::after {display:block;width:6px;background:white;cursor:pointer}
+    .cut-tools #tl-video .tv.is-sel span {color:white;text-shadow:0 1px 3px #000;position:absolute;top:3px;left:10px;font-size:10px;line-height:1.3;background:#0005;border-radius:3px;padding:2px}
+    .clip-dock[hidden] {display:none}
     #tl-undo-cut,#tl-redo-cut,#tl-sel {display:none}
     .cc-tl-body {position:relative;height:max(204px, min(32dvh,322px));overflow:hidden}
     .cc-tl-body:after {content:'';position:absolute;top:25px;bottom:6px;left:calc(50% - 1px);width:2px;background:#fff;border-radius:2px;pointer-events:none;z-index:4}
