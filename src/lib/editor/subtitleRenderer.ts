@@ -353,7 +353,8 @@ function easeOutCubic(t: number): number {
  *  language. Preview, fast burn and real-time burn all go through here, so the three can
  *  never disagree about what a frame shows. */
 export function drawCaptionsAt(rc: RenderContext, style: SubtitleStyle, captions: CaptionLine[], t: number, second?: SecondTrack | null): boolean {
-  const line = captionAt(captions, t);
+  const line = style.hidden ? null : captionAt(captions, t);
+  if(second?.hidden)second=null;
   const other = second?.lines.length ? captionAt(second.lines, t) : null;
   if (!line && !other) return false;
   // Wrap both tracks to the canvas, then shrink together for unusually wide words.

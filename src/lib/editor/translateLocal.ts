@@ -71,7 +71,8 @@ export async function translateLines(
   target: 'es' | 'en',
   onProgress?: (p: LocalTranslateProgress) => void,
   signal?: { cancelled?: boolean },
-  engine: TranslateEngine = 'auto'
+  engine: TranslateEngine = 'auto',
+  replaceVerses = true
 ): Promise<CaptionLine[]> {
   // 1. Motor Biblia (5 MB, una sola vez; después queda en la caché del navegador).
   let bible: BibleEngine | null = null;
@@ -109,7 +110,7 @@ export async function translateLines(
       const text = l.text.replace(/\s*\n\s*/g, ' ').trim();
       let tr = '';
       if (text) {
-        if (bible) {
+        if (bible && replaceVerses) {
           const r = await translateWithVerses(bible, text, source, target, base);
           tr = r.text;
           if (r.verse) info.verses.push({ line: i, ref: r.verse.ref });

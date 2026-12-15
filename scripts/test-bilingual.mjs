@@ -1,0 +1,35 @@
+// Exercise the full 10-minute time axis without a model download.
+import { build } from 'esbuild';
+import assert from 'node:assert/strict';
+const result=await build({
+  entryPoints:['src/lib/editor/bilingual.ts'],bundle:true,platform:'node',format:'esm',write:false,
+  external:['mediabunny'],
+  plugins:[{name:'speech-stub',setup(b){
+    b.onResolve({filter:/^\.\/(whisper|videoLoader)$/},({path})=>({path,namespace:'fake'}));
+    b.onLoad({filter:/.*/,namespace:'fake'},()=>({contents:`
+      export const loadWhisper=async()=>({run:async()=>"en"});
+      export const extractAudioForWhisper=()=>{};
+      export async function transcribe(chunk){
+        const end=chunk.length/16000;
+        return [{start:0,end,text:'The world',words:[{start:0,end,text:'The world'}]}];
+      }`}));
+  }}]
+});
+const {bySection,spokenLanguage}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+assert.equal(spokenLanguage([{text:'Que el Señor te bendiga'}]),'es');
+assert.equal(spokenLanguage([{text:'May the Lord bless you'}]),'en');
+const audio=new Float32Array(600*16000).fill(.1);
+const abort=new AbortController();
+const lines=await bySection(audio,'auto',null,{},abort.signal);
+assert.ok(lines.length>=8);
+assert.equal(lines[0].start,0);
+assert.equal(lines.at(-1).end,600);
+for(const [i,l] of lines.entries()){
+  if(i) assert.equal(lines[i-1].end,l.start);
+  assert.equal(l.words[0].start,l.start);
+  assert.equal(l.words[0].end,l.end);
+}
+abort.abort();
+await assert.rejects(bySection(audio,'auto',null,{},abort.signal),{name:'AbortError'});
+await assert.rejects(bySection(audio.fill(0),'auto',null,{},new AbortController().signal),/voz/);
+console.log('Bilingüe OK · idiomas, tiempos de frases y palabras, silencio y cancelación');

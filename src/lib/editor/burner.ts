@@ -1,4 +1,4 @@
-import { paintFrame, type Framing } from './framing';
+import { finishFrame, paintFrame, type Framing } from './framing';
 // Burn pipeline: <video> → <canvas> (per-frame draw + subtitle overlay) → MediaRecorder → WebM blob.
 // Output is .webm (VP9/Opus) which is universally accepted by TikTok / YouTube / IG / X / Discord.
 // No upload, no server work.
@@ -212,6 +212,7 @@ export async function burnVideo(opts: BurnOptions, onProgress?: (p: BurnProgress
 
         // Draw caption overlay
         const t = v.currentTime;
+        finishFrame(ctx!,opts.width,opts.height,t,opts.framing);
         drawCaptionsAt({ ctx: ctx!, width: opts.width, height: opts.height }, opts.style, opts.captions, t, opts.second);
 
         renderedFrames++;

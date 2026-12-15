@@ -1,3 +1,4 @@
+import { languageProbe } from './languageProbe';
 // Whisper loader and transcription wrapper.
 // Uses @huggingface/transformers (Transformers.js) which auto-detects WebGPU.
 
@@ -108,6 +109,7 @@ function pageRunner(transcriber: AutomaticSpeechRecognitionPipeline): WhisperRun
     where: 'page',
     async dispose() { await transcriber.dispose(); },
     async run(audio, opts, cb) {
+      if(opts.detect)return languageProbe(transcriber,audio);
       let streamer: any;
       try {
         const tok = (transcriber as any).tokenizer;
@@ -135,6 +137,8 @@ function pageRunner(transcriber: AutomaticSpeechRecognitionPipeline): WhisperRun
 
 /** Load the model inside the worker and hand back a runner that talks to it. Rejects
  *  like the page-thread load does, so the same retry and fallback logic applies. */
+let stopWorker:(()=>void)|undefined;
+export function stopSpeech(){stopWorker?.();}
 function loadInWorker(model: string, dtype: ModelDtype, onPercent: (file: string | undefined, pct: number) => void): Promise<WhisperRunner> {
   return new Promise((resolve, reject) => {
     let worker: Worker;
@@ -147,6 +151,13 @@ function loadInWorker(model: string, dtype: ModelDtype, onPercent: (file: string
     let loaded = false;
     let nextId = 1;
     const pending = new Map<number, { resolve: (r: any) => void; reject: (e: Error) => void; cb: RunCallbacks }>();
+    stopWorker=()=>{
+      worker.terminate();
+      const err=new Error('Transcripción cancelada');
+      reject(err);
+      for(const job of pending.values())job.reject(err);
+      pending.clear();
+    };
     worker.onmessage = (ev: MessageEvent<any>) => {
       const m = ev.data;
       if (m.type === 'load-progress') onPercent(m.file, m.percent);
@@ -569,7 +580,7 @@ export async function transcribe(
   audio: Float32Array,
   language: string,
   onProgress?: (p: TranscribeProgress) => void,
-  opts: { task?: WhisperTask; portrait?: boolean } = {}
+  opts: { task?: WhisperTask; portrait?: boolean; plain?: boolean } = {}
 ): Promise<CaptionLine[]> {
   const task: WhisperTask = opts.task ?? 'transcribe';
   onProgress?.({ stage: 'preparing', percent: 5, message: 'Preparing audio for Whisper…' });
@@ -635,7 +646,7 @@ export async function transcribe(
   const tickerId = setInterval(report, 2000);
 
   const commonOpts = {
-    language,
+    ...(language==="auto"?{}:{language}),
     // 'translate' makes Whisper write English whatever the spoken language: local and
     // free, but only into English, and whisper-small's translations are rough.
     task,
@@ -652,7 +663,7 @@ export async function transcribe(
     ...(SINGLE_PASS ? { max_new_tokens: 448 } : {}),
     // Paquete de contexto bíblico/iglesia (bibleContext.ts): vocabulario de culto como
     // texto previo. Sólo al transcribir: al traducir con Whisper el texto sale en inglés.
-    ...(task === 'transcribe' && whisperPromptText(language) ? { promptText: whisperPromptText(language) } : {})
+    ...(!opts.plain && task === "transcribe" && whisperPromptText(language) ? { promptText: whisperPromptText(language) } : {})
   };
 
   let result: any;
@@ -701,6 +712,7 @@ function defaultsToTurbo(): boolean {
   try { return !isPhoneUA() && !isTouchDevice() && 'gpu' in navigator; } catch { return false; }
 }
 export async function releaseWhisper() {
+  stopWorker=undefined;
   const pending=whisperPromise;
   whisperPromise=null;
   activeWhere=null;

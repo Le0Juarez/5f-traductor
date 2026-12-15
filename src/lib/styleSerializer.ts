@@ -5,6 +5,7 @@
 import LZString from 'lz-string';
 
 export interface SubtitleStyle {
+  hidden?:boolean;
   /** Slug identifying the preset (or "custom") */
   preset?: string;
   /** Display name shown in editor */

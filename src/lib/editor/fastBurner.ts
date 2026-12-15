@@ -1,4 +1,4 @@
-import { paintFrame, type Framing } from './framing';
+import { finishFrame, paintFrame, type Framing } from './framing';
 // Fast burn pipeline: WebCodecs transcode at full hardware speed (3–10× realtime).
 // mp4box demuxes → VideoDecoder → canvas composite (frame + caption) → VideoEncoder → mp4-muxer.
 // Audio is passed through untouched (no re-encode, no quality loss).
@@ -390,6 +390,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
 
         const t = frame.timestamp / 1e6;
         if (overlays.length) drawOverlaysExport(ctx, W, H, overlays, t);
+        finishFrame(ctx,W,H,t,opts.framing);
         drawCaptionsAt({ ctx, width: W, height: H }, opts.style, opts.captions, t, opts.second);
 
         const outTs = cuts.length ? Math.max(lastOutTs + 1000, Math.round(mapTime(t, cuts) * 1e6)) : frame.timestamp;

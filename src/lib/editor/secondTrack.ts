@@ -20,6 +20,10 @@ export interface SecondTrack {
   scale: number;
   /** Desplazamiento propio del 2º subtítulo (fracción del alto del video; lo mueve el usuario arrastrando). */
   dy?: number;
+  font?:string;
+  stroke?:string;
+  strokeWidth?:number;
+  hidden?:boolean;
 }
 
 export const SECOND_DEFAULTS = { color: '#FFFF00', scale: 0.95 } as const;
@@ -42,7 +46,7 @@ export function wrappedLineCount(text: string, maxChars: number): number {
  * shown at the same time (null when none: the second line then keeps the place it would
  * have next to a one-line main caption, so it does not jump).
  */
-export function secondStyle(style: SubtitleStyle, track: Pick<SecondTrack, 'color' | 'scale' | 'dy'>, mainText: string | null, secondText: string): SubtitleStyle {
+export function secondStyle(style: SubtitleStyle, track: Pick<SecondTrack, 'color' | 'scale' | 'dy' | 'font' | 'stroke' | 'strokeWidth'>, mainText: string | null, secondText: string): SubtitleStyle {
   const scale = Math.min(1, Math.max(0.5, track.scale || SECOND_DEFAULTS.scale));
   const leading = style.leading ?? 1.2;
   const maxChars = style.maxLineChars ?? 32;
@@ -59,6 +63,9 @@ export function secondStyle(style: SubtitleStyle, track: Pick<SecondTrack, 'colo
   const out: SubtitleStyle = {
     ...style,
     size: size2,
+    font:track.font??style.font,
+    stroke:track.stroke??style.stroke,
+    strokeWidth:track.strokeWidth??style.strokeWidth,
     color: track.color || SECOND_DEFAULTS.color,
     maxLineChars: maxChars2,
     // Word highlighting and typing belong to the main line; the second line just appears.

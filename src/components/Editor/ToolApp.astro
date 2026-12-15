@@ -6,16 +6,17 @@ const clipTools = [
   ["Dividir","split","M4 3h5v18H4M20 3h-5v18h5"],
   ["Volumen","volume","M2 9h5l6-5v16l-6-5H2ZM17 7v10m4-8v6"],
   ["Animaciones","animation","M3 3h18v18H3ZM10 8l6 4-6 4Z"],
-  ["Efectos","","M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1ZM18 17l4 5"],
+  ["Efectos","effects","M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1ZM18 17l4 5"],
   ["Eliminar","delete","M3 6h18M6 6v15h12V6M9 3h6M10 10v7m4-7v7"],
   ["Velocidad","speed","M12 3a9 9 0 1 0 9 9M12 12l8-8M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0"],
   ["Ritmos","","M5 22V3h14l-4 5 4 5H5"],
-  ["Recortar","trim","M6 2v16h16M2 6h16v16M9 15l6-6"],
+  ["Recortar","crop","M6 2v16h16M2 6h16v16M9 15l6-6"],
+  ["Acortar","trim","M6 2v16h16M2 6h16v16M9 15l6-6"],
   ["Duplicar","","M3 7h14v14H3ZM7 3h14v14"],
   ["Sustituir","","M3 12V6h17l-4-4M21 12v6H4l4 4"],
   ["Superposición","layer","M2 6h5l10 12h5m-4-4 4 4-4 4M2 18h5L17 6h5m-4-4 4 4-4 4"],
-  ["Ajustar","","M2 6h10m4 0h6M2 12h4m4 0h12M2 18h12m4 0h4M12 4h4v4h-4ZM6 10h4v4H6ZM14 16h4v4h-4Z"],
-  ["Filtros","","M18 8a6 6 0 1 1-12 0 6 6 0 1 1 12 0M5 10a6 6 0 1 0 8 7M19 10a6 6 0 1 1-8 7"],
+  ["Ajustar","adjust","M2 6h10m4 0h6M2 12h4m4 0h12M2 18h12m4 0h4M12 4h4v4h-4ZM6 10h4v4H6ZM14 16h4v4h-4Z"],
+  ["Filtros","filters","M18 8a6 6 0 1 1-12 0 6 6 0 1 1 12 0M5 10a6 6 0 1 0 8 7M19 10a6 6 0 1 1-8 7"],
   ["Retoque","","M6 7h10v9a5 5 0 0 1-10 0ZM6 3a15 11 0 0 1 15 11v7M2 3h5M4 1v5"],
   ["Calidad de video","quality","M2 4h20v13H2ZM9 7l5 3-5 3ZM8 21h8"],
   ["Eliminar fondo","","M4 21v-3q0-3 5-4a6 6 0 1 1 6 0M15 16h7v6h-7Zm0 6 7-6"],
@@ -70,8 +71,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <span class="phone">Ver ejemplo</span><span class="wide-label">Probar con un video de ejemplo</span>
         </button>
       </div>
+      <label class="auto-mode"><input id="auto-mode" type="checkbox" checked/> Subtítulos automáticos · ES ↔ EN</label>
       <p class="mt-6 text-xs text-slate-500">
-        Whisper se descarga la primera vez. En celular sugerimos Base (~136 MB). Podés importar subtítulos sin descargarlo.
+        Primera descarga en celular con Base y traducción inteligente, unos 211 MB. Para editar sin descargar modelos, desactivá la opción automática.
         ¿Ya tenés subtítulos? Importando un .srt o .vtt no hace falta.
       </p>
       <div class="phone home-guide"><h3>Herramientas del editor</h3>
@@ -170,7 +172,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <div>
             <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Idioma del video</label>
             <select id="ctl-language" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
-              <option value="en">Inglés</option>
+              <option value="auto">Detectar ES / EN</option><option value="en">Inglés</option>
               <option value="es" selected>Español</option>
               <option value="pt">Portugués</option>
               <option value="fr">Francés</option>
@@ -718,8 +720,15 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   import { SECOND_DEFAULTS, secondFromTexts, type SecondTrack } from '../../lib/editor/secondTrack';
   import { translateLines, lastTranslateInfo, type TranslateEngine } from '../../lib/editor/translateLocal';
   import { mobileTranslation } from '../../lib/editor/mobileTranslation';
-  import { releaseWhisper, setQuality, getQuality } from '../../lib/editor/whisper';
-  import { paintFrame, newFrame, frameSize } from '../../lib/editor/framing';
+  import { bySection, speechAudio, spokenLanguage } from '../../lib/editor/bilingual';
+  import { stopSpeech, releaseWhisper, setQuality, getQuality } from '../../lib/editor/whisper';
+  import '@fontsource/montserrat/latin-700.css';
+  import '@fontsource/bebas-neue/latin-400.css';
+  import '@fontsource/oswald/latin-700.css';
+  import '@fontsource/playfair-display/latin-700.css';
+  import '@fontsource/roboto-slab/latin-700.css';
+  import '@fontsource/caveat/latin-700.css';
+  import { finishFrame, paintFrame, newFrame, frameSize } from '../../lib/editor/framing';
   import { burnVideo, pickMimeType, extensionForMime, type BurnProgress, type BurnResult } from '../../lib/editor/burner';
   import { fastBurnVideo, fastPathAvailable, FastPathError, scaleToShortSide, type FastProbe } from '../../lib/editor/fastBurner';
   import { newEdits, hasEdits, segments, sameRange, sortedCuts, inCut, outputDuration, overlayRect, loadOverlay, loadMusic, drawOverlaysLive, syncMusicLive, prepareOverlays, releaseOverlayRenders, type Edits, type Range } from '../../lib/editor/project';
@@ -1037,7 +1046,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const other = kinds.find(k => k !== undefined && k.f !== video && k.f !== subtitle)?.f;
     if (video) {
       const previous = loadedVideo;
+      if(job) return;
+      const run=!subtitle && !pendingSubtitle && (document.querySelector('#auto-mode') as HTMLInputElement).checked;
       await handleFile(video);
+      if(run && loadedVideo && loadedVideo!==previous && !captions.length){
+        style={...DEFAULT_STYLE};applyStyleToControls();
+        ctlLanguage.value='auto';
+        void bilingual();
+      }
       // Free the old video only once the new one is in (a failed load keeps the old one).
       if (previous && loadedVideo !== previous) revokeLoaded(previous);
     }
@@ -1162,6 +1178,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       paintFrame(previewCtx,hiddenVideo,w,h,0,framing);
     } catch { return; }
     if (edits.overlays.length) drawOverlaysLive(previewCtx, w, h, edits.overlays, time, isPlaying);
+    finishFrame(previewCtx,w,h,time,activeFrame());
     drawCaptionsAt({ctx:previewCtx,width:w,height:h},style,captions,time,second);
   }
 
@@ -1233,6 +1250,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   document.querySelectorAll<HTMLButtonElement>('.cc-sheet-close').forEach(b => b.addEventListener('click', ccCloseSheet));
   if (isMobileLayout()) ccCloseSheet();
   document.getElementById('cc-export-top')!.addEventListener('click', () => {
+    if(isMobileLayout()){exportPanel();return;}
     ccShowPanel('export');
     document.querySelector('.cc-left')?.scrollTo({ top: 0, behavior: 'smooth' });
   });
@@ -1558,7 +1576,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   };
   phone('quality').onclick = () => {
     document.getElementById('cc-export-top')!.click();
-    qRes.focus({ preventScroll: true });
+
   };
   phone('expand').onclick = () => {
     ccCloseSheet();
@@ -1703,7 +1721,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           mdOrigVol.dispatchEvent(new Event('input'));
         });
         break;
-      case 'animation': showClipControl('style','ctl-animation'); break;
+      case 'animation': lettering(false,'Animaciones');break;
+      case 'crop':picture(true);break;
+      case 'adjust':picture(false);break;
+      case 'filters':picture(false,true);break;
+      case 'effects':openMenu('Efectos');break;
       case 'speed':
         clipPanel('Velocidad de vista previa','Solo cambia la reproducción del video. La exportación y la música agregada conservan su velocidad.');
         clipRange('Velocidad',.5,2,.1,hiddenVideo.playbackRate,'×',n => hiddenVideo.playbackRate = n);
@@ -1716,7 +1738,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         break;
       case 'layer': mdOvFile.click(); break;
       case 'quality': phone('quality').click(); break;
-      case 'translate': showClipControl('subs', captions.length ? 'local-tr-btn' : 'caption-btn'); break;
+      case 'translate':autoPanel();break;
       case 'extract': {
         if (!seg) return;
         clipPanel('Extraer audio','Audio original del tramo seleccionado en WAV mono de 16 kHz, optimizado para voz.');
@@ -1916,15 +1938,234 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   }
   const addAudio=()=>{finishMenu();mdMusicFile.click();};
   const addOverlay=()=>{finishMenu();mdOvFile.click();};
-  const autoSubs=()=>showClipControl('subs','caption-btn');
-  const templates=()=>showClipControl('style','preset-select');
+  const fonts=['Montserrat','Oswald','Bebas Neue','Playfair Display','Caveat','Roboto Slab','Arial','Georgia','Courier New'];
+  for(const font of fonts)if(!Array.from(ctlFont.options).some(o=>o.value===font))ctlFont.add(new Option(font,font));
+  const presets: [string,string,Partial<SubtitleStyle>][]=[
+    ['Estándar','Arial',{}],['Impacto','Oswald',{uppercase:true,animation:'pop'}],
+    ['Elegante','Playfair Display',{italic:true,animation:'fade'}],['Titular','Bebas Neue',{size:.065}],
+    ['Manuscrita','Caveat',{size:.065}],['Lectura','Roboto Slab',{bg:'#000000',bgOpacity:.75,leading:1.6}],
+    ['En vivo','Montserrat',{animation:'karaoke',uppercase:true}],['Letra a letra','Courier New',{animation:'typewriter'}],
+    ['Pulso','Montserrat',{animation:'bounce'}],['Clásica','Georgia',{weight:400}],
+    ['Cine','Bebas Neue',{tracking:.09,animation:'fade'}],['Trazo','Oswald',{strokeWidth:.15}]
+  ];
+  const studio=document.createElement('section');
+  studio.id='studio';studio.hidden=true;document.body.append(studio);
+  const gridLines=document.createElement('div');
+  gridLines.id='thirds';gridLines.hidden=true;previewWrapEl.append(gridLines);
+  let studioCancel=()=>{},studioSave=()=>{};
+  function dismiss(undo=false){
+    if(studio.hidden)return;
+    studio.hidden=true;gridLines.hidden=true;
+    if(undo)studioCancel();else studioSave();
+    studioCancel=studioSave=()=>{};
+    studio.replaceChildren();refreshFrame();
+  }
+  function el<K extends keyof HTMLElementTagNameMap>(parent:HTMLElement,tag:K,label='',cls=''){
+    const node=document.createElement(tag);node.className=cls;node.textContent=label;parent.append(node);return node;
+  }
+  function chip(parent:HTMLElement,label:string,run:()=>void,selected=false){
+    const b=el(parent,'button',label);b.type='button';b.onclick=run;
+    b.setAttribute('aria-pressed',String(selected));return b;
+  }
+  function sheet(title:string){
+    dismiss(true);finishMenu();ccCloseSheet();leaveClipTools();notice.hidden=true;
+    if(isPlaying)playPause.click();
+    studio.hidden=false;
+    const head=el(studio,'header');
+    chip(head,'×',()=>dismiss(true)).ariaLabel='Cancelar cambios';
+    el(head,'strong',title);
+    chip(head,'✓',()=>dismiss()).ariaLabel='Aplicar cambios';
+    return el(studio,'div','','studio-body');
+  }
+  function rangeBox(parent:HTMLElement,name:string,v:number,min:number,max:number,update:(n:number)=>void,unit=''){
+    const box=el(parent,'label','', 'studio-range');
+    const text=el(box,'span',name),out=el(box,'output',v+unit);
+    const input=el(box,'input');input.type='range';input.min=String(min);input.max=String(max);input.value=String(v);input.ariaLabel=name;
+    input.oninput=()=>{out.textContent=input.value+unit;update(Number(input.value));drawPreview(hiddenVideo.currentTime);};
+    return input;
+  }
+  function selectBox(parent:HTMLElement,name:string,items:string[][],value:string,update:(v:string)=>void){
+    const row=el(parent,'label',name,'studio-select');
+    const sel=el(row,'select');
+    for(const [id,label] of items)sel.add(new Option(label,id));
+    sel.value=value;sel.onchange=()=>update(sel.value);
+    return sel;
+  }
+  function gallery(parent:HTMLElement,apply:(s:SubtitleStyle)=>void,current:SubtitleStyle){
+    const grid=el(parent,'div','','studio-grid');
+    for(const [name,font,patch] of presets){
+      const b=chip(grid,'',()=>{
+        apply({...DEFAULT_STYLE,font,...patch,name});
+        for(const item of grid.children)item.setAttribute('aria-pressed',String(item===b));
+      },(current.name||'Estándar')===name);
+      const demo=el(b,'b','Vivir');
+      Object.assign(demo.style,{fontFamily:font,textTransform:patch.uppercase?'uppercase':'none',fontStyle:patch.italic?'italic':'normal',letterSpacing:patch.tracking?'.08em':'',color:patch.animation?'#ffe239':'white'});
+      el(b,'small',name);
+    }
+  }
+  function autoPanel(){
+    const body=sheet('Subtítulos automáticos');
+    const original=style;
+    studioCancel=()=>{style=original;applyStyleToControls();};
+    el(body,'p','Audio del video · Español arriba e inglés abajo');
+    const lang=selectBox(body,'Idioma de origen',[['auto','Detectar'],['es','Español'],['en','Inglés']],'auto',()=>{});
+    const quality=selectBox(body,'Modelo de voz',Array.from(ctlQuality.options,o=>[o.value,o.value==='base'?'Base · 136 MB':o.value==='standard'?'Small · 290 MB':'Turbo · 640 MB']),ctlQuality.value,()=>{});
+    const engine=selectBox(body,'Traducción',Array.from((document.querySelector('#local-tr-engine') as HTMLSelectElement).options,o=>[o.value,o.value==='auto'?'Inteligente':'Biblia']),(document.querySelector('#local-tr-engine') as HTMLSelectElement).value,()=>{});
+    const run=()=>{if(captions.length&&!confirm('¿Reemplazar los subtítulos actuales al completar la transcripción?'))return;
+      ctlLanguage.value=lang.value;ctlQuality.value=quality.value;ctlQuality.dispatchEvent(new Event('change'));
+      (document.querySelector('#local-tr-engine') as HTMLSelectElement).value=engine.value;
+      dismiss();void bilingual();
+    };
+    chip(body,'Generar y traducir',run).className='studio-go';
+    el(body,'h3','Plantillas');gallery(body,s=>{style=s;applyStyleToControls();},style);
+  }
+  function lettering(title=false,tab='Plantillas'){
+    const body=sheet(title?'Agregar texto':'Estilo de subtítulos');
+    const oldStyle=style,oldTrack=second,oldTitles=framing.titles;
+    const t=hiddenVideo.currentTime;
+    const existing=title?oldTitles.find(a=>a.start<=t&&t<a.end):undefined;
+    const layer=existing?{...existing,style:{...existing.style}}:{text:'',start:t,end:Math.min(t+4,loadedVideo!.durationSec),style:{...DEFAULT_STYLE,position:'center' as const,offsetY:0,font:'Montserrat'}};
+    if(title){
+      framing.titles=oldTitles.filter(a=>a!==existing).concat(layer);
+      const field=el(body,'input','','title-field');field.type='text';field.placeholder='Introducir texto';field.maxLength=180;field.value=layer.text;
+      field.oninput=()=>{layer.text=field.value;drawPreview(t);};
+      rangeBox(body,'Duración',Math.round(layer.end-layer.start),1,Math.max(1,Math.ceil(loadedVideo!.durationSec-layer.start)),v=>layer.end=Math.min(loadedVideo!.durationSec,layer.start+v),' s');
+      if(existing)chip(body,'Eliminar texto',()=>{layer.text='';dismiss();});
+    }else{
+      style={...style};if(second)second={...second};
+    }
+    studioCancel=()=>{framing.titles=oldTitles;style=oldStyle;second=oldTrack;};
+    studioSave=()=>{
+      framing.titles=framing.titles.filter(a=>a.text.trim());
+      applyStyleToControls();
+      if(second){secondColor.value=second.color;secondScale.value=String(second.scale*100);}
+    };
+    const tabs=el(body,'div','','studio-tabs'),pane=el(body,'div');
+    let upper=false;
+    function paint(){
+      pane.replaceChildren();tabs.replaceChildren();
+      for(const name of ['Plantillas','Fuentes','Estilos','Efectos','Animaciones'])chip(tabs,name,()=>{tab=name;paint();},tab===name);
+      const main=title?layer.style:style;
+      const perTrack=['Fuentes','Estilos'].includes(tab)&&!title&&second;
+      if(perTrack){
+        const tracks=el(pane,'div','','studio-tabs');
+        chip(tracks,'Arriba · ES',()=>{upper=true;paint();},upper);
+        chip(tracks,'Abajo · EN',()=>{upper=false;paint();},!upper);
+      }
+      const target=upper&&perTrack?second!:main;
+      if(tab==='Plantillas')gallery(pane,s=>{
+        if(title)layer.style={...s,position:'center',offsetY:layer.style.offsetY};
+        else{style=s;if(second)second={lines:second.lines,...SECOND_DEFAULTS};}
+      },main);
+      if(tab==='Fuentes'){
+        const grid=el(pane,'div','','studio-grid');
+        for(const font of fonts)chip(grid,font,()=>{target.font=font;paint()},(target.font||main.font)===font).style.fontFamily=font;
+      }
+      if(tab==='Estilos'){
+        if(!title)chip(pane,target.hidden?'Mostrar pista':'Ocultar pista',()=>{target.hidden=!target.hidden;paint()});
+        for(const key of ['color','stroke'] as const){
+          const row=el(pane,'label',key==='color'?'Letras':'Borde','studio-select');
+          const input=el(row,'input');input.type='color';input.value=target[key]||main[key]||'#000000';
+          input.oninput=()=>target[key]=input.value;
+        }
+        rangeBox(pane,'Grosor del borde',Math.round((target.strokeWidth??main.strokeWidth??0)*100),0,15,v=>target.strokeWidth=v/100,'%');
+        if(upper&&perTrack)rangeBox(pane,'Tamaño relativo',second!.scale*100,50,100,v=>second!.scale=v/100,'%');
+        else rangeBox(pane,'Tamaño',main.size*100,2,12,v=>main.size=v/100,'%');
+        if(title)rangeBox(pane,'Posición vertical',main.offsetY*100,-43,43,v=>main.offsetY=v/100,'%');
+      }
+      if(tab==='Efectos'){
+        chip(pane,'Mayúsculas',()=>{main.uppercase=!main.uppercase;paint()},main.uppercase);
+        chip(pane,'Cursiva',()=>{main.italic=!main.italic;paint()},main.italic);
+        chip(pane,'Fondo oscuro',()=>{main.bgOpacity=main.bgOpacity?0:.8;main.bg='#000000';paint()},!!main.bgOpacity);
+      }
+      if(tab==='Animaciones')for(const [key,label] of Object.entries({none:'Ninguna',fade:'Fundido',pop:'Entrada',bounce:'Rebote',typewriter:'Máquina',wipe:'Barrido',karaoke:'Karaoke'}))
+        chip(pane,label,()=>{main.animation=key as SubtitleStyle['animation'];paint();if(!isPlaying)playPause.click()},main.animation===key);
+    }
+    paint();
+  }
+  function picture(crop:boolean,filters=false){
+    const body=sheet(crop?'Recortar y rotar':'Ajustar');
+    const old={...framing};
+    studioCancel=()=>{framing=old;fingers.clear()};
+    studioSave=()=>fingers.clear();
+    gridLines.hidden=!crop;
+    function paint(){
+      body.replaceChildren();
+      if(crop){
+        const sizes=el(body,'div','','studio-tabs');
+        for(const [name,n] of Object.entries({'Original':0,'9:16':9/16,'16:9':16/9,'1:1':1,'4:3':4/3,'3:4':.75,'2:1':2,'2.35:1':2.35})){
+          chip(sizes,name,()=>{
+            framing.ratio=n;framing.x=framing.y=0;
+            const aspect=loadedVideo!.width/loadedVideo!.height;
+            framing.scale=n?Math.max(n/aspect,aspect/n):1;
+            refreshFrame();paint();
+          },n===framing.ratio);
+        }
+        el(body,'p','Arrastrá el video o usá dos dedos para encuadrar.');
+        rangeBox(body,'Rotar',framing.angle,-180,180,n=>framing.angle=n,'°');
+        rangeBox(body,'Zoom',Math.round(framing.scale*100),10,500,n=>framing.scale=n/100,'%');
+      }else{
+        const tabs=el(body,'div','','studio-tabs');
+        chip(tabs,'Ajustar',()=>{filters=false;paint()},!filters);
+        chip(tabs,'Filtros',()=>{filters=true;paint()},filters);
+        if(filters){
+          for(const [name,value] of Object.entries({Original:'none',Cálido:'sepia(.42) saturate(1.2)',Drama:'contrast(1.3) grayscale(.7)',Frío:'hue-rotate(20deg) saturate(.85)',Retro:'sepia(.7) contrast(.85)',Intenso:'saturate(1.65) contrast(1.12)',Noir:'grayscale(1) contrast(1.26)'}))
+            chip(body,name,()=>{framing.photo=value;paint()},framing.photo===value);
+        }else{
+          for(const [key,label] of [['brightness','Brillo'],['contrast','Contraste'],['saturation','Saturación']] as const)
+            rangeBox(body,label,framing[key]-100,-100,100,n=>framing[key]=100+n);
+        }
+      }
+      chip(body,'Restablecer',()=>{Object.assign(framing,crop?{angle:0,scale:1,x:0,y:0,ratio:0}:{brightness:100,saturation:100,contrast:100,photo:'none'});refreshFrame();paint()});
+    }
+    paint();
+  }
+  function transitions(){
+    const body=sheet('Transiciones');
+    const old=framing.transition;studioCancel=()=>framing.transition=old;
+    el(body,'p',edits.splits.length?'Se aplica en todas las divisiones.':'Dividí el video para ver la transición en cada corte.');
+    for(const [value,label] of [['','Ninguna'],['fade','Fundido a negro'],['flash','Destello blanco']])
+      chip(body,label,()=>{framing.transition=value;dismiss();if(edits.splits.length){hiddenVideo.currentTime=Math.max(0,edits.splits[0]-.7);playPause.click()}},old===value);
+  }
+  function exportPanel(){
+    if(burnBtn.disabled)return;
+    const body=sheet('Exportar video');
+    const old=[qRes.value,qPeso.value];
+    studioCancel=()=>{[qRes.value,qPeso.value]=old;paintQuality()};
+    const estimate=el(body,'p');
+    function paint(){
+      paintQuality();estimate.textContent=qEst.textContent;
+      for(const b of body.querySelectorAll<HTMLButtonElement>('button[data-val]'))
+        b.setAttribute('aria-pressed',String(b.dataset.val===(b.dataset.kind==='res'?qRes:qPeso).value));
+    }
+    for(const [name,sel] of [['Resolución',qRes],['Calidad',qPeso]] as const){
+      el(body,'h3',name);
+      const row=el(body,'div','','studio-tabs');
+      for(const o of sel.options){
+        const b=chip(row,sel===qRes?(o.value==='0'?'Original':o.value+'p'):o.text.split(' ')[0],()=>{sel.value=o.value;paint()});
+        b.disabled=o.disabled;b.dataset.val=o.value;b.dataset.kind=sel===qRes?'res':'peso';
+      }
+    }
+    paint();
+    chip(body,'Exportar y descargar',()=>{dismiss();burnBtn.click()}).className='studio-go';
+    chip(body,'Más opciones de exportación',()=>{dismiss();ccShowPanel('export')});
+  }
+  function activeFrame(){return {...framing,points:edits.splits};}
+  rail.querySelector('[data-panel="style"]')!.addEventListener('click',e=>{if(isMobileLayout()){e.stopImmediatePropagation();lettering();}},true);
+  for(const [name,icon,run] of [['Ajustar','color',()=>picture(false)],['Filtros','image',()=>picture(false,true)],['Transiciones','star',transitions]] as const){
+    const b=toolButton(name,icon,run);b.className='phone';rail.querySelector('[data-panel="subs"]')!.after(b);
+  }
+  studio.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss(true)});
+
+  const autoSubs=autoPanel;
+  const templates=()=>lettering();
   const menuMap:Record<string,[string,string,(()=>void)?][]>={
     Audio:[['Extraer','file',()=>{finishMenu();phone('edit').click();clipStrip.querySelector<HTMLButtonElement>('[data-action="extract"]')!.click();}],
       ['Sonidos','music',addAudio],['Efectos de sonido','audio',addAudio],['Grabar','mic',recordVoice],['Generador de audio','audio'],['Texto a audio','text'],['Música de marca','music'],['Copyright','cc']],
-    Texto:[['Efecto de texto de IA','star'],['Agregar texto','text',()=>phone('add-text').click()],['Subtítulos automáticos','cc',autoSubs],['Stickers','face',addOverlay],['Dibujar','pen',drawInk],['Plantilla de texto','text',templates],['Texto a audio','mic'],['Letra automática','music']],
+    Texto:[['Efecto de texto de IA','star'],['Agregar texto','text',()=>lettering(true)],['Subtítulos automáticos','cc',autoSubs],['Stickers','face',addOverlay],['Dibujar','pen',drawInk],['Plantilla de texto','text',()=>lettering(true)],['Texto a audio','mic'],['Letra automática','music']],
     Efectos:[['Efectos de video','star',()=>effects('effect')],['Efectos corporales','face'],['Efectos fotográficos','image',()=>effects('photo')],['Efectos de IA','star']],
     Superposición:[['Agregar superposición','add',addOverlay]],
-    Subtítulos:[['Introducir subtítulos','add',()=>phone('add-text').click()],['Subtítulos automáticos','cc',autoSubs],['Plantillas de subtítulos','cc',templates],['Letra automática','music'],['Importar subtítulos','file',()=>{finishMenu();document.getElementById('import-subs-btn')!.click();}],['Traducir ES/EN','cc',()=>showClipControl('subs','local-tr-btn')]],
+    Subtítulos:[['Introducir subtítulos','add',()=>phone('add-text').click()],['Subtítulos automáticos','cc',autoSubs],['Plantillas de subtítulos','cc',templates],['Letra automática','music'],['Importar subtítulos','file',()=>{finishMenu();document.getElementById('import-subs-btn')!.click();}],['Traducir ES/EN','cc',()=>{finishMenu();if(captions.length){ctlLanguage.value='auto';void bilingual(true)}else autoPanel()}]],
     Fondo:[['Color','color',()=>background('color')],['Imagen','image',()=>pickBackground()],['Desenfocar','drop',()=>background('blur')],['Fondos de marca','file',brand]]
   };
   function openMenu(name:string){
@@ -1961,7 +2202,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   phone('layer').before(railItem('Efectos','star'));
   subBtn.after(railItem('Relación de aspecto','ratio','Relación'),railItem('Fondo','image'));
   function gesture(e:PointerEvent){
-    if(!['Relación','Fondo'].includes(menuName))return;
+    if(gridLines.hidden&&!['Relación','Fondo'].includes(menuName))return;
     e.stopImmediatePropagation();
     const box=previewCanvas.getBoundingClientRect();
     const next={x:e.clientX,y:e.clientY},prev=fingers.get(e.pointerId);
@@ -1973,7 +2214,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       if(other){
         const dist=(p:typeof next)=>Math.hypot(p.x-other.x,p.y-other.y);
         framing.scale=Math.min(5,Math.max(.1,framing.scale*dist(next)/Math.max(1,dist(prev))));
-        const slider=controls.querySelector<HTMLInputElement>('input[type=range]');
+        const slider=gridLines.hidden?controls.querySelector<HTMLInputElement>('input[type=range]'):studio.querySelector<HTMLInputElement>('[aria-label="Zoom"]');
         if(slider)slider.value=String(framing.scale*100);
       }else{
         framing.x=Math.max(-.49,Math.min(.49,framing.x+(next.x-prev.x)/box.width));
@@ -2490,7 +2731,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   previewCanvas.addEventListener('pointercancel', endDrag);
 
   // Auto-caption
-  captionBtn.addEventListener('click', async () => {
+  captionBtn.addEventListener('click',()=>void makeCaptions(new AbortController().signal));
+  async function makeCaptions(signal:AbortSignal) {
     if (!loadedVideo) return;
     if (localTrBtn.disabled) return;
     captionBtn.disabled = true;
@@ -2502,76 +2744,6 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const setBar = (pct: number) => { captionBar.style.width = `${Math.max(0, Math.min(100, pct))}%`; };
 
     const dur = loadedVideo.durationSec;
-    const stopBeforeStart = (status: string) => {
-      captionBtn.disabled = false;
-      captionProgress.classList.add('hidden');
-      captionStatus.textContent = status;
-    };
-
-    // Phones: measured Aug 15 – Sep 30 2026, auto-caption finished for 30% of clips
-    // under a minute, 8 of 113 clips of 1–3 min, and none of 103 longer clips. The
-    // model needs ~1.9 GB in the tab even in sentence mode, which most phones won't
-    // give a browser. So: over 3 min we don't start a download that cannot finish;
-    // 1–3 min we say so honestly and let the user choose. Same UA test as the
-    // server's device column, so the numbers stay comparable.
-    const isPhone = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (isPhone && dur > 60) {
-      const pointToImport = () => {
-        const btn = document.getElementById('import-subs-btn');
-        btn?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        btn?.classList.add('ring-2', 'ring-yellow-400');
-        setTimeout(() => btn?.classList.remove('ring-2', 'ring-yellow-400'), 4000);
-      };
-      // The explanation goes in a dialog: #caption-status is a single truncated line
-      // and on a phone cut this message off after a few words.
-      if (dur > 180) {
-        trackStep('caption_mobile_gated', { sec: Math.round(dur), outcome: 'blocked', ...modelMeta() });
-        alert('Auto-captioning videos over 3 minutes does not finish on phones — the speech model needs more memory than a phone gives a browser tab.\n\nImport an .srt/.vtt file instead, or open BurnSub on a computer.');
-        stopBeforeStart('Use Import subtitles for long videos');
-        pointToImport();
-        return;
-      }
-      const ok = confirm(`Auto-captioning a ${Math.round(dur)}-second video rarely finishes on a phone — the speech model needs more memory than most phones give a browser tab, and it is a ${modelDownloadMb()} MB download.\n\nFaster: import an .srt/.vtt file, or use a computer.\n\nTry on this phone anyway?`);
-      trackStep('caption_mobile_gated', { sec: Math.round(dur), outcome: ok ? 'accepted' : 'declined', ...modelMeta() });
-      if (!ok) {
-        stopBeforeStart('Try Import subtitles instead');
-        pointToImport();
-        return;
-      }
-    }
-
-    // Say honestly what a long run means, before the download — without numbers we
-    // cannot stand behind. Desktop sessions Oct 1 – Nov 26 2026 measured clip length ÷
-    // inference time mostly 0.15–0.6x on the CPU (one thread, before the worker and
-    // threading change) and anywhere from under 0.6x to over 5x on a GPU, so any fixed
-    // range would be wrong for many machines. The real estimate appears once the run
-    // has started. The old text promised "5–20 minutes" for anything over 10 minutes;
-    // of 87 such desktop clips, 10 finished.
-    const longOnCpu = onCpu && !isPhone && dur > 300;
-    if (longOnCpu || dur > 600) {
-      const msg = onCpu
-        ? `No usable graphics chip was found in this browser, so captioning runs on the processor. For this ${fmtDuration(dur)} video that can take several times as long as the video itself.
-
-You will see a real time estimate shortly after it starts, and the tab has to stay open.
-
-Faster: Chrome or Edge on a computer with a graphics chip, or import an .srt/.vtt file.
-
-Start anyway?`
-        : `This video is ${fmtDuration(dur)} long. Captioning often takes about as long as the video itself, and on slower graphics chips several times that.
-
-You will see a real time estimate shortly after it starts, and the tab has to stay open.
-
-Continue?`;
-      const ok = confirm(msg);
-      trackStep('caption_long_warned', { sec: Math.round(dur), backend, outcome: ok ? 'accepted' : 'declined' });
-      if (!ok) {
-        captionBtn.disabled = false;
-        captionProgress.classList.add('hidden');
-        captionStatus.textContent = 'Cancelled';
-        return;
-      }
-    }
-
     // Model download and transcription take minutes; a locked phone screen would stall them.
     const releaseAwake = keepAwake();
     // A tab that is closed or reloaded mid-run reports where it stood. A tab the browser
@@ -2597,10 +2769,11 @@ Continue?`;
     try {
       captionStatus.textContent = 'Separando el audio del video…';
       setBar(2);
-      const audio = await extractAudioForWhisper(loadedVideo.file, p => {
-        captionStatus.textContent = `Extracting audio: ${Math.round(p)}%`;
+      const audio = await speechAudio(loadedVideo.file,dur, p => {
+        captionStatus.textContent = `Leyendo audio ${Math.round(p)}%`;
         setBar(p * 0.10);
-      });
+      },signal);
+      signal.throwIfAborted();
 
       captionStatus.textContent = 'Cargando el modelo Whisper…';
       setBar(10);
@@ -2612,7 +2785,7 @@ Continue?`;
         if (p.status === 'downloading') {
           captionStatus.textContent = /retrying|falling back/.test(p.message ?? '')
             ? p.message!
-            : `Descargando ${modelArm() === 'turbo' ? 'el motor más potente (Whisper Large v3 Turbo' : 'el modelo de voz (Whisper small'}, ${modelDownloadMb()} MB, solo la primera vez): ${Math.round((p.percent ?? 0))}%`;
+            : `Descargando ${modelArm() === 'turbo' ? 'el motor más potente (Whisper Large v3 Turbo' : 'el modelo de voz (Whisper '+modelArm()}, ${modelDownloadMb()} MB, solo la primera vez): ${Math.round((p.percent ?? 0))}%`;
           setBar(10 + (p.percent ?? 0) * 0.20);
         } else if (p.status === 'ready') {
           captionStatus.textContent = 'Modelo listo — transcribiendo…';
@@ -2621,7 +2794,7 @@ Continue?`;
           throw new Error(p.message ?? 'Whisper load error');
         }
       };
-      await loadWhisper(onLoad);
+      await loadWhisper(onLoad);signal.throwIfAborted();
       trackStep('model_download_done', { device: getActiveDevice() || 'unknown', backend, retries: getDownloadRetries(), ...modelMeta() });
       captionStage = 'transcribe';
 
@@ -2640,7 +2813,7 @@ Continue?`;
       });
 
       const onInfer = (p: { stage: string; percent?: number; message?: string; preview?: string }) => {
-        captionStatus.textContent = p.message ?? `${p.stage}…`;
+        captionStatus.textContent = `Transcribiendo · ${Math.floor(p.percent||0)} %`;
         if (p.percent != null) setBar(30 + p.percent * 0.65);
         // Show the words as they arrive: on a slow machine this is the only sign that
         // the run is alive between two progress steps.
@@ -2659,7 +2832,7 @@ Continue?`;
       let retriedOnCpu = false;
       let lines: CaptionLine[];
       try {
-        lines = await transcribe(audio, ctlLanguage.value, onInfer, { task: whisperTask(), portrait: isPortrait() });
+        lines = await bySection(audio,ctlLanguage.value,onInfer,{task:whisperTask(),portrait:isPortrait(),plain:!!job},signal,lang=>ctlLanguage.value=lang);
       } catch (err: any) {
         // WebGPU fp16 sometimes transcribes audible speech to nothing. One retry on the
         // CPU backend turns that from a dead end into a slower success.
@@ -2669,7 +2842,7 @@ Continue?`;
         captionStatus.textContent = 'La placa de video no devolvió texto — reintentando con el procesador…';
         setBar(10);
         await reloadWhisperOnWasm(onLoad);
-        lines = await transcribe(audio, ctlLanguage.value, onInfer, { task: whisperTask(), portrait: isPortrait() });
+        lines = await bySection(audio,ctlLanguage.value,onInfer,{task:whisperTask(),portrait:isPortrait(),plain:!!job},signal,lang=>ctlLanguage.value=lang);
       }
       // The GPU can also return confident nonsense — one word repeated — and until now
       // that was shown as "✓ 2 caption lines generated". Same cure: once more on the CPU.
@@ -2681,12 +2854,13 @@ Continue?`;
         captionStatus.textContent = 'La placa de video dio un resultado inservible — reintentando con el procesador…';
         setBar(10);
         await reloadWhisperOnWasm(onLoad);
-        lines = await transcribe(audio, ctlLanguage.value, onInfer, { task: whisperTask(), portrait: isPortrait() });
+        lines = await bySection(audio,ctlLanguage.value,onInfer,{task:whisperTask(),portrait:isPortrait(),plain:!!job},signal,lang=>ctlLanguage.value=lang);
       }
       const inferSec = Math.round((performance.now() - inferStart) / 1000);
 
       setBar(100);
       captions = lines;
+      if(job)setSecond(null);
       forgetBridgeUndo();
       forgetTimingUndo();
       renderCaptionsList();
@@ -2707,7 +2881,9 @@ Continue?`;
       if (burnHint) burnHint.textContent = 'Listo para generar el video — tocá el botón de arriba.';
       // Hide progress bar after 1.5s so user sees completion
       setTimeout(() => captionProgress.classList.add('hidden'), 1500);
+      return lines;
     } catch (e: any) {
+      if(job){captionProgress.classList.add('hidden');captionStatus.textContent='Transcripción interrumpida';throw e;}
       console.error('[BurnSub] Auto-caption error:', e);
       trackStep('transcribe_failed', { error: scrubFileName(e?.message, loadedVideo?.file.name), device: getActiveDevice() || 'unknown', mode: wordTimestampsEnabled(ctlLanguage.value, whisperTask()) ? 'word' : 'sentence', sec: Math.round(dur), ...wordMeta(), ...modelMeta() });
       alert('No se pudo transcribir: ' + (e?.message || 'unknown error — check console'));
@@ -2715,14 +2891,14 @@ Continue?`;
       captionProgress.classList.add('hidden');
       if (captions.length === 0) renderCaptionsList();
     } finally {
-      if (onPhone || isMobileLayout()) await releaseWhisper();
+      if (job || onPhone || isMobileLayout()) await releaseWhisper();
       localTrBtn.disabled = ctlQuality.disabled = phone('exit').disabled = resetBtn.disabled = false;
       captionStage = null;
       window.removeEventListener('pagehide', onLeave);
       releaseAwake();
       captionBtn.disabled = false;
     }
-  });
+  }
 
   addLineBtn.addEventListener('click', () => {
     const last = captions[captions.length - 1];
@@ -3020,16 +3196,16 @@ Continue?`;
   });
   const localTrBtn = document.getElementById('local-tr-btn') as HTMLButtonElement;
   const localTrStatus = document.getElementById('local-tr-status')!;
-  localTrBtn.addEventListener('click', async () => {
+  localTrBtn.addEventListener('click',()=>void translateCurrent());
+  async function translateCurrent(controller=new AbortController()) {
     if (captions.length === 0) { alert('Primero generá los subtítulos (Transcribir) o importá un .srt.'); return; }
-    const lang = ctlLanguage.value;
+    const lang = ctlLanguage.value==='auto'?spokenLanguage(captions):ctlLanguage.value;
     if (lang !== 'es' && lang !== 'en') { alert('Elegí "Español" o "Inglés" como idioma del video.'); return; }
     const src = lang as 'es' | 'en';
     const tgt = src === 'es' ? 'en' : 'es';
     if (captionBtn.disabled) return;
-    const useWorker=onPhone || isMobileLayout();
+    const useWorker=!!job || onPhone || isMobileLayout();
     const cancel=document.getElementById('cancel-translation')!;
-    const controller=new AbortController();
     const original=loadedVideo;
     const snapshot=JSON.stringify(captions);
     const wake=keepAwake();
@@ -3054,7 +3230,7 @@ Continue?`;
               : `Traduciendo… ${Math.round(p.fraction * 100)}%`;
       };
       const {out,info}=useWorker
-        ? await mobileTranslation(captions,src,tgt,engine,progress,controller.signal)
+        ? await mobileTranslation(captions,src,tgt,engine,progress,controller.signal,!!job)
         : {out:await translateLines(captions,src,tgt,progress,undefined,engine),info:lastTranslateInfo()};
       if (original!==loadedVideo || JSON.stringify(captions)!==snapshot) throw new Error('Los subtítulos cambiaron. Volvé a traducir para conservar tus cambios.');
       // Orden: español en amarillo ARRIBA (2º idioma) e inglés en blanco ABAJO (principal).
@@ -3067,6 +3243,7 @@ Continue?`;
       } else {
         setSecond(out, 'bridge');
       }
+      ctlLanguage.value='en';syncTranslateRow();
       const motor = info?.engine === 'biblia' ? 'Motor Biblia' : info?.engine === 'chrome' ? 'Chrome' : info?.engine?.startsWith('neural') ? 'Traductor inteligente + Motor Biblia' : 'Chrome + Motor Biblia';
       const citas = info && info.verses.length
         ? ` ${info.verses.length} cita${info.verses.length === 1 ? '' : 's'} bíblica${info.verses.length === 1 ? '' : 's'} con el texto exacto (${[...new Set(info.verses.map(v => v.ref))].slice(0, 4).join(', ')}${info.verses.length > 4 ? '…' : ''}).`
@@ -3081,7 +3258,49 @@ Continue?`;
       localTrBtn.disabled=ctlQuality.disabled=resetBtn.disabled=phone('exit').disabled=false;
       captionBtn.disabled=!loadedVideo;
     }
-  });
+  }
+  let job:AbortController|null=null;
+  const notice=document.createElement('div');
+  notice.id='auto-progress';
+  notice.hidden=true;
+  notice.innerHTML='<span></span><button type="button">Cancelar</button>';
+  document.body.append(notice);
+  const noticeText=notice.querySelector('span')!, stop=notice.querySelector('button')!;
+  stop.onclick=()=>{
+    if(!job){notice.hidden=true;return;}
+    job.abort();if(captionStage) stopSpeech();
+    stop.textContent='Cancelando…';
+  };
+  async function bilingual(onlyTranslate=false){
+    if(job || !loadedVideo || captionBtn.disabled || localTrBtn.disabled)return;
+    const active=job=new AbortController();
+    ctlTranslate.checked=false;
+    notice.hidden=false;stop.textContent='Cancelar';
+    noticeText.textContent='Preparando el video…';
+    let translating=false;
+    ccEditor.inert=true;
+    const timer=setInterval(()=>{
+      if(!active.signal.aborted)noticeText.textContent=(translating?'2/2 · ':'1/2 · ')+(translating?localTrStatus:captionStatus).textContent;
+    },250);
+    try{
+      if(!onlyTranslate){
+        const lines=await makeCaptions(active.signal);
+        if(!lines?.length)throw Error('No se encontró voz.');
+      }
+      active.signal.throwIfAborted();
+      translating=true;
+      await translateCurrent(active);
+      active.signal.throwIfAborted();
+      if(localTrStatus.textContent?.startsWith('✗'))throw Error(localTrStatus.textContent);
+      noticeText.textContent=localTrStatus.textContent?.includes('con Motor Biblia:')?'Listo con Motor Biblia · Revisá la traducción':'Subtítulos bilingües listos para revisar y exportar';
+      hiddenVideo.currentTime=captions[0]?.start||0;
+    }catch(err:any){
+      noticeText.textContent=active.signal.aborted?'Cancelado. Podés seguir editando.':(err.message||'Revisá el audio o la conexión.').slice(0,145);
+    }finally{
+      ccEditor.inert=false;
+      clearInterval(timer);job=null;stop.textContent='Cerrar';
+    }
+  }
 
   exportSrtBtn.addEventListener('click', () => {
     if (captions.length === 0) {
@@ -3302,7 +3521,7 @@ Continue?`;
     if (fastPathAvailable(lv.file)) {
       try {
         const result = await fastBurnVideo({
-          framing: {...framing}, edits: ed.edits,
+          framing: activeFrame(), edits: ed.edits,
           file: lv.file,
           width: q.width,
           height: q.height,
@@ -3349,7 +3568,7 @@ Continue?`;
       reportStart({ path: 'realtime', why: 'not mp4/mov' });
     }
     const result = await burnVideo({
-      framing: {...framing},
+      framing: activeFrame(),
       videoEl: hiddenVideo,
       width: q.width,
       height: q.height,
@@ -3365,6 +3584,13 @@ Continue?`;
   // ── Burn ────────────────────────────────────────────────────────
   burnBtn.addEventListener('click', async () => {
     if (!loadedVideo) return;
+    const quick=isMobileLayout() && ccOpenPanel!=='export';
+    if(quick){
+      ccEditor.inert=true;
+      notice.hidden=false;stop.hidden=true;
+      noticeText.textContent='Preparando la exportación…';
+    }
+    await document.fonts.ready;
     trackStep('burn_clicked', { sec: Math.round(loadedVideo.durationSec), lines: captions.length, preset: style.preset || 'custom', ...(captionModel ? modelMeta() : {}) });
     exportedThisFile = false;
     hideSupport();
@@ -3383,6 +3609,7 @@ Continue?`;
       // `result` inside the progress callback (TDZ ReferenceError kills the burn).
       const targetExt = extensionForMime(pickMimeType()).toUpperCase();
       const { result, fast } = await burnWithFastPath(undefined, p => {
+        if(quick)noticeText.textContent='Exportando · '+Math.round(p.percent)+' %';
         const prefix = p.fast ? '⚡ ' : '';
         burnStage.textContent = prefix + p.stage.charAt(0).toUpperCase() + p.stage.slice(1) + '…';
         burnPercent.textContent = `${Math.round(p.percent)}%`;
@@ -3417,6 +3644,10 @@ Continue?`;
       burnStage.textContent = '❌ Falló';
       burnEta.textContent = e?.message || '';
     } finally {
+      if(quick){
+        ccEditor.inert=false;stop.hidden=false;stop.textContent='Cerrar';
+        noticeText.textContent=exportedThisFile?'Video listo · Revisá tus descargas':'No se pudo exportar el video.';
+      }
       releaseAwake();
       burnBtn.disabled = false;
     }
@@ -3557,7 +3788,7 @@ Continue?`;
       const ed = await editsForBurn(width, height, st => { burnEta.textContent = st; });
       edRelease = ed.release;
       await fastBurnVideo({
-        framing: {...framing}, edits: ed.edits, file: lv.file, width, height, durationSec: lv.durationSec,
+        framing: activeFrame(), edits: ed.edits, file: lv.file, width, height, durationSec: lv.durationSec,
         captions: withSubs ? captions : [], second: withSubs ? second : null, style, bitrate,
         split: {
           atSec: cutsAt,
@@ -3649,7 +3880,7 @@ Continue?`;
       const ed = await editsForBurn(width, height, st => { burnEta.textContent = st; });
       edRelease = ed.release;
       await fastBurnVideo({
-        framing: {...framing}, edits: ed.edits,
+        framing: activeFrame(), edits: ed.edits,
         file: lv.file,
         width,
         height,
@@ -3870,6 +4101,7 @@ Continue?`;
 
   // ── Reset ──────────────────────────────────────────────────────
   resetBtn.addEventListener('click', () => {
+    dismiss(true);notice.hidden=true;
     if (loadedVideo) revokeLoaded(loadedVideo);
     loadedVideo = null;
     captions = [];
@@ -4218,4 +4450,41 @@ Continue?`;
     #mobile-options input[type=range] {accent-color:#0dcada;flex:1;min-width:96px;height:36px}
     #mobile-options input[type=color] {width:46px;border:0}
   }
+</style>
+
+<style is:global>
+.auto-mode{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:15px;padding:18px 0}
+.auto-mode input{accent-color:#00bfcd;width:20px;height:20px}
+#auto-progress:not([hidden]){position:fixed;z-index:2000;left:50%;transform:translateX(-50%);bottom:calc(94px + env(safe-area-inset-bottom));background:#121619f7;color:white;display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;width:min(94vw,480px);font:14px/1.4 system-ui;box-shadow:0 3px 20px #0005;overflow-wrap:anywhere}
+#auto-progress button{flex:none;white-space:nowrap;margin-left:auto;color:#27e6ef;padding:10px}
+</style>
+<style is:global>
+#studio:not([hidden]){display:block;position:fixed;z-index:2200;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,650px);background:#202122;color:#fff;box-shadow:0 -12px 40px #0004;border-radius:18px 18px 0 0;font:14px/1.35 system-ui;padding-bottom:env(safe-area-inset-bottom)}
+#studio header,#studio .studio-select{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+#studio header{padding:2px 8px;border-bottom:1px solid #343537;font-size:16px}
+#studio header button{background:none;font-size:24px;width:44px}
+#studio header button:last-child,#studio output{color:#40e4ec}
+.studio-body{max-height:43dvh;overflow-y:auto;overscroll-behavior:contain;padding:12px 15px 22px;scrollbar-width:none}
+#studio p{font-size:13px;color:#c3c6c8;margin:5px 0 12px}
+#studio h3{font-weight:600;margin:12px 0 7px}
+#studio button{padding:9px 12px;min-height:42px;background:#303133;border-radius:10px;color:white;margin:3px;font-weight:500}
+#studio button:disabled{opacity:.37}
+#studio button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px #45e6e8;color:#45e6e8}
+#studio .studio-go{display:block;width:100%;margin:13px 0 9px;background:#08ccdb;color:#071c21;font-weight:700}
+#studio .studio-tabs{display:flex;overflow:auto;scrollbar-width:none;gap:4px;padding-bottom:7px}
+#studio .studio-tabs button{flex:1 0 auto;white-space:nowrap;margin:1px;padding:7px 10px}
+#studio .studio-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#studio .studio-grid button{padding:4px;margin:0;min-height:74px;overflow-wrap:anywhere;font-size:13px}
+#studio .studio-grid b{display:block;font-size:21px;text-shadow:1px 2px 1px black}
+#studio small{font:10px system-ui;color:#ddd}
+#studio .studio-select{background:#2b2c2e;border-radius:10px;margin:6px 0;padding:7px 12px}
+#studio select{background:#202122;color:white;max-width:53%;border-radius:6px;padding:7px}
+#studio .studio-range{display:grid;grid-template-columns:1fr auto;margin:9px 0}
+#studio input[type=range]{grid-column:span 2;width:100%;height:26px;accent-color:#00cfde}
+#studio input[type=color]{width:58px;height:34px;background:none}
+#studio .title-field{display:block;width:100%;border-radius:10px;background:#38393b;color:white;font-size:16px;padding:12px}
+#thirds{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px white;background:linear-gradient(to right,transparent calc(100% - 1px),#fffb 0),linear-gradient(to bottom,transparent calc(100% - 1px),#fffb 0);background-size:33.3333% 33.3333%}
+@media(max-width:1023px){body:has(#studio:not([hidden])) .cc-center {max-height:calc(57dvh - 114px - env(safe-area-inset-bottom))}}
+body:has(#studio:not([hidden])) #preview-canvas{touch-action:none}
+@media(max-width:1023px){body:has(#studio:not([hidden])) .cc-rail,body:has(#studio:not([hidden])) #tl-scroll{pointer-events:none}}
 </style>
