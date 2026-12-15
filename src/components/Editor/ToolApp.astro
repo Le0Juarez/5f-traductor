@@ -3289,7 +3289,7 @@ Continue?`;
     .cc-rail-btn { flex: 1; padding: 6px 2px; font-size: 11px; }
     .cc-left, .cc-right {
       display: block !important; position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 55;
-      max-height: 62vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 14px 14px 20px;
+      max-height: 52dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 18px 18px 0 0; padding: 14px 14px 20px;
       box-shadow: 0 -12px 40px #000c; transform: translateY(115%); transition: transform .22s ease; visibility: hidden;
     }
     .cc-left::before, .cc-right::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 4px; background: #3f3f46; margin: -4px auto 10px; }
@@ -3297,5 +3297,34 @@ Continue?`;
     .cc-sheet-close { display: inline-flex; float: right; margin-top: -4px; width: 30px; height: 30px; align-items: center; justify-content: center; border-radius: 9999px; background: #23232a; color: #e5e7eb; font-size: 14px; text-transform: none; }
     .cc-left #captions-list { max-height: none; }
     .cc-hint { display: none; }
+    /* Celular: nada se sale de la pantalla (si algo se sale, el celu achica todo y la barra de abajo desaparece). */
+    html { overflow-x: clip; }
+    .cc-topbar { gap: 6px; }
+    .cc-topbar > * { min-width: 0; }
+    .cc-topbar #share-style-btn { display: none !important; }
+    .cc-topbar #cfg-select { max-width: 42vw; font-size: 13px; }
+    .cc-btn-export { white-space: nowrap; flex-shrink: 0; min-height: 40px; }
+    .cc-transport { flex-wrap: nowrap; gap: 8px; }
+    .cc-transport #time-display { white-space: nowrap; font-size: 11px; }
+    .cc-transport #seek-bar { min-width: 0; height: 32px; }
+    #tl-zoom { height: 32px; width: 88px; }
+    .cc-tl-bar .cc-btn { min-height: 40px; white-space: nowrap; }
+    .cc-left, .cc-right { max-width: 100vw; box-sizing: border-box; }
+    .cc-left input, .cc-left select, .cc-left textarea, .cc-right input, .cc-right select, .cc-right textarea { font-size: 16px; max-width: 100%; } /* 16px: el iPhone no hace zoom al escribir */
+    .cc-left button, .cc-right button, .cc-left select, .cc-right select { min-height: 40px; }
+    .cc-editor input[type=range] { height: 32px; }
+    .cc-editor input[type=range]::-webkit-slider-thumb { width: 24px; height: 24px; }
+    .cc-editor input[type=checkbox], .cc-editor input[type=radio] { width: 22px; height: 22px; flex-shrink: 0; }
+    .cc-editor input[type=color] { min-height: 40px; }
+    .cc-left .cap-edit, .cc-left input[type=number], .cc-left input[type=text] { min-height: 36px; }
+    .cc-left summary, .cc-right summary { padding: 10px 0; }
+    .cc-sheet-close { width: 40px !important; height: 40px !important; }
+    #captions-list button { min-width: 36px; min-height: 36px; }
+    /* Modo edición: la app ocupa la pantalla, como CapCut (se esconde la portada, el resto de la página y el encabezado). */
+    body:has(#stage-editor:not(.hidden)) main > section:not(#tool),
+    body:has(#stage-editor:not(.hidden)) footer,
+    body:has(#stage-editor:not(.hidden)) header.sticky { display: none; }
+    body:has(#stage-editor:not(.hidden)) #tool { padding: 0; }
+    body:has(#stage-editor:not(.hidden)) .cc-editor:not(.hidden) { min-height: 100dvh; }
   }
 </style>
