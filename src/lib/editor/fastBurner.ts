@@ -1,3 +1,4 @@
+import { paintFrame, type Framing } from './framing';
 // Fast burn pipeline: WebCodecs transcode at full hardware speed (3–10× realtime).
 // mp4box demuxes → VideoDecoder → canvas composite (frame + caption) → VideoEncoder → mp4-muxer.
 // Audio is passed through untouched (no re-encode, no quality loss).
@@ -42,6 +43,7 @@ export interface FastProbe {
 }
 
 export interface FastBurnOptions {
+  framing?: Framing;
   file: File;
   /** Display dimensions (rotation already applied — what <video> reports). */
   width: number;
@@ -384,13 +386,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
           afterCut = true;
           return;
         }
-        ctx.save();
-        ctx.translate(W / 2, H / 2);
-        ctx.rotate(rotation * Math.PI / 180);
-        const fw = rotation % 180 === 0 ? W : H;
-        const fh = rotation % 180 === 0 ? H : W;
-        ctx.drawImage(frame, -fw / 2, -fh / 2, fw, fh);
-        ctx.restore();
+        paintFrame(ctx, frame, W, H, rotation, opts.framing);
 
         const t = frame.timestamp / 1e6;
         if (overlays.length) drawOverlaysExport(ctx, W, H, overlays, t);

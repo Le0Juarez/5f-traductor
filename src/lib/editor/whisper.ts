@@ -60,15 +60,6 @@ export type ModelArm = keyof typeof MODELS;
 // (session_options) changes nothing — peak 1930 MB against 1945 MB — so that is not a
 // way to make small fit.
 //
-// Share of phones that get base. 0 switches the test off; desktops are never in it.
-const BASE_SHARE = 0.5;
-
-//
-// The arm is a single word in localStorage so a returning phone does not re-download a
-// different model on every visit. `?model=base` or `?model=small` forces one for
-// testing; those sessions are marked `forced` in the funnel and left out of the A/B.
-const ARM_KEY = 'burnsub_model_arm';
-
 let chosenArm: ModelArm | null = null;
 let armForced = false;
 
@@ -87,19 +78,10 @@ export function modelArm(): ModelArm {
   if (forced === 'base' || forced === 'small' || forced === 'turbo') {
     pick = forced;
     armForced = true;
-  } else if ((pref === 'turbo' || (pref === null && defaultsToTurbo())) && !isPhoneUA()) {
-    // Máxima calidad por defecto en PC con placa de video: Whisper Large v3 Turbo.
+  } else if (pref === 'base' || (isPhoneUA() && pref !== 'small')) {
+    pick = 'base';
+  } else if (!isPhoneUA() && (pref === 'turbo' || (pref === null && defaultsToTurbo()))) {
     pick = 'turbo';
-    armForced = pref === 'turbo';
-  } else if (isPhoneUA()) {
-    let stored: string | null = null;
-    try { stored = localStorage.getItem(ARM_KEY); } catch { /* storage blocked */ }
-    if (stored === 'base' || stored === 'small') {
-      pick = stored;
-    } else {
-      pick = Math.random() < BASE_SHARE ? 'base' : 'small';
-      try { localStorage.setItem(ARM_KEY, pick); } catch { /* storage blocked: re-rolled next visit */ }
-    }
   }
   chosenArm = pick;
   return pick;
@@ -116,6 +98,7 @@ export function modelMeta(): { model: ModelArm; forced?: true } {
  *  (0..1, see whisperProgress.ts), `onText` each piece of decoded text. */
 export interface RunCallbacks { onFraction: (f: number) => void; onText: (t: string) => void }
 export interface WhisperRunner {
+  dispose(): void | Promise<void>;
   run(audio: Float32Array, opts: Record<string, unknown>, cb: RunCallbacks): Promise<any>;
   where: 'page' | 'worker';
 }
@@ -123,6 +106,7 @@ export interface WhisperRunner {
 function pageRunner(transcriber: AutomaticSpeechRecognitionPipeline): WhisperRunner {
   return {
     where: 'page',
+    async dispose() { await transcriber.dispose(); },
     async run(audio, opts, cb) {
       let streamer: any;
       try {
@@ -171,6 +155,7 @@ function loadInWorker(model: string, dtype: ModelDtype, onPercent: (file: string
         workerInfo = { threads: m.threads, isolated: m.isolated };
         resolve({
           where: 'worker',
+          dispose() { worker.terminate(); },
           run(audio, opts, cb) {
             return new Promise((res, rej) => {
               const id = nextId++;
@@ -469,8 +454,8 @@ export function modelDownloadMb(): number {
  *  non-empty array of integers". Silent audio is rejected before inference, so this is
  *  not an empty track. It was the most common desktop failure in Aug–Sep 2026 (71
  *  sessions in 45 days), and only ever on WebGPU. Costs a second, q4 download. */
-export function reloadWhisperOnWasm(onProgress?: (p: LoadProgress) => void): Promise<WhisperRunner> {
-  whisperPromise = null;
+export async function reloadWhisperOnWasm(onProgress?: (p: LoadProgress) => void): Promise<WhisperRunner> {
+  await releaseWhisper();
   return loadWhisper(onProgress, { forceWasm: true });
 }
 
@@ -715,16 +700,25 @@ export async function transcribe(
 function defaultsToTurbo(): boolean {
   try { return !isPhoneUA() && !isTouchDevice() && 'gpu' in navigator; } catch { return false; }
 }
-export function setQuality(q: 'standard' | 'high'): void {
-  try { localStorage.setItem(QUALITY_KEY, q === 'high' ? 'turbo' : 'small'); } catch { /* storage blocked */ }
-  chosenArm = null;
-  armForced = false;
-  whisperPromise = null;
+export async function releaseWhisper() {
+  const pending=whisperPromise;
+  whisperPromise=null;
+  activeWhere=null;
+  activeDevice=null;
+  workerInfo=null;
+  if (pending) {
+    try { await (await pending).dispose(); }
+    catch(e) { console.warn('Whisper ya no está disponible',e); }
+  }
 }
-export function getQuality(): 'standard' | 'high' {
-  let v: string | null = null;
-  try { v = localStorage.getItem(QUALITY_KEY); } catch { /* storage blocked */ }
-  if (v === 'turbo') return 'high';
-  if (v === 'small') return 'standard';
-  return defaultsToTurbo() ? 'high' : 'standard';
+export function setQuality(q:'base'|'standard'|'high') {
+  const requested = q==='high' ? (isPhoneUA() ? 'base' : 'turbo') : q==='base' ? 'base' : 'small';
+  try { localStorage.setItem(QUALITY_KEY,requested); } catch {}
+  if(chosenArm!==requested) void releaseWhisper();
+  chosenArm=requested;
+  armForced=false;
+}
+export function getQuality() {
+  const arm=modelArm();
+  return arm==='turbo'?'high':arm==='base'?'base':'standard';
 }

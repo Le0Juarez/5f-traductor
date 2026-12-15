@@ -71,7 +71,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         </button>
       </div>
       <p class="mt-6 text-xs text-slate-500">
-        La primera transcripción descarga el modelo Whisper una sola vez (290 MB, o 640 MB en calidad alta) y queda guardado.
+        Whisper se descarga la primera vez. En celular sugerimos Base (~136 MB). Podés importar subtítulos sin descargarlo.
         ¿Ya tenés subtítulos? Importando un .srt o .vtt no hace falta.
       </p>
       <div class="phone home-guide"><h3>Herramientas del editor</h3>
@@ -132,6 +132,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
             <p id="clip-message" role="status"></p>
           </div>
         </nav>
+        <nav id="mobile-menu" hidden aria-label="Opciones de herramienta">
+          <button id="mobile-back" type="button" aria-label="Volver sin aplicar">‹</button>
+          <div id="mobile-choices"></div>
+          <button id="mobile-accept" type="button" aria-label="Confirmar">✓</button>
+          <div id="mobile-options"></div>
+        </nav>
         <nav class="cc-rail" aria-label="Herramientas">
           <button type="button" class="phone" id="phone-edit" aria-label="Ediciones"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 18M19 3L5 21M9 17a4 4 0 1 1-8 0 4 4 0 1 1 8 0M23 17a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span>Ediciones</span></button>
           <button type="button" class="phone" id="phone-audio" aria-label="Audio"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span>Audio</span></button>
@@ -154,6 +160,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <div>
             <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Calidad de transcripción</label>
             <select id="ctl-quality" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="base">Liviana — Whisper Base (~136 MB, recomendada en celular)</option>
               <option value="high">⭐ Máxima — Whisper Large v3 Turbo (~640 MB, recomendado en PC)</option>
               <option value="standard">Rápida — Whisper small (~290 MB, tablet o PC sin placa de video)</option>
             </select>
@@ -272,6 +279,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
                 <button id="timing-undo" type="button" class="btn-ghost text-sm !py-1.5 !px-3 hidden">↺ Deshacer todos los cambios de tiempo</button>
               </div>
             </div>
+            <button id="cancel-translation" type="button" class="cc-btn hidden">Cancelar traducción</button>
             <p id="local-tr-status" class="mt-2 text-xs text-amber-300" role="status" aria-live="polite"></p>
             <!-- Second language: burned smaller, next to the main captions. -->
             <div id="second-bar" class="hidden mt-3 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-wrap items-center gap-2 text-xs text-slate-300">
@@ -283,9 +291,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               <button id="second-remove" type="button" class="btn-ghost text-sm !py-1.5 !px-3">✕ Quitar</button>
             </div>
             <p class="mt-3 text-xs text-slate-500">
-              Already have subtitles (.srt, .vtt, .ass, .sbv or plain text)? <strong class="text-slate-400">Import subtitles</strong> skips the model download entirely — or just drop the file here.
-              Otherwise the first auto-caption downloads the Whisper model once — about 290 MB — and caches it.
-              Transcription then usually takes about as long as the clip itself with a GPU, and several times as long without one — the page shows a real estimate once it has started.
+              En celular, empezá con Base. Small requiere más memoria. Si ya tenés subtítulos, importalos en SRT o VTT.
             </p>
           </div>
           </div>
@@ -348,9 +354,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           <!-- Burn button -->
           <button id="burn-btn" class="btn-burn w-full text-base py-3 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-            Quemar subtítulos y descargar
+            Exportar y descargar
           </button>
-          <p id="burn-hint" class="text-xs text-slate-500 text-center -mt-2">Primero generá los subtítulos y después quemá el video.</p>
+          <p id="burn-hint" class="text-xs text-slate-500 text-center -mt-2">Incluye el encuadre, el fondo y los subtítulos que hayas agregado.</p>
 
           <!-- Discord export + recipe import/export -->
           <div class="grid grid-cols-2 gap-2">
@@ -708,10 +714,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   import { checkCapabilities } from '../../lib/editor/compat';
   import { loadVideoFile, extractAudioForWhisper, fmtTime, fmtSize, revokeLoaded, type LoadedVideo } from '../../lib/editor/videoLoader';
   import { loadWhisper, reloadWhisperOnWasm, transcribe, getActiveDevice, modelDownloadMb, modelArm, modelMeta, wordTimestampsEnabled, wordMeta, type WhisperTask, getLastTimestampMode, checkBackend, getGpuVendor, looksDegenerate, gpuDtypeName, getDownloadRetries, getLiveProgress, getRunnerInfo, fmtDuration, type CaptionLine, type LoadProgress } from '../../lib/editor/whisper';
-  import { renderCaption, drawCaptionsAt } from '../../lib/editor/subtitleRenderer';
+  import { drawCaptionsAt } from '../../lib/editor/subtitleRenderer';
   import { SECOND_DEFAULTS, secondFromTexts, type SecondTrack } from '../../lib/editor/secondTrack';
   import { translateLines, lastTranslateInfo, type TranslateEngine } from '../../lib/editor/translateLocal';
-  import { setQuality, getQuality } from '../../lib/editor/whisper';
+  import { mobileTranslation } from '../../lib/editor/mobileTranslation';
+  import { releaseWhisper, setQuality, getQuality } from '../../lib/editor/whisper';
+  import { paintFrame, newFrame, frameSize } from '../../lib/editor/framing';
   import { burnVideo, pickMimeType, extensionForMime, type BurnProgress, type BurnResult } from '../../lib/editor/burner';
   import { fastBurnVideo, fastPathAvailable, FastPathError, scaleToShortSide, type FastProbe } from '../../lib/editor/fastBurner';
   import { newEdits, hasEdits, segments, sameRange, sortedCuts, inCut, outputDuration, overlayRect, loadOverlay, loadMusic, drawOverlaysLive, syncMusicLive, prepareOverlays, releaseOverlayRenders, type Edits, type Range } from '../../lib/editor/project';
@@ -1097,12 +1105,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     paintQuality();
     captionBtn.disabled = false;
     captionStatus.textContent = 'Listo — transcribí o agregá líneas';
-    burnBtn.disabled = true; // enabled after captions exist
+    burnBtn.disabled = false;
     syncWhatsAppState();
     seekBar.max = String(loadedVideo.durationSec);
     timeDisplay.textContent = `0:00 / ${fmtTime(loadedVideo.durationSec)}`;
     hideStatus();
-    drawPreview(0);
+    refreshFrame();
     startPreviewLoop();
     if (pendingSubtitle) {
       const f = pendingSubtitle;
@@ -1118,8 +1126,13 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   let rafId = 0;
   function startPreviewLoop() {
     cancelAnimationFrame(rafId);
-    const tick = () => {
+    let lastDraw = -Infinity;
+    const tick = (now:number) => {
       if (!loadedVideo) return;
+      rafId = requestAnimationFrame(tick);
+      if (document.hidden || captionStage || localTrBtn.disabled) return;
+      if (now-lastDraw < (isPlaying ? 30 : 100)) return;
+      lastDraw = now;
       if (edits.cuts.length && isPlaying) {
         const c = inCut(hiddenVideo.currentTime, edits.cuts);
         if (c) hiddenVideo.currentTime = Math.min(loadedVideo.durationSec, c.end + 0.01);
@@ -1130,7 +1143,6 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       seekBar.value = String(hiddenVideo.currentTime);
       timeDisplay.textContent = `${fmtTime(hiddenVideo.currentTime)} / ${fmtTime(loadedVideo.durationSec)}`;
       tlMovePlayhead(hiddenVideo.currentTime);
-      rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
   }
@@ -1141,18 +1153,16 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const w = previewCanvas.width;
     const h = previewCanvas.height;
     previewWrapEl.style.setProperty('--ar', String(w / h));
+    // Chromium puede omitir drawImage al buscar o recuperar el decodificador.
+    // No mezclar texto con el fotograma compuesto anterior.
+    if (hiddenVideo.readyState < 2 || hiddenVideo.seeking || !hiddenVideo.videoWidth) return;
+    previewCtx.resetTransform();
+    previewCtx.clearRect(0,0,w,h);
     try {
-      previewCtx.drawImage(hiddenVideo, 0, 0, w, h);
-    } catch {
-      previewCtx.fillStyle = '#000';
-      previewCtx.fillRect(0, 0, w, h);
-    }
+      paintFrame(previewCtx,hiddenVideo,w,h,0,framing);
+    } catch { return; }
     if (edits.overlays.length) drawOverlaysLive(previewCtx, w, h, edits.overlays, time, isPlaying);
-    const drew = drawCaptionsAt({ ctx: previewCtx, width: w, height: h }, style, captions, time, second);
-    if (!drew && captions.length === 0) {
-      // No captions yet — show sample text
-      renderCaption({ ctx: previewCtx, width: w, height: h }, style, 'YOUR CAPTIONS APPEAR HERE', 1);
-    }
+    drawCaptionsAt({ctx:previewCtx,width:w,height:h},style,captions,time,second);
   }
 
   // Playback
@@ -1205,6 +1215,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   function ccShowPanel(panel: CcPanel, toggle = false) {
     if (isMobileLayout() && toggle && ccOpenPanel === panel) { ccCloseSheet(); return; }
     closeClipSettings();
+    finishMenu();
     ccOpenPanel = panel;
     document.querySelectorAll<HTMLButtonElement>('.cc-rail-btn').forEach(b => b.classList.toggle('is-on', b.dataset.panel === panel));
     ccEditor.classList.toggle('m-style', panel === 'style');
@@ -1371,6 +1382,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   function tlSelect(track: TlTrack, i: number, scrollList = true) {
     ccEditor.classList.toggle('subtitle-actions', isCapTrack(track));
     if (isMobileLayout()) {
+      finishMenu();
       if (track === 'video') {
         const opening = !ccEditor.classList.contains('cut-tools');
         ccEditor.classList.add('cut-tools');
@@ -1550,6 +1562,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   };
   phone('expand').onclick = () => {
     ccCloseSheet();
+    finishMenu();
     const full = ccEditor.classList.toggle('expanded');
     phone('expand').setAttribute('aria-label', full ? 'Volver al editor' : 'Ampliar vista previa');
   };
@@ -1701,7 +1714,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         clipButton('Quitar inicio', () => trimAtCursor(seg,true));
         clipButton('Quitar final', () => trimAtCursor(seg,false));
         break;
-      case 'layer': phone('layer').click(); break;
+      case 'layer': mdOvFile.click(); break;
       case 'quality': phone('quality').click(); break;
       case 'translate': showClipControl('subs', captions.length ? 'local-tr-btn' : 'caption-btn'); break;
       case 'extract': {
@@ -1741,6 +1754,236 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       row?.scrollIntoView({ block: 'center' });
     });
   };
+
+  let framing = newFrame(), previousFrame = newFrame();
+  let menuName = '';
+  const menu = document.getElementById('mobile-menu')!;
+  const rail = document.querySelector<HTMLElement>('.cc-rail')!;
+  const choices = document.getElementById('mobile-choices')!;
+  const controls = document.getElementById('mobile-options')!;
+  const fingers = new Map<number,{x:number,y:number}>();
+  let stopMic:(()=>void)|undefined;
+  const icons:Record<string,string>={
+    star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z',ratio:'M3 4h18v16H3ZM7 4v16m10-16v16',
+    image:'M2 3h20v18H2ZM2 18l7-7 4 4 4-3 5 5M17 8h-2',drop:'M12 2C10 6 4 11 5 16a7 7 0 0 0 14 0C20 11 14 6 12 2Z',
+    cc:'M2 4h20v16H2ZM10 10H6v5h4M18 10h-4v5h4',file:'M2 5h7l3 3h10v12H2ZM13 14h8',
+    music:'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    audio:'M4 9v6m4-10v14m4-17v20m4-16v12m4-9v6',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3',
+    text:'M3 20L10 4l7 16M6 14h8M19 4v7M16 7h6',add:'M3 3h18v18H3ZM7 12h10M12 7v10',
+    pen:'M3 21l2-6L17 3l4 4L9 19ZM13 7l4 4',color:'M3 12l9-9 9 9-9 9ZM3 12h18M6 2l7 7',
+    face:'M3 11A9 9 0 1 0 21 11A9 9 0 1 0 3 11M8 9h1m6 0h1M8 14q4 5 8 0'
+  };
+  function toolButton(name:string,icon:string,run?:()=>void){
+    const b=document.createElement('button');
+    b.type='button';
+    b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[icon]+'"/></svg>';
+    const label=document.createElement('span');
+    label.textContent=name;
+    b.append(label);
+    if(run)b.onclick=run;
+    else {b.disabled=true; b.insertAdjacentHTML('beforeend','<small>Pendiente</small>');}
+    return b;
+  }
+  function refreshFrame(){
+    if(!loadedVideo)return;
+    const {width,height}=frameSize(loadedVideo.width,loadedVideo.height,framing.ratio);
+    const factor=isMobileLayout()?Math.min(1,960/Math.max(width,height)):1;
+    previewCanvas.width=Math.round(width*factor);
+    previewCanvas.height=Math.round(height*factor);
+    drawPreview(hiddenVideo.currentTime);
+    paintQuality();
+  }
+  function finishMenu(cancel=false){
+    if(!menuName)return;
+    menuName='';
+    stopMic?.();stopMic=undefined;
+    fingers.clear();
+    document.getElementById('ink-layer')?.remove();
+    menu.hidden=true;
+    rail.classList.remove('menu-open');
+    choices.replaceChildren();controls.replaceChildren();
+    if(cancel){framing=previousFrame;refreshFrame();}
+    previousFrame=newFrame();
+  }
+  document.getElementById('mobile-back')!.onclick=()=>finishMenu(true);
+  document.getElementById('mobile-accept')!.onclick=()=>finishMenu();
+  function note(text:string){
+    const p=document.createElement('p');p.textContent=text;
+    controls.replaceChildren(p);
+  }
+  function option(name:string,run:()=>void){
+    const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=run;controls.append(b);return b;
+  }
+  function slider(name:string,min:number,max:number,value:number,change:(v:number)=>void){
+    const el=document.createElement('input');el.type='range';el.setAttribute('aria-label',name);
+    Object.assign(el,{min,max,value});el.oninput=()=>{change(+el.value);drawPreview(hiddenVideo.currentTime);};controls.append(el);
+  }
+  function scaleControls(){
+    note('Arrastrá el video o usá dos dedos para cambiar su tamaño.');
+    slider('Tamaño del video',10,500,framing.scale*100,v=>framing.scale=v/100);
+    option('Centrar',()=>{framing.x=framing.y=0;framing.scale=1;refreshFrame();controls.querySelector('input')!.value='100';});
+  }
+  function background(mode:string){
+    framing.mode=mode;
+    if(!framing.ratio && framing.scale===1)framing.scale=.85;
+    scaleControls();
+    if(mode==='color'){
+      const el=document.createElement('input');el.type='color';el.value=framing.color;el.setAttribute('aria-label','Color de fondo');
+      el.oninput=()=>{framing.color=el.value;drawPreview(hiddenVideo.currentTime);};controls.append(el);
+    }
+    if(mode==='blur'){controls.append('Desenfoque');slider('Desenfoque',2,48,framing.blur,v=>framing.blur=v);}
+    refreshFrame();
+  }
+  async function imageBackground(url:string,save=false){
+    const img=new Image();img.src=url;
+    try{
+      await img.decode();
+      if(menuName!=='Fondo')return;
+      framing.image=img;background('image');
+      if(save)localStorage.setItem('leo.brand',url);
+    }catch{alert('No se pudo abrir o guardar el fondo. Probá una imagen más chica.');}
+  }
+  function pickBackground(save=false){
+    const input=document.createElement('input');input.type='file';input.accept='image/png,image/webp,image/jpeg';
+    input.onchange=()=>{
+      const file=input.files?.[0];if(!file)return;
+      const r=new FileReader();r.onload=()=>imageBackground(String(r.result),save);r.readAsDataURL(file);
+    };input.click();
+  }
+  function brand(){
+    note('Guardá un fondo de marca en este navegador.');
+    option('Guardar imagen',()=>pickBackground(true));
+    const src=localStorage.getItem('leo.brand');
+    if(src){option('Usar fondo',()=>imageBackground(src));option('Olvidar',()=>{localStorage.removeItem('leo.brand');brand();});}
+  }
+  function effects(key:'photo'|'effect'){
+    note('Se aplica a todo el video debajo de los subtítulos.');
+    const list=key==='effect'?[['Original','none'],['Suave','blur(2px)'],['Negativo','invert(1)'],['Contraste','contrast(1.4)']]:
+      [['Original','none'],['Blanco y negro','grayscale(1)'],['Sepia','sepia(.85)'],['Vívido','saturate(1.6)']];
+    for(const [name,filter] of list) option(name,()=>{framing[key]=filter;effects(key);refreshFrame();}).setAttribute('aria-pressed',String(framing[key]===filter));
+  }
+  function recordVoice(){
+    note('La voz reemplaza la pista de música. Grabá desde el cursor.');
+    option('Iniciar',async()=>{
+      let stream:MediaStream|undefined;
+      const lv=loadedVideo;
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({audio:true});
+        if(menuName!=='Audio'||lv!==loadedVideo||stopMic){stream.getTracks().forEach(t=>t.stop());return;}
+        const rec=new MediaRecorder(stream);
+        let use=false;
+        const chunks:Blob[]=[];
+        rec.ondataavailable=e=>chunks.push(e.data);
+        rec.onstop=()=>{
+          if(use && lv===loadedVideo){
+            const transfer=new DataTransfer();
+            transfer.items.add(new File(chunks,'Voz',{type:rec.mimeType}));
+            mdMusicFile.files=transfer.files;mdMusicFile.dispatchEvent(new Event('change'));
+          }
+        };
+        rec.start();
+        stopMic=()=>{if(rec.state!=='inactive')rec.stop();stream?.getTracks().forEach(t=>t.stop());};
+        note('Grabando voz…');
+        option('Usar grabación',()=>{use=true;finishMenu();});
+        option('Descartar',()=>finishMenu(true));
+      }catch{stream?.getTracks().forEach(t=>t.stop());note('Revisá el permiso de micrófono.');}
+    });
+  }
+  window.addEventListener('pagehide',()=>{if(stopMic)finishMenu(true);});
+  function drawInk(){
+    if(isPlaying)playPause.click();
+    note('Dibujá sobre la vista previa y guardá el trazo como capa.');
+    const canvas=document.createElement('canvas');
+    canvas.id='ink-layer';canvas.width=previewCanvas.width;canvas.height=previewCanvas.height;
+    canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none';
+    previewWrapEl.append(canvas);
+    const ctx=canvas.getContext('2d')!;
+    const pen=document.createElement('input');pen.type='color';pen.value='#ffca20';pen.setAttribute('aria-label','Color del trazo');controls.append(pen);
+    ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=canvas.width*.012;
+    function point(e:PointerEvent){
+      const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height] as const;
+    }
+    canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);ctx.strokeStyle=pen.value;ctx.beginPath();ctx.moveTo(...point(e));};
+    canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){ctx.lineTo(...point(e));ctx.stroke();}};
+    option('Limpiar',()=>ctx.clearRect(0,0,canvas.width,canvas.height));
+    option('Guardar capa',()=>canvas.toBlob(async blob=>{
+      if(!blob||!canvas.isConnected)return;
+      const layer=await loadOverlay(new File([blob],'Dibujo.png',{type:'image/png'}),ovSeq++,hiddenVideo.currentTime,tlDur);
+      if(!canvas.isConnected){URL.revokeObjectURL(layer.url);return;}
+      Object.assign(layer,{x:.5,y:.5,w:1});
+      edits.overlays.push(layer);finishMenu();renderMedia();tlSelect('overlay',edits.overlays.length-1);
+    }));
+  }
+  const addAudio=()=>{finishMenu();mdMusicFile.click();};
+  const addOverlay=()=>{finishMenu();mdOvFile.click();};
+  const autoSubs=()=>showClipControl('subs','caption-btn');
+  const templates=()=>showClipControl('style','preset-select');
+  const menuMap:Record<string,[string,string,(()=>void)?][]>={
+    Audio:[['Extraer','file',()=>{finishMenu();phone('edit').click();clipStrip.querySelector<HTMLButtonElement>('[data-action="extract"]')!.click();}],
+      ['Sonidos','music',addAudio],['Efectos de sonido','audio',addAudio],['Grabar','mic',recordVoice],['Generador de audio','audio'],['Texto a audio','text'],['Música de marca','music'],['Copyright','cc']],
+    Texto:[['Efecto de texto de IA','star'],['Agregar texto','text',()=>phone('add-text').click()],['Subtítulos automáticos','cc',autoSubs],['Stickers','face',addOverlay],['Dibujar','pen',drawInk],['Plantilla de texto','text',templates],['Texto a audio','mic'],['Letra automática','music']],
+    Efectos:[['Efectos de video','star',()=>effects('effect')],['Efectos corporales','face'],['Efectos fotográficos','image',()=>effects('photo')],['Efectos de IA','star']],
+    Superposición:[['Agregar superposición','add',addOverlay]],
+    Subtítulos:[['Introducir subtítulos','add',()=>phone('add-text').click()],['Subtítulos automáticos','cc',autoSubs],['Plantillas de subtítulos','cc',templates],['Letra automática','music'],['Importar subtítulos','file',()=>{finishMenu();document.getElementById('import-subs-btn')!.click();}],['Traducir ES/EN','cc',()=>showClipControl('subs','local-tr-btn')]],
+    Fondo:[['Color','color',()=>background('color')],['Imagen','image',()=>pickBackground()],['Desenfocar','drop',()=>background('blur')],['Fondos de marca','file',brand]]
+  };
+  function openMenu(name:string){
+    ccCloseSheet();leaveClipTools();previousFrame={...framing};menuName=name;
+    rail.classList.add('menu-open');menu.hidden=false;
+    choices.classList.toggle('ratios',name==='Relación');
+    document.getElementById('mobile-accept')!.hidden=!['Relación','Fondo','Efectos'].includes(name);
+    if(name==='Relación'){
+      scaleControls();
+      for(const [label,r] of Object.entries({'Original':0,'9:16':9/16,'16:9':16/9,'1:1':1,'4:3':4/3,'3:4':.75,'4:5':.8,'5.8″':9/19.5,'128:27':128/27,'2:1':2,'2.35:1':2.35})){
+        const b=toolButton(label,'ratio',()=>{
+          framing.ratio=r;framing.x=framing.y=0;framing.scale=1;
+          for(const item of choices.children)item.setAttribute('aria-pressed',String(item===b));
+          scaleControls();refreshFrame();
+        });
+        const icon=b.querySelector('svg')!;
+        icon.setAttribute('width',String(40*Math.min(r||1,1)));icon.setAttribute('height',String(40/Math.max(r,1)));icon.setAttribute('preserveAspectRatio','none');
+        b.setAttribute('aria-pressed',String(framing.ratio===r));choices.append(b);
+      }
+    }else for(const [label,icon,run] of menuMap[name]) choices.append(toolButton(label,icon,run && (()=>{
+      if(stopMic)return;
+      document.getElementById('ink-layer')?.remove();run();
+    })));
+    choices.scrollLeft=0;
+  }
+  phone('audio').onclick=()=>openMenu('Audio');
+  phone('text').onclick=()=>openMenu('Texto');
+  phone('layer').onclick=()=>openMenu('Superposición');
+  const subBtn=rail.querySelector<HTMLButtonElement>('[data-panel="subs"]')!;
+  subBtn.addEventListener('click',e=>{if(isMobileLayout()){e.stopImmediatePropagation();openMenu('Subtítulos');}},true);
+  function railItem(label:string,icon:string,name=label){
+    const b=toolButton(label,icon,()=>openMenu(name));b.className='phone';return b;
+  }
+  phone('layer').before(railItem('Efectos','star'));
+  subBtn.after(railItem('Relación de aspecto','ratio','Relación'),railItem('Fondo','image'));
+  function gesture(e:PointerEvent){
+    if(!['Relación','Fondo'].includes(menuName))return;
+    e.stopImmediatePropagation();
+    const box=previewCanvas.getBoundingClientRect();
+    const next={x:e.clientX,y:e.clientY},prev=fingers.get(e.pointerId);
+    if(e.type==='pointerdown')previewCanvas.setPointerCapture(e.pointerId);
+    else if(e.type!=='pointermove'){fingers.delete(e.pointerId);return;}
+    else if(!prev)return;
+    if(prev){
+      const other=[...fingers.values()].find(p=>p!==prev);
+      if(other){
+        const dist=(p:typeof next)=>Math.hypot(p.x-other.x,p.y-other.y);
+        framing.scale=Math.min(5,Math.max(.1,framing.scale*dist(next)/Math.max(1,dist(prev))));
+        const slider=controls.querySelector<HTMLInputElement>('input[type=range]');
+        if(slider)slider.value=String(framing.scale*100);
+      }else{
+        framing.x=Math.max(-.49,Math.min(.49,framing.x+(next.x-prev.x)/box.width));
+        framing.y=Math.max(-.49,Math.min(.49,framing.y+(next.y-prev.y)/box.height));
+      }
+      drawPreview(hiddenVideo.currentTime);
+    }
+    fingers.set(e.pointerId,next);
+  }
+  for(const ev of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'] as const)previewCanvas.addEventListener(ev,gesture,true);
 
   // La regla y el video se arrastran bajo el cursor fijo. Los demás clips
   // conservan sus manejadores para moverlos y recortarlos.
@@ -2249,6 +2492,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   // Auto-caption
   captionBtn.addEventListener('click', async () => {
     if (!loadedVideo) return;
+    if (localTrBtn.disabled) return;
     captionBtn.disabled = true;
     // Decide GPU or CPU before anything is downloaded (and before the size is reported).
     const backend = await checkBackend();
@@ -2333,6 +2577,8 @@ Continue?`;
     // A tab that is closed or reloaded mid-run reports where it stood. A tab the browser
     // kills for memory cannot, so "start without done, failed or abandoned" then means a
     // crash rather than an impatient user — until now the two were indistinguishable.
+    localTrBtn.disabled = ctlQuality.disabled = phone('exit').disabled = resetBtn.disabled = true;
+    if (isPlaying) playPause.click();
     captionStage = 'extract';
     const runStart = performance.now();
     const onLeave = () => {
@@ -2469,6 +2715,8 @@ Continue?`;
       captionProgress.classList.add('hidden');
       if (captions.length === 0) renderCaptionsList();
     } finally {
+      if (onPhone || isMobileLayout()) await releaseWhisper();
+      localTrBtn.disabled = ctlQuality.disabled = phone('exit').disabled = resetBtn.disabled = false;
       captionStage = null;
       window.removeEventListener('pagehide', onLeave);
       releaseAwake();
@@ -2481,7 +2729,7 @@ Continue?`;
     const start = last ? last.end : 0;
     captions.push({ start, end: start + 2, text: 'Nuevo subtítulo' });
     renderCaptionsList();
-    burnBtn.disabled = captions.length === 0;
+    burnBtn.disabled = !loadedVideo;
     syncWhatsAppState();
     const burnHint = document.getElementById('burn-hint');
     if (burnHint && !burnBtn.disabled) burnHint.textContent = 'Listo para generar el video — tocá el botón de arriba.';
@@ -2763,8 +3011,13 @@ Continue?`;
 
   // ── Traducción gratis ES↔EN en el dispositivo + calidad ───────────
   const ctlQuality = document.getElementById('ctl-quality') as HTMLSelectElement;
+  const onPhone = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (onPhone && modelArm()!=='turbo') ctlQuality.querySelector('[value="high"]')?.remove();
   ctlQuality.value = getQuality();
-  ctlQuality.addEventListener('change', () => setQuality(ctlQuality.value === 'high' ? 'high' : 'standard'));
+  ctlQuality.addEventListener('change', () => {
+    if (!captionBtn.disabled || !loadedVideo) setQuality(ctlQuality.value==='high'?'high':ctlQuality.value==='standard'?'standard':'base');
+    ctlQuality.value=getQuality();
+  });
   const localTrBtn = document.getElementById('local-tr-btn') as HTMLButtonElement;
   const localTrStatus = document.getElementById('local-tr-status')!;
   localTrBtn.addEventListener('click', async () => {
@@ -2773,11 +3026,25 @@ Continue?`;
     if (lang !== 'es' && lang !== 'en') { alert('Elegí "Español" o "Inglés" como idioma del video.'); return; }
     const src = lang as 'es' | 'en';
     const tgt = src === 'es' ? 'en' : 'es';
-    localTrBtn.disabled = true;
+    if (captionBtn.disabled) return;
+    const useWorker=onPhone || isMobileLayout();
+    const cancel=document.getElementById('cancel-translation')!;
+    const controller=new AbortController();
+    const original=loadedVideo;
+    const snapshot=JSON.stringify(captions);
+    const wake=keepAwake();
+    if (isPlaying) playPause.click();
+    if(useWorker) {
+      cancel.classList.remove('hidden');
+      cancel.onclick=()=>controller.abort();
+    }
+    localTrBtn.disabled=captionBtn.disabled=ctlQuality.disabled=resetBtn.disabled=phone('exit').disabled=true;
     localTrStatus.textContent = 'Preparando el traductor…';
     const engine = (document.getElementById('local-tr-engine') as HTMLSelectElement).value as TranslateEngine;
     try {
-      const out = await translateLines(captions, src, tgt, (p) => {
+      localTrStatus.scrollIntoView({block:'center'});
+      await releaseWhisper();
+      const progress:NonNullable<Parameters<typeof translateLines>[3]> = p => {
         localTrStatus.textContent = p.stage === 'download'
           ? `Descargando el idioma de Chrome (solo la primera vez)… ${Math.round(p.fraction * 100)}%`
           : p.stage === 'biblia'
@@ -2785,8 +3052,11 @@ Continue?`;
             : p.stage === 'neural'
               ? `Cargando el traductor inteligente (~75 MB solo la primera vez)… ${Math.round(p.fraction * 100)}%`
               : `Traduciendo… ${Math.round(p.fraction * 100)}%`;
-      }, undefined, engine);
-      const info = lastTranslateInfo();
+      };
+      const {out,info}=useWorker
+        ? await mobileTranslation(captions,src,tgt,engine,progress,controller.signal)
+        : {out:await translateLines(captions,src,tgt,progress,undefined,engine),info:lastTranslateInfo()};
+      if (original!==loadedVideo || JSON.stringify(captions)!==snapshot) throw new Error('Los subtítulos cambiaron. Volvé a traducir para conservar tus cambios.');
       // Orden: español en amarillo ARRIBA (2º idioma) e inglés en blanco ABAJO (principal).
       if (src === 'es') {
         const es = captions.map(l => ({ start: l.start, end: l.end, text: l.text }));
@@ -2805,7 +3075,11 @@ Continue?`;
     } catch (e: any) {
       localTrStatus.textContent = '✗ ' + (e?.message || String(e));
     } finally {
-      localTrBtn.disabled = false;
+      wake();
+      cancel.classList.add('hidden');
+      cancel.onclick=null;
+      localTrBtn.disabled=ctlQuality.disabled=resetBtn.disabled=phone('exit').disabled=false;
+      captionBtn.disabled=!loadedVideo;
     }
   });
 
@@ -2961,7 +3235,8 @@ Continue?`;
   function exportQuality(lv: LoadedVideo, opts: { originalAs?: number } = {}) {
     let short = Number(qRes.value) || 0;
     if (!short && opts.originalAs) short = opts.originalAs;
-    const { width, height } = short ? scaleToShortSide(lv.width, lv.height, short) : { width: Math.floor(lv.width / 2) * 2, height: Math.floor(lv.height / 2) * 2 };
+    const size = frameSize(lv.width, lv.height, framing.ratio);
+    const {width,height} = scaleToShortSide(size.width,size.height,short || Math.min(size.width,size.height));
     const k = PESO_K[qPeso.value] ?? 6;
     const bitrate = Math.round(Math.min(16_000_000, Math.max(600_000, width * height * k)));
     return { width, height, bitrate };
@@ -2970,11 +3245,12 @@ Continue?`;
     try { localStorage.setItem('yeshua.calidad', JSON.stringify({ res: qRes.value, peso: qPeso.value })); } catch { /* */ }
     const lv = loadedVideo;
     if (!lv) { qEst.textContent = ''; return; }
-    const shortOrig = Math.min(lv.width, lv.height);
+    const size = frameSize(lv.width, lv.height, framing.ratio);
+    const shortOrig = Math.min(size.width, size.height);
     Array.from(qRes.options).forEach(o => { const v = Number(o.value); o.disabled = v > 0 && v > shortOrig; });
     if (qRes.selectedOptions[0]?.disabled) qRes.value = '0';
     phone('quality').textContent = (qRes.value === '0' ? 'Original' : qRes.value + 'p') + ' ▾';
-    qRes.options[0].textContent = `Original (${lv.width}×${lv.height})`;
+    qRes.options[0].textContent = `Original (${size.width}×${size.height})`;
     const q = exportQuality(lv);
     const mb = ((q.bitrate + 160_000) * outputDuration(lv.durationSec, edits.cuts) / 8) / 1048576;
     qEst.textContent = `Sale en ${q.width}×${q.height} · ≈ ${mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : Math.round(mb) + ' MB'} en total`;
@@ -3026,7 +3302,7 @@ Continue?`;
     if (fastPathAvailable(lv.file)) {
       try {
         const result = await fastBurnVideo({
-          edits: ed.edits,
+          framing: {...framing}, edits: ed.edits,
           file: lv.file,
           width: q.width,
           height: q.height,
@@ -3073,6 +3349,7 @@ Continue?`;
       reportStart({ path: 'realtime', why: 'not mp4/mov' });
     }
     const result = await burnVideo({
+      framing: {...framing},
       videoEl: hiddenVideo,
       width: q.width,
       height: q.height,
@@ -3087,7 +3364,7 @@ Continue?`;
 
   // ── Burn ────────────────────────────────────────────────────────
   burnBtn.addEventListener('click', async () => {
-    if (!loadedVideo || captions.length === 0) return;
+    if (!loadedVideo) return;
     trackStep('burn_clicked', { sec: Math.round(loadedVideo.durationSec), lines: captions.length, preset: style.preset || 'custom', ...(captionModel ? modelMeta() : {}) });
     exportedThisFile = false;
     hideSupport();
@@ -3280,7 +3557,7 @@ Continue?`;
       const ed = await editsForBurn(width, height, st => { burnEta.textContent = st; });
       edRelease = ed.release;
       await fastBurnVideo({
-        edits: ed.edits, file: lv.file, width, height, durationSec: lv.durationSec,
+        framing: {...framing}, edits: ed.edits, file: lv.file, width, height, durationSec: lv.durationSec,
         captions: withSubs ? captions : [], second: withSubs ? second : null, style, bitrate,
         split: {
           atSec: cutsAt,
@@ -3309,7 +3586,7 @@ Continue?`;
       edRelease();
       releaseAwake();
       syncWhatsAppState();
-      burnBtn.disabled = captions.length === 0;
+      burnBtn.disabled = !loadedVideo;
       burnDiscordBtn.disabled = captions.length === 0;
     }
   });
@@ -3372,7 +3649,7 @@ Continue?`;
       const ed = await editsForBurn(width, height, st => { burnEta.textContent = st; });
       edRelease = ed.release;
       await fastBurnVideo({
-        edits: ed.edits,
+        framing: {...framing}, edits: ed.edits,
         file: lv.file,
         width,
         height,
@@ -3542,7 +3819,7 @@ Continue?`;
   // Enable Discord button when captions exist
   function syncBurnButtonsState() {
     const enabled = !!loadedVideo && captions.length > 0;
-    burnBtn.disabled = !enabled;
+    burnBtn.disabled = !loadedVideo;
     burnDiscordBtn.disabled = !enabled;
     syncWhatsAppState();
   }
@@ -3596,6 +3873,8 @@ Continue?`;
     if (loadedVideo) revokeLoaded(loadedVideo);
     loadedVideo = null;
     captions = [];
+    finishMenu();
+    framing = newFrame();
     stopStrip();
     lastVolume = '100';
     leaveClipTools();
@@ -3916,5 +4195,27 @@ Continue?`;
       .cc-topbar {padding-block:0}
       .cc-transport {height:40px}
     }
+  }
+  #mobile-menu {display:none}
+  @media(max-width:1023px){
+    .cc-rail.menu-open {display:none}
+    .cc-rail button span {max-width:88px;line-height:13px;text-wrap:balance}
+    #mobile-menu:not([hidden]) {position:fixed;display:flex;align-items:center;bottom:0;left:0;right:0;z-index:65;background:#252525;color:#eee;padding:0 6px env(safe-area-inset-bottom);min-height:calc(76px + env(safe-area-inset-bottom))}
+    #mobile-back,#mobile-accept {flex:0 0 36px;font-size:23px;height:56px;border-radius:6px;background:#393939}
+    #mobile-accept {color:#35d9df;background:transparent}
+    #mobile-choices {display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;gap:3px;flex:1;min-width:0}
+    #mobile-choices button {display:flex;position:relative;flex:1 0 auto;flex-direction:column;align-items:center;justify-content:flex-start;padding:15px 7px 0;gap:6px;font-size:11px;line-height:13px;min-width:66px;height:76px}
+    #mobile-choices span {text-wrap:balance;max-width:87px}
+    #mobile-choices button:disabled {color:#aaa}
+    #mobile-choices small {position:absolute;top:0;background:#383838;padding:0 4px;border-radius:3px;font-size:8px}
+    #mobile-choices.ratios button {justify-content:flex-end;padding:5px 6px 8px;min-width:54px}
+    #mobile-choices.ratios svg {background:#393939;border-radius:4px;padding:2px}
+    #mobile-choices.ratios button[aria-pressed=true] svg {outline:2px solid white}
+    #mobile-options:not(:empty) {position:absolute;bottom:100%;left:0;right:0;max-height:32dvh;overflow:auto;padding:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#252525;border-radius:14px 14px 0 0;font-size:12px}
+    #mobile-options p {width:100%;text-align:center;color:#ddd}
+    #mobile-options button {background:#414141;border-radius:8px;padding:10px}
+    #mobile-options button[aria-pressed=true] {color:#25eeee}
+    #mobile-options input[type=range] {accent-color:#0dcada;flex:1;min-width:96px;height:36px}
+    #mobile-options input[type=color] {width:46px;border:0}
   }
 </style>

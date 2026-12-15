@@ -18,6 +18,8 @@ export function loadNeural(src: 'es' | 'en', tgt: 'es' | 'en', onProgress?: (fra
     const p = pipeline('translation', `Xenova/opus-mt-${key}`, {
       dtype: 'q8',
       device: 'wasm', // probado en Chromium: sin esto no crea la sesión
+      // Avoid TransposeDQWeightsForMatMulNBits on quantized shared weights in ORT Web.
+      ...(typeof window !== 'undefined' || typeof self !== 'undefined' ? { session_options: { graphOptimizationLevel: 'basic' as const } } : {}),
       progress_callback: (e: any) => {
         if (e.status !== 'progress' || !e.total) return;
         files.set(e.file, { loaded: e.loaded, total: e.total });
