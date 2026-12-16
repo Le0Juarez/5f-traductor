@@ -1271,7 +1271,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const tick = (now:number) => {
       if (!loadedVideo) return;
       rafId = requestAnimationFrame(tick);
-      if (document.hidden || captionStage || localTrBtn.disabled) return;
+      if (document.hidden || captionStage || localTrBtn.disabled || burnBtn.disabled) return;
       if (now-lastDraw < (litePreview.checked ? (isPlaying ? 48 : 250) : (isPlaying ? 30 : 100))) return;
       lastDraw = now;
       if (edits.cuts.length && isPlaying) {
@@ -2818,7 +2818,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     else if (e.key === 's' || e.key === 'S') { tlSplit(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { if (tlSel) { e.preventDefault(); tlDelete(); } }
   });
-  setInterval(() => { if (!document.hidden) tlRender(); }, 400);
+  setInterval(() => { if (!document.hidden && !captionStage && !localTrBtn.disabled && !burnBtn.disabled) tlRender(); }, 400);
   window.addEventListener('resize', () => {
     if (!loadedVideo) return;
     const atFit = tlZoom.value === '0';
@@ -3243,7 +3243,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         if (p.percent != null) setBar(30 + p.percent * 0.65);
         // Show the words as they arrive: on a slow machine this is the only sign that
         // the run is alive between two progress steps.
-        if (p.preview && captions.length === 0) {
+        if (p.preview && !job && captions.length === 0) {
           captionsList.textContent = '';
           const live = document.createElement('p');
           live.className = 'text-slate-400 text-sm italic';
@@ -3291,10 +3291,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       setBar(100);
       partial=undefined;
       captions = lines;
-      if(job)setSecond(null);
       forgetBridgeUndo();
       forgetTimingUndo();
-      renderCaptionsList();
+      if(job)setSecond(null);else renderCaptionsList();
       trackStep('transcribe_done', { lines: lines.length, lang: ctlLanguage.value, device: getActiveDevice() || 'unknown', mode: getLastTimestampMode() || 'unknown', sec: Math.round(dur), inferSec, retriedOnCpu, gpuDegenerate, words: lines.reduce((n, l) => n + l.text.split(/\s+/).filter(Boolean).length, 0), dtype: getActiveDevice() === 'webgpu' ? gpuDtypeName() : 'q4', ...(whisperTask() === 'translate' ? { tr: 1 } : {}), ...wordMeta(), ...modelMeta() });
       captionModel = modelArm();
       // The smaller model (phone A/B arm) is less accurate, so say so where the result
@@ -3638,7 +3637,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const useWorker=!!job || onPhone || isMobileLayout();
     const cancel=document.getElementById('cancel-translation')!;
     const original=loadedVideo;
-    const snapshot=JSON.stringify(captions);
+    // Only send the text and cue boundaries. Word-level timing stays in the editor.
+    const snapshot=captions.map(({start,end,text})=>({start,end,text}));
     const wake=keepAwake();
     if (isPlaying) playPause.click();
     if(useWorker) {
@@ -3661,15 +3661,15 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               : `Traduciendo… ${Math.round(p.fraction * 100)}%`;
       };
       const {out,info}=useWorker
-        ? await mobileTranslation(captions,src,tgt,engine,progress,controller.signal,!!job)
-        : {out:await translateLines(captions,src,tgt,progress,undefined,engine),info:lastTranslateInfo()};
-      if (original!==loadedVideo || JSON.stringify(captions)!==snapshot) throw new Error('Los subtítulos cambiaron. Volvé a traducir para conservar tus cambios.');
+        ? await mobileTranslation(snapshot,src,tgt,engine,progress,controller.signal,!!job)
+        : {out:await translateLines(snapshot,src,tgt,progress,undefined,engine),info:lastTranslateInfo()};
+      if (original!==loadedVideo || captions.length!==snapshot.length ||
+          captions.some((c,i)=>c.start!==snapshot[i].start || c.end!==snapshot[i].end || c.text!==snapshot[i].text)) throw new Error('Los subtítulos cambiaron. Volvé a traducir para conservar tus cambios.');
       // Orden: español en amarillo ARRIBA (2º idioma) e inglés en blanco ABAJO (principal).
       if (src === 'es') {
-        const es = captions.map(l => ({ start: l.start, end: l.end, text: l.text }));
+        const es = captions;
         captions = out;
         forgetBridgeUndo();
-        renderCaptionsList();
         setSecond(es, 'bridge');
       } else {
         setSecond(out, 'bridge');

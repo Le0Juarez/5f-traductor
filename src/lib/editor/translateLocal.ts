@@ -8,6 +8,37 @@ import type { CaptionLine } from './captionCleanup';
 import { applyGlossary } from './glossary';
 import { loadBibleEngine, translateText, translateWithVerses, type BibleEngine } from './bibleEngine';
 
+// Only join nearby fragments with a grammatical link. Preserve separate cues
+// for speakers, pauses, complete sentences and references containing numbers.
+function linked(a:CaptionLine,b:CaptionLine,source:'es'|'en'){
+  const left=a.text.trim(), right=b.text.trim();
+  if(!left || !right || b.start<a.end || b.start-a.end>.35 || b.end-a.start>8 ||
+    a.end-a.start<.6 || b.end-b.start<.6 || left.length+right.length>145 ||
+    /[.!?…:;¿¡\d\n]|^[-–—]/u.test(left) || /^[-–—]|[\d\n:¿¡]|[.!?…]\s+\S/u.test(right) ||
+    !/^\p{Ll}/u.test(right) || left.split(/\s+/).length<2 || right.split(/\s+/).length<2)return false;
+  return source==='es'
+    ? /(?:^|\s)(que|de|en|para|con|por|y|la|el|los|las|un|una|a)$/i.test(left) || /^(porque|aunque|pero|cuando|que|para que)\s/i.test(right)
+    : /(?:^|\s)(the|a|an|to|of|in|with|that|and|for|was|were|have|has|will|can)$/i.test(left) || /^(because|although|but|when|that|so that)\s/i.test(right);
+}
+
+// Prefer clause boundaries near the original split. Fall back to separate
+// translations if the result is too short or cannot fit both captions.
+function divideTranslation(result:string,a:string,b:string,target:'es'|'en'){
+  const words=result.trim().split(/\s+/);
+  const n=a.length+b.length;
+  if(words.length<4 || result.length<n*.42 || result.length>n*2.1)return;
+  const connector=target==='es'?/^(que|porque|aunque|pero|cuando|y)$/i:/^(that|because|although|but|when|and)$/i;
+  let best=Infinity, pair:string[]|undefined;
+  for(let i=2;i<=words.length-2;i++){
+    const left=words.slice(0,i).join(' '), right=words.slice(i).join(' ');
+    const distance=Math.abs(left.length/result.length-a.length/n);
+    if(distance>.19 || left.length>90 || right.length>90)continue;
+    const score=distance-(/[,;:]$/.test(left)||connector.test(words[i]) ? 0.14 : 0);
+    if(score<best){best=score;pair=[left,right]}
+  }
+  return pair;
+}
+
 declare global {
   // eslint-disable-next-line no-var
   var Translator: {
@@ -124,6 +155,20 @@ export async function translateLines(
       if (signal?.cancelled) throw new Error('Traducción cancelada.');
       const l = lines[i];
       const text = l.text.replace(/\s*\n\s*/g, ' ').trim();
+      const next=lines[i+1];
+      if(!replaceVerses && (neural || translator) && next && linked(l,next,source)){
+        const tail=next.text.trim();
+        const joined=await base(text+' '+tail);
+        if(signal?.cancelled)throw Error('Traducción cancelada.');
+        const pair=divideTranslation(joined,text,tail,target);
+        if(pair){
+          out.push({start:l.start,end:l.end,text:pair[0]}, {start:next.start,end:next.end,text:pair[1]});
+          i++;
+          onProgress?.({stage:'translate',fraction:(i+1)/lines.length});
+          if(i%25<2)await new Promise(r=>setTimeout(r,0));
+          continue;
+        }
+      }
       let tr = '';
       if (text) {
         if (bible && replaceVerses) {
