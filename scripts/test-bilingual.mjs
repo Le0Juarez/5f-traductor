@@ -7,7 +7,7 @@ const result=await build({
   plugins:[{name:'speech-stub',setup(b){
     b.onResolve({filter:/^\.\/(whisper|videoLoader)$/},({path})=>({path,namespace:'fake'}));
     b.onLoad({filter:/.*/,namespace:'fake'},()=>({contents:`
-      export const loadWhisper=async()=>({run:async()=>"en"});
+      export const loadWhisper=async()=>({run:async audio=>{globalThis.probeSize=audio.length;return "en"}});
       export const extractAudioForWhisper=()=>{};
       export async function transcribe(chunk){
         const end=chunk.length/16000;
@@ -20,7 +20,11 @@ assert.equal(spokenLanguage([{text:'Que el Señor te bendiga'}]),'es');
 assert.equal(spokenLanguage([{text:'May the Lord bless you'}]),'en');
 const audio=new Float32Array(600*16000).fill(.1);
 const abort=new AbortController();
+// A delayed onset used to produce a 30.2s probe. Keep padding in the
+// language detector without trimming the actual recording.
+audio.fill(0,0,16000);
 const lines=await bySection(audio,'auto',null,{},abort.signal);
+assert.equal(globalThis.probeSize,28*16000);
 assert.ok(lines.length>=8);
 assert.equal(lines[0].start,0);
 assert.equal(lines.at(-1).end,600);

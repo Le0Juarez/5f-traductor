@@ -78,7 +78,10 @@ export async function bySection(audio:Float32Array,lang:string,progress:Paramete
         const runner=await loadWhisper();
         let first=0;
         while(first<speech.length && Math.abs(speech[first])<.002)first++;
-        const sample=speech.slice(Math.max(0,first-3200),first+30*hz);
+        // Leave room for zero padding. On real speech a full 30s window
+        // can yield Whisper's no-speech token instead of a language.
+        const probeStart=Math.max(0,first-3200);
+        const sample=speech.slice(probeStart,probeStart+28*hz);
         lang=await runner.run(sample,{detect:true},{onFraction:()=>{},onText:()=>{}});
         signal.throwIfAborted();
         detected?.(lang);

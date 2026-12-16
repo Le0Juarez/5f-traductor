@@ -1,3 +1,5 @@
+import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
+import mjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import { languageProbe } from './languageProbe';
 // Whisper on the CPU (WASM) backend, off the page's thread.
 //
@@ -16,6 +18,9 @@ import { pipeline, env, WhisperTextStreamer } from '@huggingface/transformers';
 import { createWindowTracker } from './whisperProgress';
 import { withWhisperPrompt } from './bibleContext';
 
+if (env.backends.onnx?.wasm) {
+  env.backends.onnx.wasm.wasmPaths = {wasm:new URL(wasm,self.location.href).href,mjs:new URL(mjs,self.location.href).href};
+}
 env.useBrowserCache = true;
 env.allowLocalModels = false;
 env.allowRemoteModels = true;
