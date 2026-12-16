@@ -72,8 +72,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         </button>
       </div>
       <label class="auto-mode"><input id="auto-mode" type="checkbox" checked/> Subtítulos automáticos · ES ↔ EN</label>
-      <small>Se guarda el último borrador de subtítulos en este navegador. Volvé a elegir el mismo video para recuperarlo.</small>
-      <button type="button" hidden id="forget-draft" class="text-xs underline">Borrar borrador local</button>
+      <small>Los subtítulos, estilos y cortes se guardan en este navegador. Elegí el mismo video para continuar.</small>
+      <button type="button" hidden id="forget-draft" class="text-xs underline">Administrar borradores</button>
+      <div hidden id="draft-list" class="text-xs break-all"></div>
       <label class="auto-mode lite-preview"><input id="lite-preview" type="checkbox"/> Vista previa liviana</label>
       <small>Reduce el trabajo de pantalla. Conserva el modelo de traducción y la calidad de exportación.</small>
       <p class="mt-6 text-xs text-slate-500">
@@ -727,7 +728,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   import { SECOND_DEFAULTS, secondFromTexts, type SecondTrack } from '../../lib/editor/secondTrack';
   import { translateLines, lastTranslateInfo, type TranslateEngine } from '../../lib/editor/translateLocal';
   import { mobileTranslation } from '../../lib/editor/mobileTranslation';
-  import { bySection, speechAudio, spokenLanguage } from '../../lib/editor/bilingual';
+  import { type SectionProgress, bySection, speechAudio, spokenLanguage } from '../../lib/editor/bilingual';
   import { stopSpeech, releaseWhisper, setQuality, getQuality } from '../../lib/editor/whisper';
   import '@fontsource/montserrat/latin-700.css';
   import '@fontsource/bebas-neue/latin-400.css';
@@ -786,7 +787,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   });
 
   // ── State ───────────────────────────────────────────────────────
-  let style: SubtitleStyle = DEFAULT_STYLE;
+  let style: SubtitleStyle = {...DEFAULT_STYLE};
   let loadedVideo: LoadedVideo | null = null;
   let captions: CaptionLine[] = [];
   // Optional second language, burned next to the main captions (null = none).
@@ -1038,37 +1039,52 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if (files.length) routeFiles(files, 'drop');
   });
 
-  // One local checkpoint. Never store the media or block editing on storage errors.
+  // Each file has an independent local record. Keep reading the single old draft.
   const draftKey='leo.cues.v1';
+  let partial:SectionProgress|undefined;
   const forgetDraft=document.getElementById('forget-draft')!;
+  const draftList=document.getElementById('draft-list')!;
+  const keys=()=>Object.keys(localStorage).filter(k=>k===draftKey||k.startsWith(draftKey+'.'));
+  const currentKey=()=>draftKey+'.'+draftId;
   let draftId='', draftTimer=0, draftDirty=false, draftWarning=false;
   function draftProblem(){
     if(draftWarning)return;
     draftWarning=true;
     alert('No se pudo guardar o recuperar el borrador en este navegador. Antes de salir, descargá los subtítulos.');
   }
-  function eraseDraft(){
-    localStorage.removeItem(draftKey);
-    forgetDraft.hidden=true;
+  function listDrafts(){
+    draftList.replaceChildren();
+    for(const key of keys()){
+      const name=JSON.parse(key===draftKey?JSON.parse(localStorage.getItem(key)!).id:key.slice(draftKey.length+1))[0];
+      const row=document.createElement('div'), remove=document.createElement('button');
+      row.textContent=name+' · ';
+      remove.type='button';remove.textContent='Borrar';remove.className='p-2 underline';
+      remove.onclick=()=>{
+        if(confirm('¿Borrar el borrador de '+name+'?')){
+          try{localStorage.removeItem(key);listDrafts()}catch{draftProblem()}
+        }
+      };
+      row.append(remove);draftList.append(row);
+    }
+    forgetDraft.hidden=!draftList.childElementCount;
   }
-  try{forgetDraft.hidden=!localStorage.getItem(draftKey)}catch{}
+  try{forgetDraft.hidden=!keys().length}catch{}
   forgetDraft.onclick=e=>{
     e.stopPropagation();
-    if(confirm('¿Borrar el último borrador de subtítulos de este navegador?')){
-      try{eraseDraft()}catch{draftProblem()}
-    }
+    draftList.hidden=!draftList.hidden;
+    if(!draftList.hidden)try{listDrafts()}catch{draftProblem()}
   };
   function saveDraft(){
     clearTimeout(draftTimer);
     if(!draftId || !draftDirty || !loadedVideo)return;
     try{
-      if(captions.length || second?.lines.length){
-        localStorage.setItem(draftKey,JSON.stringify({id:draftId,lang:ctlLanguage.value,
-          main:captions,upper:second?.lines||[]}));
-        forgetDraft.hidden=false;
-      }else if(JSON.parse(localStorage.getItem(draftKey)||'null')?.id===draftId){
-        eraseDraft();
-      }
+      if(captions.length || second?.lines.length || edits.splits.length || edits.cuts.length || partial){
+        const {lines,...upperStyle}=second||{lines:[]};
+        localStorage.setItem(currentKey(),JSON.stringify({id:draftId,lang:ctlLanguage.value,
+          main:captions,upper:lines,style,upperStyle,editing:snapshotCuts(),partial}));
+      }else localStorage.removeItem(currentKey());
+      if(JSON.parse(localStorage.getItem(draftKey)||'null')?.id===draftId)localStorage.removeItem(draftKey);
+      forgetDraft.hidden=!keys().length;
       draftDirty=false;
     }catch{draftProblem()}
   }
@@ -1092,15 +1108,32 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       if(loadedVideo?.file!==file)return;
       draftId=JSON.stringify([file.name,file.size,file.lastModified,Array.from(new Uint8Array(hash))]);
       if(!allowRestore || captions.length || second){queueDraft();return}
-      const d=JSON.parse(localStorage.getItem(draftKey)||'null');
+      const d=JSON.parse(localStorage.getItem(currentKey())||localStorage.getItem(draftKey)||'null');
       if(!d || d.id!==draftId)return;
       const valid=(a:unknown)=>Array.isArray(a)&&a.every(c=>typeof c?.text==='string'&&Number.isFinite(c.start)&&Number.isFinite(c.end));
-      if(!valid(d.main)||!valid(d.upper)||!(d.main.length||d.upper.length))return;
-      if(!confirm('Encontramos subtítulos guardados para este video. ¿Querés recuperar los textos y sus tiempos?'))return;
+      if(!valid(d.main)||!valid(d.upper))return;
+      const checkpoint=d.partial;
+      const resume=checkpoint && !d.main.length && !d.upper.length && valid(checkpoint.lines)
+        && ['auto','es','en'].includes(checkpoint.language) && Number.isSafeInteger(checkpoint.offset)
+        && checkpoint.offset>0 && checkpoint.offset<loadedVideo.durationSec*16000;
+      if(!confirm(resume?'¿Retomar la transcripción desde '+fmtTime(checkpoint.offset/16000)+'?':'¿Recuperar los subtítulos, estilos y cortes guardados para este video?'))return;
       captions=d.main;
       ctlLanguage.value=['es','en'].includes(d.lang)?d.lang:'auto';
-      style={...DEFAULT_STYLE};applyStyleToControls();
+      style={...DEFAULT_STYLE,...d.style};applyStyleToControls();
+      const edit=d.editing;
+      const duration=loadedVideo.durationSec;
+      if(Array.isArray(edit?.splits)&&edit.splits.every((t:number)=>t>0&&t<duration&&Number.isFinite(t))
+        &&Array.isArray(edit.cuts)&&edit.cuts.every((r:Range)=>Number.isFinite(r.start)&&Number.isFinite(r.end)&&r.start>=0&&r.end<=duration&&r.start<r.end)){
+        edits.splits=edit.splits;edits.cuts=edit.cuts;renderMedia();
+      }
       setSecond(d.upper);syncTranslateRow();
+      if(second && d.upperStyle){
+        Object.assign(second,d.upperStyle,{lines:d.upper});
+        secondColor.value=second.color;secondScale.value=String(second.scale*100);
+        renderCaptionsList();drawPreview(hiddenVideo.currentTime);
+      }
+      if(resume){partial=checkpoint;void bilingual(false,partial);return true}
+      if(!captions.length&&!second)return;
       notice.hidden=false;stop.hidden=false;stop.textContent='Cerrar';
       noticeText.textContent='Subtítulos recuperados. Revisá el resultado antes de exportar.';
       if(!d.upper.length)offerStep('Traducir',()=>{if(captions.length&&!second)void bilingual(true)});
@@ -1127,8 +1160,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const allowRestore=!subtitle && !pendingSubtitle;
       const run=allowRestore && (document.querySelector('#auto-mode') as HTMLInputElement).checked;
       await handleFile(video);
-      if(loadedVideo && loadedVideo!==previous)await openDraft(video,allowRestore);
-      if(run && loadedVideo?.file===video && loadedVideo!==previous && !captions.length && !second){
+      const resuming=loadedVideo && loadedVideo!==previous && await openDraft(video,allowRestore);
+      if(run && !resuming && loadedVideo?.file===video && loadedVideo!==previous && !captions.length && !second){
         style={...DEFAULT_STYLE};applyStyleToControls();
         ctlLanguage.value='auto';
         void bilingual();
@@ -1167,7 +1200,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     showStatus('Loading video…');
     try {
       const incoming = await loadVideoFile(file, p => showStatus(`Cargando… ${p.percent ?? ''}%`));
-      saveDraft();draftId='';draftDirty=false;
+      saveDraft();draftId='';draftDirty=false;partial=undefined;draftList.hidden=true;
+      if(loadedVideo)resetEdits();
       loadedVideo=incoming;
       if(captions.length || second){captions=[];second=null;secondBar.classList.add("hidden");renderCaptionsList();}
       notice.hidden=true;
@@ -1628,6 +1662,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     return { splits: edits.splits.slice(), cuts: edits.cuts.map(c => ({ ...c })) };
   }
   function rememberCuts() {
+    queueDraft();
     pastCuts.push(snapshotCuts());
     if (pastCuts.length > 50) pastCuts.shift();
     futureCuts.length = 0;
@@ -1636,6 +1671,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   function restoreCuts(from: CutState[], to: CutState[]) {
     const state = from.pop();
     if (!state) return;
+    queueDraft();
     to.push(snapshotCuts());
     edits.splits = state.splits;
     edits.cuts = state.cuts;
@@ -2155,6 +2191,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if(studio.hidden)return;
     studio.hidden=true;gridLines.hidden=true;
     if(undo)studioCancel();else studioSave();
+    queueDraft();
     studioCancel=studioSave=()=>{};
     studio.replaceChildren();refreshFrame();
   }
@@ -3115,13 +3152,13 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       ctlOffsetY.dispatchEvent(new Event('input', { bubbles: true }));
     }
   });
-  const endDrag = () => { drag = null; };
+  const endDrag = () => { if(drag)queueDraft();drag = null; };
   previewCanvas.addEventListener('pointerup', endDrag);
   previewCanvas.addEventListener('pointercancel', endDrag);
 
   // Auto-caption
   captionBtn.addEventListener('click',()=>void makeCaptions(new AbortController().signal));
-  async function makeCaptions(signal:AbortSignal) {
+  async function makeCaptions(signal:AbortSignal,resume?:SectionProgress) {
     if (!loadedVideo) return;
     if (localTrBtn.disabled) return;
     captionBtn.disabled = true;
@@ -3220,8 +3257,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const inferStart = performance.now();
       let retriedOnCpu = false;
       let lines: CaptionLine[];
+      const checkpoint=(state:SectionProgress)=>{
+        if(!job||captions.length||second||!draftId)return;
+        partial=state;draftDirty=true;saveDraft();
+      };
       try {
-        lines = await bySection(audio,ctlLanguage.value,onInfer,{task:whisperTask(),portrait:isPortrait(),plain:!!job},signal,lang=>ctlLanguage.value=lang);
+        lines = await bySection(audio,ctlLanguage.value,onInfer,{task:whisperTask(),portrait:isPortrait(),plain:!!job},signal,lang=>ctlLanguage.value=lang,resume,checkpoint);
       } catch (err: any) {
         // WebGPU fp16 sometimes transcribes audible speech to nothing. One retry on the
         // CPU backend turns that from a dead end into a slower success.
@@ -3248,6 +3289,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const inferSec = Math.round((performance.now() - inferStart) / 1000);
 
       setBar(100);
+      partial=undefined;
       captions = lines;
       if(job)setSecond(null);
       forgetBridgeUndo();
@@ -3525,8 +3567,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if (second && source) trackStep('second_added', { src: source, lines: second.lines.length });
     if (loadedVideo) drawPreview(hiddenVideo.currentTime);
   }
-  secondColor.addEventListener('input', () => { if (second) { second.color = secondColor.value; drawPreview(hiddenVideo.currentTime); } });
-  secondScale.addEventListener('input', () => { if (second) { second.scale = (parseInt(secondScale.value, 10) || 75) / 100; drawPreview(hiddenVideo.currentTime); } });
+  secondColor.addEventListener('input', () => { if (second) { queueDraft();second.color = secondColor.value; drawPreview(hiddenVideo.currentTime); } });
+  secondScale.addEventListener('input', () => { if (second) { queueDraft();second.scale = (parseInt(secondScale.value, 10) || 75) / 100; drawPreview(hiddenVideo.currentTime); } });
   document.getElementById('second-srt-btn')!.addEventListener('click', () => {
     if (!loadedVideo) { alert('Primero cargá un video.'); return; }
     secondFileInput.click();
@@ -3675,7 +3717,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     job.abort();if(captionStage) stopSpeech();
     stop.textContent='Cancelando…';
   };
-  async function bilingual(onlyTranslate=false){
+  async function bilingual(onlyTranslate=false,resume?:SectionProgress){
     if(job || !loadedVideo || captionBtn.disabled || localTrBtn.disabled)return;
     const active=job=new AbortController();
     ctlTranslate.checked=false;
@@ -3688,7 +3730,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     },250);
     try{
       if(!onlyTranslate){
-        const lines=await makeCaptions(active.signal);
+        const lines=await makeCaptions(active.signal,resume);
         if(!lines?.length)throw Error('No se encontró voz.');
       }
       saveDraft();
@@ -3705,6 +3747,10 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       offerStep('Exportar',()=>document.getElementById('cc-export-top')!.click());
     }catch(err:any){
       noticeText.textContent=active.signal.aborted?'Cancelado. Podés seguir editando.':(err.message||'Revisá el audio o la conexión.').slice(0,145);
+      if(!translating && partial && !captions.length){
+        noticeText.textContent='Transcripción interrumpida. Podés continuar desde '+fmtTime(partial.offset/16000)+'.';
+        offerStep('Continuar',()=>{if(partial&&!captions.length)void bilingual(false,partial)});
+      }
       if(translating && captions.length && !second){
         const video=loadedVideo;
         noticeText.textContent=(active.signal.aborted?'Traducción cancelada.':noticeText.textContent)+' Conservamos la transcripción en este proyecto.';
@@ -3741,6 +3787,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 
   // ── Style controls ──────────────────────────────────────────────
   function applyStyleToControls() {
+    if(loadedVideo)queueDraft();
     ctlFont.value = style.font;
     ctlWeight.value = String(style.weight);
     ctlSize.value = String(style.size * 100);
@@ -3768,6 +3815,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   applyStyleToControls();
 
   function syncControlsToStyle() {
+    queueDraft();
     style.font = ctlFont.value;
     style.weight = parseInt(ctlWeight.value);
     style.size = parseFloat(ctlSize.value) / 100;
@@ -4518,7 +4566,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   // ── Reset ──────────────────────────────────────────────────────
   resetBtn.addEventListener('click', () => {
     dismiss(true);notice.hidden=true;
-    saveDraft();draftId='';draftDirty=false;
+    saveDraft();draftId='';draftDirty=false;partial=undefined;draftList.hidden=true;
     if (loadedVideo) revokeLoaded(loadedVideo);
     loadedVideo = null;
     captions = [];

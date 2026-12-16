@@ -29,6 +29,16 @@ for(const [i,l] of lines.entries()){
   assert.equal(l.words[0].start,l.start);
   assert.equal(l.words[0].end,l.end);
 }
+let saved;
+await assert.rejects(bySection(audio,'auto',null,{},abort.signal,null,null,state=>{
+  saved=state;
+  throw Error('interrupted');
+}),/interrupted/);
+assert.ok(saved.offset>0 && saved.offset<audio.length);
+assert.equal(saved.language,'en');
+// The first section must not be recognized twice.
+audio.fill(0,0,saved.offset);
+assert.deepEqual(await bySection(audio,'auto',null,{},abort.signal,null,saved),lines);
 abort.abort();
 await assert.rejects(bySection(audio,'auto',null,{},abort.signal),{name:'AbortError'});
 await assert.rejects(bySection(audio.fill(0),'auto',null,{},new AbortController().signal),/voz/);

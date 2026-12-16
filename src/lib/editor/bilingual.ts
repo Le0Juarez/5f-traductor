@@ -46,10 +46,15 @@ export function spokenLanguage(lines:CaptionLine[]){
 }
 
 // Cut near a pause, never duplicate the boundary. Preserve absolute word times.
-export async function bySection(audio:Float32Array,lang:string,progress:Parameters<typeof transcribe>[2],opts:Parameters<typeof transcribe>[3],signal:AbortSignal,detected?:(value:string)=>void){
-  const lines:CaptionLine[]=[];
+export type SectionProgress={offset:number,lines:CaptionLine[],language:string};
+export async function bySection(audio:Float32Array,lang:string,progress:Parameters<typeof transcribe>[2],opts:Parameters<typeof transcribe>[3],signal:AbortSignal,detected?:(value:string)=>void,
+  resume?:SectionProgress, checkpoint?:(state:SectionProgress)=>void){
+  const resumeAt=resume?.offset??0;
+  if(!Number.isSafeInteger(resumeAt)||resumeAt<0||resumeAt>=audio.length)throw Error('El avance guardado no coincide con el audio.');
+  if(resume)lang=resume.language;
+  const lines:CaptionLine[]=resume?resume.lines.slice():[];
   const hz=16000;
-  for(let from=0;from<audio.length;){
+  for(let from=resumeAt;from<audio.length;){
     signal.throwIfAborted();
     let end=audio.length;
     if(end-from>75*hz){
@@ -85,6 +90,7 @@ export async function bySection(audio:Float32Array,lang:string,progress:Paramete
 
     }
     from=end;
+    if(end<audio.length)checkpoint?.({offset:end,lines:lines.slice(),language:lang});
     progress?.({stage:'transcribing',percent:100*from/audio.length});
   }
   signal.throwIfAborted();
