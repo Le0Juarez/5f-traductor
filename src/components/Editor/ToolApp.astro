@@ -72,6 +72,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         </button>
       </div>
       <label class="auto-mode"><input id="auto-mode" type="checkbox" checked/> Subtítulos automáticos · ES ↔ EN</label>
+      <small>Se guarda el último borrador de subtítulos en este navegador. Volvé a elegir el mismo video para recuperarlo.</small>
+      <button type="button" hidden id="forget-draft" class="text-xs underline">Borrar borrador local</button>
       <label class="auto-mode lite-preview"><input id="lite-preview" type="checkbox"/> Vista previa liviana</label>
       <small>Reduce el trabajo de pantalla. Conserva el modelo de traducción y la calidad de exportación.</small>
       <p class="mt-6 text-xs text-slate-500">
@@ -1036,6 +1038,76 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if (files.length) routeFiles(files, 'drop');
   });
 
+  // One local checkpoint. Never store the media or block editing on storage errors.
+  const draftKey='leo.cues.v1';
+  const forgetDraft=document.getElementById('forget-draft')!;
+  let draftId='', draftTimer=0, draftDirty=false, draftWarning=false;
+  function draftProblem(){
+    if(draftWarning)return;
+    draftWarning=true;
+    alert('No se pudo guardar o recuperar el borrador en este navegador. Antes de salir, descargá los subtítulos.');
+  }
+  function eraseDraft(){
+    localStorage.removeItem(draftKey);
+    forgetDraft.hidden=true;
+  }
+  try{forgetDraft.hidden=!localStorage.getItem(draftKey)}catch{}
+  forgetDraft.onclick=e=>{
+    e.stopPropagation();
+    if(confirm('¿Borrar el último borrador de subtítulos de este navegador?')){
+      try{eraseDraft()}catch{draftProblem()}
+    }
+  };
+  function saveDraft(){
+    clearTimeout(draftTimer);
+    if(!draftId || !draftDirty || !loadedVideo)return;
+    try{
+      if(captions.length || second?.lines.length){
+        localStorage.setItem(draftKey,JSON.stringify({id:draftId,lang:ctlLanguage.value,
+          main:captions,upper:second?.lines||[]}));
+        forgetDraft.hidden=false;
+      }else if(JSON.parse(localStorage.getItem(draftKey)||'null')?.id===draftId){
+        eraseDraft();
+      }
+      draftDirty=false;
+    }catch{draftProblem()}
+  }
+  function queueDraft(){
+    if(!draftId)return;
+    draftDirty=true;
+    clearTimeout(draftTimer);
+    draftTimer=window.setTimeout(saveDraft,450);
+  }
+  window.addEventListener('pagehide',saveDraft);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft()});
+  captionsList.addEventListener('input',queueDraft);
+  async function openDraft(file:File,allowRestore:boolean){
+    try{
+      // Sample three small regions instead of reading a long video into memory.
+      const sample=new Blob([0,.5,1].map(x=>{
+        const start=Math.floor(Math.max(0,file.size-16384)*x);
+        return file.slice(start,start+16384);
+      }));
+      const hash=await crypto.subtle.digest('SHA-256',await sample.arrayBuffer());
+      if(loadedVideo?.file!==file)return;
+      draftId=JSON.stringify([file.name,file.size,file.lastModified,Array.from(new Uint8Array(hash))]);
+      if(!allowRestore || captions.length || second){queueDraft();return}
+      const d=JSON.parse(localStorage.getItem(draftKey)||'null');
+      if(!d || d.id!==draftId)return;
+      const valid=(a:unknown)=>Array.isArray(a)&&a.every(c=>typeof c?.text==='string'&&Number.isFinite(c.start)&&Number.isFinite(c.end));
+      if(!valid(d.main)||!valid(d.upper)||!(d.main.length||d.upper.length))return;
+      if(!confirm('Encontramos subtítulos guardados para este video. ¿Querés recuperar los textos y sus tiempos?'))return;
+      captions=d.main;
+      ctlLanguage.value=['es','en'].includes(d.lang)?d.lang:'auto';
+      style={...DEFAULT_STYLE};applyStyleToControls();
+      setSecond(d.upper);syncTranslateRow();
+      notice.hidden=false;stop.hidden=false;stop.textContent='Cerrar';
+      noticeText.textContent='Subtítulos recuperados. Revisá el resultado antes de exportar.';
+      if(!d.upper.length)offerStep('Traducir',()=>{if(captions.length&&!second)void bilingual(true)});
+      else offerStep('Exportar',()=>document.getElementById('cc-export-top')!.click());
+    }catch{draftProblem()}
+  }
+
   // Subtitles that arrived before the video: imported as soon as a video is loaded.
   let pendingSubtitle: File | null = null;
 
@@ -1052,9 +1124,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if (video) {
       const previous = loadedVideo;
       if(job) return;
-      const run=!subtitle && !pendingSubtitle && (document.querySelector('#auto-mode') as HTMLInputElement).checked;
+      const allowRestore=!subtitle && !pendingSubtitle;
+      const run=allowRestore && (document.querySelector('#auto-mode') as HTMLInputElement).checked;
       await handleFile(video);
-      if(run && loadedVideo && loadedVideo!==previous && !captions.length){
+      if(loadedVideo && loadedVideo!==previous)await openDraft(video,allowRestore);
+      if(run && loadedVideo?.file===video && loadedVideo!==previous && !captions.length && !second){
         style={...DEFAULT_STYLE};applyStyleToControls();
         ctlLanguage.value='auto';
         void bilingual();
@@ -1092,7 +1166,10 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     }
     showStatus('Loading video…');
     try {
-      loadedVideo = await loadVideoFile(file, p => showStatus(`Cargando… ${p.percent ?? ''}%`));
+      const incoming = await loadVideoFile(file, p => showStatus(`Cargando… ${p.percent ?? ''}%`));
+      saveDraft();draftId='';draftDirty=false;
+      loadedVideo=incoming;
+      if(captions.length || second){captions=[];second=null;secondBar.classList.add("hidden");renderCaptionsList();}
       notice.hidden=true;
     } catch (e: any) {
       alert(e?.message || 'Could not load video');
@@ -2194,7 +2271,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         const input=el(row,'textarea');input.rows=2;input.value=l.text;input.ariaLabel='Frase '+(i+1);
         input.onfocus=()=>select(i,input);
         input.oninput=()=>{
-          lines![i]={...l,text:input.value};delete lines![i].words;drawPreview(hiddenVideo.currentTime);
+          lines![i]={...l,text:input.value};delete lines![i].words;queueDraft();drawPreview(hiddenVideo.currentTime);
         };
         input.onblur=()=>{if(!input.value.trim()){input.value=l.text;lines![i]=l}};
         if(i===index)field=input;
@@ -2917,6 +2994,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   // Qué subtítulo se edita en la lista y se mueve arrastrando: 1 = principal, 2 = otro idioma.
   let editTarget: 'main' | 'second' = 'main';
   function renderCaptionsList() {
+    queueDraft();
     queueMicrotask(() => tlRender(true));
     if (editTarget === 'second' && !second) editTarget = 'main';
     paintEditTabs();
@@ -3613,10 +3691,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         const lines=await makeCaptions(active.signal);
         if(!lines?.length)throw Error('No se encontró voz.');
       }
+      saveDraft();
       active.signal.throwIfAborted();
       translating=true;
       localTrStatus.textContent='Preparando el traductor…';
       await translateCurrent(active);
+      saveDraft();
       active.signal.throwIfAborted();
       if(localTrStatus.textContent?.startsWith('✗'))throw Error(localTrStatus.textContent);
       noticeText.textContent=localTrStatus.textContent?.includes('con Motor Biblia:')?'Listo con Motor Biblia · Revisá la traducción':'Subtítulos bilingües listos para revisar y exportar';
@@ -4438,6 +4518,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   // ── Reset ──────────────────────────────────────────────────────
   resetBtn.addEventListener('click', () => {
     dismiss(true);notice.hidden=true;
+    saveDraft();draftId='';draftDirty=false;
     if (loadedVideo) revokeLoaded(loadedVideo);
     loadedVideo = null;
     captions = [];
