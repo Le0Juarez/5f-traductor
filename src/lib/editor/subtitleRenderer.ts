@@ -9,6 +9,7 @@ export interface RenderContext {
   ctx: CanvasRenderingContext2D;
   width: number;
   height: number;
+  onCue?: (line: CaptionLine, left:number, centerY:number, width:number, height:number) => void;
 }
 
 /** Extra render info needed by time-aware animations (karaoke). */
@@ -170,6 +171,11 @@ function paintCaption(
     const t = lines[i];
     const y = baseY + i * lineHeight;
 
+    if (rc.onCue && extra?.line) {
+      const w = ctx.measureText(t).width;
+      const x = offsetX - (style.align==='left' ? 0 : style.align==='right' ? w : w/2);
+      rc.onCue(extra.line,x,y,w,lineHeight);
+    }
     // Background pill (per line, sized to text)
     if (style.bg && (style.bgOpacity ?? 0) > 0) {
       const metrics = ctx.measureText(t);
@@ -308,6 +314,7 @@ function renderKaraoke(
       : style.align === 'right' ? width * 0.95 - totalW
       : (width - totalW) / 2;
 
+    if (extra?.line) rc.onCue?.(extra.line,x,y,totalW,lineHeight);
     // Background pill per visual line
     if (style.bg && (style.bgOpacity ?? 0) > 0) {
       const padX = (style.bgPadX ?? 0.6) * fontSize;

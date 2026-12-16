@@ -9,40 +9,14 @@ const clipTools = [
   ["Efectos","effects","M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1ZM18 17l4 5"],
   ["Eliminar","delete","M3 6h18M6 6v15h12V6M9 3h6M10 10v7m4-7v7"],
   ["Velocidad","speed","M12 3a9 9 0 1 0 9 9M12 12l8-8M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0"],
-  ["Ritmos","","M5 22V3h14l-4 5 4 5H5"],
   ["Recortar","crop","M6 2v16h16M2 6h16v16M9 15l6-6"],
   ["Acortar","trim","M6 2v16h16M2 6h16v16M9 15l6-6"],
-  ["Duplicar","","M3 7h14v14H3ZM7 3h14v14"],
-  ["Sustituir","","M3 12V6h17l-4-4M21 12v6H4l4 4"],
   ["Superposición","layer","M2 6h5l10 12h5m-4-4 4 4-4 4M2 18h5L17 6h5m-4-4 4 4-4 4"],
   ["Ajustar","adjust","M2 6h10m4 0h6M2 12h4m4 0h12M2 18h12m4 0h4M12 4h4v4h-4ZM6 10h4v4H6ZM14 16h4v4h-4Z"],
   ["Filtros","filters","M18 8a6 6 0 1 1-12 0 6 6 0 1 1 12 0M5 10a6 6 0 1 0 8 7M19 10a6 6 0 1 1-8 7"],
-  ["Retoque","","M6 7h10v9a5 5 0 0 1-10 0ZM6 3a15 11 0 0 1 15 11v7M2 3h5M4 1v5"],
   ["Calidad de video","quality","M2 4h20v13H2ZM9 7l5 3-5 3ZM8 21h8"],
-  ["Eliminar fondo","","M4 21v-3q0-3 5-4a6 6 0 1 1 6 0M15 16h7v6h-7Zm0 6 7-6"],
-  ["Eliminación con IA","","M2 14l12-12 8 8-11 11H9ZM7 9l10 9M17 20h6m-3-3v6"],
-  ["Ampliación de IA","","M3 8V3h5M16 3h5v5M3 16v5h5m8 0h5v-5M8 8h8v8H8Z"],
-  ["Remix de IA","","M2 12a10 10 0 0 1 16-8M9 15l9-9 4 4-9 9ZM9 15l-6 6 10-2"],
-  ["Contacto visual","","M2 12Q12-4 22 12 12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"],
-  ["Adición de iluminación","","M5 6l12 3-2 9-12-3ZM11 7l1-5M9 2h6M20 10l3-1m-4 5 3 2"],
-  ["Opacidad","","M12 2Q-2 21 12 22 26 21 12 2ZM5 13h14"],
-  ["Movimiento difuminado","","M2 18l8-8 5 5h7M6 21l5-5 5 5M19 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M2 13l4-4"],
-  ["Sincronización labial","","M2 12l7-5 3 2 3-2 7 5q-10 13-20 0Zm1 0h18"],
-  ["Transformación","","M6 2v16h16M2 6h16v16"],
-  ["Autoenmarcado","","M7 3h10v18H7ZM3 4v2m0 3v2m0 3v2m0 3v2M21 4v2m0 3v2m0 3v2m0 3v2"],
-  ["Estabilización","","M8 3h8v18H8ZM3 2l2 4-2 4 2 4-2 4 2 4M21 2l-2 4 2 4-2 4 2 4-2 4"],
-  ["Seguimiento de cámara","","M2 5h14v14H2ZM16 10l6-4v12l-6-4"],
-  ["Generador de audio","","M3 9v6m4-10v14m4-17v20m4-16v6m4-4v2M18 14v8m-4-4h8"],
   ["Extraer audio","extract","M2 3h19v13H2ZM9 7l5 3-5 3ZM6 20h4m4 0h6"],
-  ["Aislar voz","","M2 3h20v14H2ZM7 9v3m5-6v8m5-6v4M16 15l6 7"],
-  ["Reducir el ruido","","M3 9v6m4-10v14m4-17v20m4-15v2m0 3v2m0 3v1m4-9v1m0 3v1"],
-  ["Efectos de audio","","M2 13A10 10 0 0 1 21 8M22 11A10 10 0 0 1 3 16M7 11v2m3-5v8m4-10v12m3-8v4"],
-  ["Mejorar voz","","M3 13l13-9a4 4 0 0 1 5 6L6 17ZM11 8l4 5m-3 2v6m-4 0h8M5 2v5M2 4h6"],
   ["Traductor de videos","translate","M2 5h12M8 2v3M5 7q2 6 8 9M12 5Q9 14 2 18M12 22l5-13 5 13m-8-5h6"],
-  ["Congelar","","M5 3h14v18H5ZM1 4v16M23 4v16"],
-  ["Revertir","","M21 8a9 9 0 1 0 0 8M21 3v5h-5M10 8l6 4-6 4Z"],
-  ["Máscara","","M2 2h20v20H2ZM18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M8 16l8-8"],
-  ["Desvincular","","M2 3h12v9H2ZM10 8h12v9H10ZM15 16l6 6"],
   ["Zoom de pista","zoom","M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l7 7M6 10h8M10 6v8"],
   ["Dividir en partes","parts","M3 3h7v18H3ZM14 3h7v18h-7Z"],
 ];
@@ -130,7 +104,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           </button>
           <div id="clip-strip">
             {clipTools.map(([label, action, path]) => (
-              <button type="button" data-action={action} disabled={!action} aria-label={action ? label : label + ' (pendiente)'}>
+              <button type="button" data-action={action} aria-label={label}>
                 <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d={path}/></svg>
                 <span>{label}</span>
                 {!action && <small>Pendiente</small>}
@@ -453,11 +427,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
                  is the bare site plus a source tag, nothing from the user's video. -->
             <div id="share-line" data-off class="support-line hidden !hidden mt-4 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-3">
               <p class="text-xs leading-relaxed text-slate-300">
-                Know someone who needs subtitles? Pass BurnSub on — the link is just burnsub.com, nothing from your video.
+                Compartí el enlace al editor sin incluir tu video.
               </p>
               <div class="flex flex-col sm:flex-row gap-2">
-                <input id="share-url" type="text" readonly aria-label="Link to BurnSub" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-300 text-xs" />
-                <button id="share-btn" type="button" class="support-cta btn-ghost text-sm !py-1.5 !px-3">Copy link</button>
+                <input id="share-url" type="text" readonly aria-label="Enlace al editor" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-300 text-xs" />
+                <button id="share-btn" type="button" class="support-cta btn-ghost text-sm !py-1.5 !px-3">Copiar enlace</button>
               </div>
             </div>
 
@@ -466,11 +440,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
             {SUPPORT_URL && (
               <div id="support-line" class="support-line hidden mt-4 rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3 flex flex-col gap-3">
                 <p class="text-xs leading-relaxed text-slate-300">
-                  BurnSub is free and made by one person. If it saved you time, you can support it.
+                  Si el editor te sirvió, podés apoyar el proyecto.
                 </p>
                 <a id="support-link" href={SUPPORT_URL} target="_blank" rel="noopener" class="support-cta btn-ghost text-sm !py-1.5 !px-3 sm:self-start">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-                  Support BurnSub<span class="sr-only"> (opens in a new tab)</span>
+                  Apoyar el proyecto<span class="sr-only"> (se abre en otra pestaña)</span>
                 </a>
               </div>
             )}
@@ -973,13 +947,13 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     } catch { /* keep default */ }
 
     if (/^blob:|^data:/i.test(rawUrl)) {
-      showStatus('That player streams protected video — save the file first, then drop it here.');
+      showStatus('Guardá el video en tu dispositivo y después cargalo acá.');
       trackStep('video_load_failed', { reason: 'blob_url' });
       setTimeout(hideStatus, 6000);
       return;
     }
 
-    showStatus('Fetching video from the page…');
+    showStatus('Obteniendo el video de la página…');
     try {
       const resp = await fetch(rawUrl, { mode: 'cors', credentials: 'omit' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -991,7 +965,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       // Almost always CORS: the site does not permit another origin to read the file.
       console.warn('[BurnSub] Extension handoff fetch failed:', e);
       trackStep('video_load_failed', { reason: 'cors_or_fetch', error: String(e?.message || '').slice(0, 60) });
-      showStatus("That site doesn't allow direct access to its video. Save it, then drop it here.");
+      showStatus("Ese sitio no permite abrir el video directamente. Guardalo y después cargalo acá.");
       setTimeout(hideStatus, 6000);
     }
   }
@@ -1008,26 +982,27 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     trackStep('sample_clicked');
     const origHtml = trySampleBtn.innerHTML;
     trySampleBtn.disabled = true;
-    trySampleBtn.textContent = 'Loading sample…';
+    trySampleBtn.textContent = 'Cargando ejemplo…';
     try {
       const resp = await fetch('/sample.mp4');
-      if (!resp.ok) throw new Error('sample not available');
+      if (!resp.ok) throw new Error('ejemplo no disponible');
       const blob = await resp.blob();
       await handleFile(new File([blob], 'burnsub-sample.mp4', { type: 'video/mp4' }));
       if (loadedVideo) {
-        captions = [
-          { start: 0.0, end: 1.5, text: 'Esto es Yeshua 🔥' },
-          { start: 1.5, end: 3.2, text: 'Los subtítulos quedan dentro del video' },
-          { start: 3.2, end: 4.8, text: 'Pick any of 30+ styles' },
-          { start: 4.8, end: 6.4, text: 'Nada sale de tu computadora' },
-          { start: 6.4, end: 7.9, text: '¡Ahora probá con tu video!' }
+        const example: [number,number,string,string][] = [
+          [0,1.5,'Faith','La fe'], [1.5,3.2,'moves mountains','mueve montañas'],
+          [3.2,4.8,'Do not fear','No tengas miedo'],
+          [4.8,6.4,'God is with you','Dios está con vos'],
+          [6.4,7.9,'Trust in Him','Confiá en Él']
         ];
-        renderCaptionsList();
+        editTarget='main';
+        captions=example.map(([start,end,text])=>({start,end,text}));
+        setSecond(example.map(([start,end,,text])=>({start,end,text})));
         syncBurnButtonsState();
-        captionStatus.textContent = '✓ Ejemplo cargado — elegí un estilo y generá el video';
+        captionStatus.textContent = '✓ Tocá una frase en el video para editarla';
       }
     } catch (e: any) {
-      alert('No se pudo cargar el video de ejemplo (' + (e?.message || 'unknown') + ') — probá con tu propio video.');
+      alert('No se pudo cargar el video de ejemplo (' + (e?.message || 'error inesperado') + ') — probá con tu propio video.');
     } finally {
       trySampleBtn.disabled = false;
       trySampleBtn.innerHTML = origHtml;
@@ -1180,7 +1155,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       if (loadedVideo) await importMainSubtitles(subtitle, via);
       else {
         pendingSubtitle = subtitle;
-        showStatus(`${subtitle.name} is ready — now choose or drop the video.`);
+        showStatus(`${subtitle.name} está listo. Elegí el video o arrastralo acá.`);
       }
     }
     if (!video && !subtitle && other) {
@@ -1204,7 +1179,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       trackStep('video_load_failed', { reason: 'compat_blocked' });
       return;
     }
-    showStatus('Loading video…');
+    showStatus('Cargando video…');
     try {
       const incoming = await loadVideoFile(file, p => showStatus(`Cargando… ${p.percent ?? ''}%`));
       saveDraft();draftId='';draftDirty=false;partial=undefined;draftList.hidden=true;
@@ -1213,7 +1188,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       if(captions.length || second){captions=[];second=null;secondBar.classList.add("hidden");renderCaptionsList();}
       notice.hidden=true;
     } catch (e: any) {
-      alert(e?.message || 'Could not load video');
+      alert(e?.message || 'No se pudo cargar el video');
       trackStep('video_load_failed', { error: scrubFileName(e?.message, file.name) });
       hideStatus();
       return;
@@ -1296,6 +1271,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   }
 
   const previewWrapEl = document.getElementById('preview-wrap')!;
+  type CueBox = {line: CaptionLine; x: number; y: number; w: number; h: number};
+  const cueBoxes: CueBox[] = [];
+  const rememberCue = (line: CaptionLine,x:number,y:number,w:number,h:number) => {
+    cueBoxes.push({line,x,y,w,h});
+  };
   function drawPreview(time: number) {
     if (!loadedVideo) return;
     const w = previewCanvas.width;
@@ -1311,7 +1291,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     } catch { return; }
     if (edits.overlays.length) drawOverlaysLive(previewCtx, w, h, edits.overlays, time, isPlaying);
     finishFrame(previewCtx,w,h,time,activeFrame());
-    drawCaptionsAt({ctx:previewCtx,width:w,height:h},style,captions,time,second);
+    cueBoxes.length = 0;
+    drawCaptionsAt({ctx:previewCtx,width:w,height:h,onCue: isMobileLayout() ? rememberCue : undefined},style,captions,time,second);
   }
 
   // Playback
@@ -1332,22 +1313,22 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if (!loadedVideo) return;
     if (isPlaying) {
       hiddenVideo.pause();
-      playPause.textContent = '▶ Play';
+      playPause.textContent = '▶ Reproducir';
       isPlaying = false;
     } else {
       hiddenVideo.muted = userMuted;
-      try { await hiddenVideo.play(); isPlaying = true; playPause.textContent = '⏸ Pause'; }
+      try { await hiddenVideo.play(); isPlaying = true; playPause.textContent = '⏸ Pausar'; }
       catch (e: any) {
         // Browser blocked unmuted autoplay — retry muted
         hiddenVideo.muted = true;
         userMuted = true;
         updateMuteUi();
-        try { await hiddenVideo.play(); isPlaying = true; playPause.textContent = '⏸ Pause'; }
-        catch (e2: any) { alert('Playback blocked: ' + (e2?.message || '')); }
+        try { await hiddenVideo.play(); isPlaying = true; playPause.textContent = '⏸ Pausar'; }
+        catch (e2: any) { alert('Reproducción bloqueada: ' + (e2?.message || '')); }
       }
     }
   });
-  hiddenVideo.addEventListener('ended', () => { isPlaying = false; playPause.textContent = '▶ Play'; });
+  hiddenVideo.addEventListener('ended', () => { isPlaying = false; playPause.textContent = '▶ Reproducir'; });
   seekBar.addEventListener('input', () => {
     if (!loadedVideo) return;
     hiddenVideo.currentTime = parseFloat(seekBar.value);
@@ -1367,6 +1348,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     closeClipSettings();
     finishMenu();
     ccOpenPanel = panel;
+    if(panel==='subs' && isMobileLayout()) renderCaptionsList();
     document.querySelectorAll<HTMLButtonElement>('.cc-rail-btn').forEach(b => b.classList.toggle('is-on', b.dataset.panel === panel));
     ccEditor.classList.toggle('m-style', panel === 'style');
     ccEditor.classList.toggle('sheet-left', panel !== 'style');
@@ -1524,12 +1506,26 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     del.querySelector('span')!.textContent = verb;
     tlDelBtn.textContent = c && tlSel!.track === 'video' && isCutSeg(c) ? '↺ Restaurar' : '🗑 Borrar';
   }
+  // Keep just the latest finger position for each display frame.
+  let pendingSeek = 0, seekFrame = 0;
+  function scheduleSeek(t:number) {
+    pendingSeek = t;
+    if (!seekFrame) seekFrame = requestAnimationFrame(() => {
+      seekFrame = 0;
+      tlSeek(pendingSeek);
+    });
+  }
+  hiddenVideo.addEventListener('seeked', () => {
+    if (!isPlaying && loadedVideo) drawPreview(hiddenVideo.currentTime);
+  });
   function tlSeek(t: number) {
+    cancelAnimationFrame(seekFrame);
+    seekFrame = 0;
     if (!loadedVideo) return;
     t = Math.max(0, Math.min(tlDur, t));
     hiddenVideo.currentTime = t;
     tlMovePlayhead(t);
-    if (!isPlaying) setTimeout(() => drawPreview(hiddenVideo.currentTime), 60);
+
   }
   function tlSelect(track: TlTrack, i: number, scrollList = true) {
     ccEditor.classList.toggle('subtitle-actions', isCapTrack(track));
@@ -1578,6 +1574,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   });
   // Arrastrar un clip (mover) o sus bordes (recortar). Los tramos del video sólo se eligen.
   tlInner.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button!==0) return;
     const clip = (e.target as HTMLElement).closest<HTMLElement>('.cc-tl-clip');
     if (!clip) return;
     e.preventDefault();
@@ -1592,7 +1589,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     }
     const c = arr[i];
     const r = clip.getBoundingClientRect();
-    const edge = 7;
+    const edge = Math.min(r.width / 3, isMobileLayout() ? 12 : 7);
     const mode: 'l' | 'r' | 'm' = e.clientX - r.left < edge ? 'l' : r.right - e.clientX < edge ? 'r' : 'm';
     const x0 = e.clientX, s0 = c.start, e0 = c.end, o0 = c.offset ?? 0;
     const cap = isCapTrack(track);
@@ -1601,9 +1598,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     // Un video o audio no se puede estirar más allá de lo que dura (salvo música en repetición).
     const maxLen = (track === 'overlay' || (track === 'music' && !(c as any).loop)) && isFinite(c.srcDur ?? Infinity) ? (c.srcDur! - o0) : Infinity;
     let moved = false;
+    if (isMobileLayout() && isPlaying) playPause.click();
     tlDragging = true;
     clip.setPointerCapture(e.pointerId);
     const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
       const dx = ev.clientX - x0;
       if (Math.abs(dx) > (isMobileLayout()?7:3)) moved = true;
       if (!moved) return;
@@ -1623,32 +1622,41 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       }
       clip.style.left = (c.start * tlPx).toFixed(1) + 'px';
       clip.style.width = Math.max(3, (c.end - c.start) * tlPx).toFixed(1) + 'px';
-      if (!isPlaying) { hiddenVideo.currentTime = mode === 'r' ? Math.max(c.start, c.end - 0.05) : c.start; setTimeout(() => drawPreview(hiddenVideo.currentTime), 40); }
+      if (!isPlaying) scheduleSeek(mode === 'r' ? Math.max(c.start, c.end - 0.05) : c.start);
     };
-    const onUp = () => {
+    const onUp = (ev: PointerEvent) => {
+      if(ev.pointerId!==e.pointerId)return;
       clip.removeEventListener('pointermove', onMove);
       clip.removeEventListener('pointerup', onUp);
-      clip.removeEventListener('pointercancel', onUp);
+      clip.removeEventListener('pointercancel', cancelMove);
       tlDragging = false;
       if (moved) {
-        if (track === 'main') delete (c as any).words;
+        if (cap) { delete (c as any).words; queueDraft(); }
         if (cap) renderCaptionsList();
         tlSelect(track, i);
       } else {
+        if(isMobileLayout()&&(track==='main'||track==='second')){
+          openTappedCue(ev,track,i);
+          return;
+        }
         tlSelect(track, i, false);
-        if(isMobileLayout()&&(track==='main'||track==='second'))reviewCues(track,i);
-        else if(track==='overlay'&&isMobileLayout())cutPanel(i);
+        if(track==='overlay'&&isMobileLayout())cutPanel(i);
         else tlSeek(c.start+.01);
       }
     };
     clip.addEventListener('pointermove', onMove);
     clip.addEventListener('pointerup', onUp);
-    clip.addEventListener('pointercancel', () => {
+    function cancelMove() {
       clip.removeEventListener('pointermove', onMove);
       clip.removeEventListener('pointerup', onUp);
       tlDragging = false;
-      if (moved) tlRender(true);
-    }, { once: true });
+      if (moved) {
+        c.start=s0; c.end=e0;
+        if(c.offset!==undefined)c.offset=o0;
+        tlSeek(s0);tlRender(true);
+      }
+    }
+    clip.addEventListener('pointercancel',cancelMove,{once:true});
   });
 
   // Herramientas: dividir, agregar, borrar
@@ -1901,18 +1909,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if (edits.music) ccShowPanel('media');
     else document.getElementById('md-music-add')!.click();
   };
-  phone('text').onclick = phone('add-text').onclick = () => {
-    ccShowPanel('subs');
+  phone('add-text').onclick = () => {
     const t = hiddenVideo.currentTime;
     const target = tlCapTarget();
     const i = target?.arr.findIndex(line => line.start <= t && t < line.end) ?? -1;
-    if (target && i >= 0) tlSelect(target.track, i);
+    if (target && i >= 0) reviewCues(target.track, i);
     else tlAdd();
-    requestAnimationFrame(() => {
-      const row = captionsList.querySelector<HTMLTextAreaElement>(`[data-row="${tlSel?.i}"] textarea`);
-      row?.focus();
-      row?.scrollIntoView({ block: 'center' });
-    });
   };
 
   let framing = newFrame(), previousFrame = newFrame();
@@ -2195,10 +2197,20 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   studio.id='studio';studio.hidden=true;document.body.append(studio);
   const gridLines=document.createElement('div');
   gridLines.id='thirds';gridLines.hidden=true;previewWrapEl.append(gridLines);
+  // Keep the review controls above the Android onscreen keyboard.
+  function fitKeyboard(){
+    const view=window.visualViewport;
+    if(!view || studio.hidden || !studio.querySelector('.cue-nav'))return;
+    studio.style.bottom=Math.max(0,window.innerHeight-view.offsetTop-view.height)+'px';
+    studio.style.setProperty('--visible-h',view.height+'px');
+  }
+  window.visualViewport?.addEventListener('resize',fitKeyboard);
+  window.visualViewport?.addEventListener('scroll',fitKeyboard);
   let studioCancel=()=>{},studioSave=()=>{};
   function dismiss(undo=false){
     if(studio.hidden)return;
     studio.hidden=true;gridLines.hidden=true;
+    studio.style.removeProperty('bottom');
     if(undo)studioCancel();else studioSave();
     queueDraft();
     studioCancel=studioSave=()=>{};
@@ -2266,17 +2278,42 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   function plainCaps(text:string){
     return text.normalize('NFC').toUpperCase().replace(/[ÁÉÍÓÚÜ]/g,c=>c.normalize('NFD')[0]);
   }
+  function openTappedCue(e:PointerEvent,track:'main'|'second',index:number){
+    // The compatibility click after pointerup can land on a different
+    // textarea once the sheet covers the original tap position.
+    const guard = new AbortController();
+    const clear = () => guard.abort();
+    document.addEventListener('pointerdown', clear, {capture:true,once:true,signal:guard.signal});
+    document.addEventListener('click', click=>{
+      clear();
+      if(Math.hypot(click.clientX-e.clientX,click.clientY-e.clientY)<12){
+        click.preventDefault();
+        click.stopImmediatePropagation();
+      }
+    },{capture:true,once:true,signal:guard.signal});
+    setTimeout(clear,500);
+    reviewCues(track,index);
+  }
   function reviewCues(track:'main'|'second'='main',index=0,adding=false){
     const lines=track==='main'?captions:second?.lines;
     if(!lines?.length){autoPanel();return}
+    index=Math.min(lines.length-1,Math.max(0,index));
     const body=sheet(second?(track==='main'?'Editar · EN':'Editar · ES'):'Editar subtítulos');
+    editTarget=track;
+    tlSel=null;
     const before=lines.slice();
     if(adding)before.splice(index,1);
-    const refresh=()=>{stopListening();tlSel=null;renderCaptionsList();tlRender(true);drawPreview(hiddenVideo.currentTime)};
+    const refresh=()=>{stopListening();tlSel=null;renderCaptionsList();drawPreview(hiddenVideo.currentTime)};
     studioCancel=()=>{lines.splice(0,lines.length,...before);refresh()};
     studioSave=refresh;
+    const nav=el(body,'div','','cue-nav');
+    const back=chip(nav,'‹ Anterior',()=>{if(index>0){index--;paint()}});
+    const counter=el(nav,'output');
+    counter.ariaLabel='Frase seleccionada';
+    const forward=chip(nav,'Siguiente ›',()=>{if(index+1<lines!.length){index++;paint()}});
     const bar=el(body,'div','','studio-tabs review-bar');
     const tip=el(body,'p');
+    tip.setAttribute('role','status');
     // Play only the selected phrase from the existing local media. Do not
     // load a second decoder or change the user's mix and mute preferences.
     let listening=false,frame=0,previousMute=true;
@@ -2357,7 +2394,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     }
     function select(i:number,node:HTMLTextAreaElement){
       stopListening();index=i;field=node;readTime();prev.disabled=i===0;next.disabled=i===lines!.length-1;
-      tip.textContent=(i+1)+' de '+lines!.length+' · Elegí dónde dividir con el cursor.';
+      counter.textContent=(i+1)+' de '+lines!.length;
+      back.disabled=i===0; forward.disabled=i===lines!.length-1;
+      tip.textContent='';
       tlSeek(lines![i].start+.001);
     }
     chip(bar,'ABC sin tildes',()=>{field.value=plainCaps(field.value);field.dispatchEvent(new Event('input'))});
@@ -2400,9 +2439,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         input.onblur=()=>{if(!input.value.trim()){input.value=l.text;lines![i]=l}};
         if(i===index)field=input;
       });
-      field.focus({preventScroll:true});field.scrollIntoView({block:'nearest'});
+      field.focus({preventScroll:true});field.scrollIntoView({block:'center'});
     }
-    paint();if(adding)field!.select();
+    fitKeyboard();paint();if(adding)field!.select();
   }
   function lettering(title=false,tab='Plantillas',upper=false){
     const body=sheet(title?'Agregar texto':'Estilo de subtítulos');
@@ -2740,7 +2779,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       if(!edits.overlays.length){addOverlay();return}
       cutPanel(tlSel?.track==='overlay'?tlSel.i:edits.overlays.length-1)
     }]],
-    Subtítulos:[['Editar subtítulos','cc',()=>reviewCues(editTarget)],['Introducir subtítulos','add',()=>phone('add-text').click()],['Subtítulos automáticos','cc',autoSubs],['Plantillas de subtítulos','cc',templates],['Letra automática','music'],['Importar subtítulos','file',()=>{finishMenu();document.getElementById('import-subs-btn')!.click();}],['Traducir ES/EN','cc',()=>{finishMenu();if(captions.length){ctlLanguage.value='auto';void bilingual(true)}else autoPanel()}]],
+    Subtítulos:[['Editar subtítulos','cc',()=>{
+      const lines=editTarget==='main'?captions:second?.lines;
+      const i=lines?.findIndex(l=>l.end>hiddenVideo.currentTime)??0;
+      reviewCues(editTarget,i<0?(lines?.length??1)-1:i);
+    }],['Introducir subtítulos','add',()=>phone('add-text').click()],['Subtítulos automáticos','cc',autoSubs],['Plantillas de subtítulos','cc',templates],['Letra automática','music'],['Importar subtítulos','file',()=>{finishMenu();document.getElementById('import-subs-btn')!.click();}],['Traducir ES/EN','cc',()=>{finishMenu();if(captions.length){ctlLanguage.value='auto';void bilingual(true)}else autoPanel()}]],
     Fondo:[['Quitar por color','drop',colorKey],['Color','color',()=>background('color')],['Imagen','image',()=>pickBackground()],['Desenfocar','drop',()=>background('blur')],['Fondos de marca','file',brand]]
   };
   function openMenu(name:string){
@@ -2760,7 +2803,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         icon.setAttribute('width',String(40*Math.min(r||1,1)));icon.setAttribute('height',String(40/Math.max(r,1)));icon.setAttribute('preserveAspectRatio','none');
         b.setAttribute('aria-pressed',String(framing.ratio===r));choices.append(b);
       }
-    }else for(const [label,icon,run] of menuMap[name]) choices.append(toolButton(label,icon,run && (()=>{
+    }else for(const [label,icon,run] of menuMap[name]) if(run) choices.append(toolButton(label,icon,(()=>{
       if(stopMic)return;
       document.getElementById('ink-layer')?.remove();run();
     })));
@@ -2818,7 +2861,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       if (ev.pointerId !== e.pointerId) return;
       const dx = x - ev.clientX;
       if (Math.abs(dx) > 3) dragged = true;
-      if (dragged) hiddenVideo.currentTime = Math.max(0, Math.min(tlDur, start + dx / tlPx));
+      if (dragged) scheduleSeek(start + dx / tlPx);
     };
     const end = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return;
@@ -2917,7 +2960,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if (tg.arr.some(c => t >= c.start && t < c.end)) { tlSelInfo.textContent = 'Ya hay un subtítulo en este punto: usá Dividir o mové el cursor.'; return; }
     const next = tg.arr.find(c => c.start > t);
     const end = Math.min(t + 2, next ? next.start : tlDur);
-    const line: CaptionLine = { start: t, end: Math.max(end, t + 0.2), text: 'Nuevo texto' };
+    if(end-t < .1){alert('Mové el cursor a un espacio libre de al menos 0,1 s.');return}
+    const line: CaptionLine = { start: t, end, text: 'Nuevo texto' };
     let i = tg.arr.findIndex(c => c.start > t); if (i < 0) i = tg.arr.length;
     tg.arr.splice(i, 0, line);
     if (tg.track === 'main') burnBtn.disabled = false;
@@ -2970,7 +3014,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     else if (e.key === 's' || e.key === 'S') { tlSplit(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { if (tlSel) { e.preventDefault(); tlDelete(); } }
   });
-  setInterval(() => { if (!document.hidden && !captionStage && !localTrBtn.disabled && !burnBtn.disabled) tlRender(); }, 400);
+  setInterval(() => { if (!document.hidden && studio.hidden && !captionStage && !localTrBtn.disabled && !burnBtn.disabled) tlRender(); }, 400);
   window.addEventListener('resize', () => {
     if (!loadedVideo) return;
     const atFit = tlZoom.value === '0';
@@ -3173,11 +3217,19 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   // ── Captions UI ─────────────────────────────────────────────────
   // Qué subtítulo se edita en la lista y se mueve arrastrando: 1 = principal, 2 = otro idioma.
   let editTarget: 'main' | 'second' = 'main';
+  window.matchMedia('(max-width: 1023px)').addEventListener('change', () => {
+    if (loadedVideo) renderCaptionsList();
+  });
   function renderCaptionsList() {
     queueDraft();
     queueMicrotask(() => tlRender(true));
     if (editTarget === 'second' && !second) editTarget = 'main';
     paintEditTabs();
+    // The mobile sheet renders only the current page of 20 cues.
+    if (isMobileLayout() && ccOpenPanel !== 'subs') {
+      captionsList.replaceChildren();
+      return;
+    }
     if (editTarget === 'second' && second) {
       const arr = second.lines;
       captionsList.innerHTML = arr.map((c, i) => `
@@ -3269,20 +3321,35 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   document.getElementById('tab-second')!.addEventListener('click', () => { if (second) { editTarget = 'second'; renderCaptionsList(); } });
 
   // Arrastrar sobre el video mueve el subtítulo elegido (1 = principal, 2 = otro idioma).
-  let drag: { y: number; start: number; h: number; target: 'main' | 'second' } | null = null;
-  previewCanvas.addEventListener('pointerdown', (e) => {
-    if (!loadedVideo) return;
-    const target = editTarget === 'second' && second ? 'second' : 'main';
-    drag = {
-      y: e.clientY,
-      h: previewCanvas.getBoundingClientRect().height || 1,
-      target,
-      start: target === 'second' ? (second!.dy || 0) : (style.offsetY ?? 0)
-    };
+  function hitCue(e: PointerEvent, rect: DOMRect) {
+    if (!isMobileLayout() || !studio.hidden || !rect.width || !rect.height) return;
+    const sx = previewCanvas.width / rect.width, sy = previewCanvas.height / rect.height;
+    const x = (e.clientX - rect.left) * sx, y = (e.clientY - rect.top) * sy;
+    let best: CaptionLine | undefined, distance = Infinity;
+    for (const box of cueBoxes) {
+      const dy = Math.abs(y - box.y);
+      if (x < box.x - 8*sx || x > box.x + box.w + 8*sx || dy > Math.max(box.h/2, 18*sy)) continue;
+      if (dy <= distance) { best = box.line; distance = dy; }
+    }
+    return best;
+  }
+  let drag: { id:number; x:number; y:number; start:number; h:number; moved:boolean;
+    target:'main'|'second'; line?:CaptionLine } | null = null;
+  previewCanvas.addEventListener('pointerdown', e => {
+    if (!loadedVideo || !e.isPrimary || e.button !== 0 || !studio.hidden) return;
+    const rect = previewCanvas.getBoundingClientRect();
+    const line = hitCue(e,rect);
+    if(line)e.preventDefault();
+    const target = line ? (second?.lines.includes(line) ? 'second' : 'main')
+      : editTarget === 'second' && second ? 'second' : 'main';
+    drag = {id:e.pointerId,x:e.clientX,y:e.clientY,h:rect.height || 1,target,line,moved:false,
+      start:target==='second' ? (second!.dy || 0) : (style.offsetY ?? 0)};
     previewCanvas.setPointerCapture(e.pointerId);
   });
-  previewCanvas.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+  previewCanvas.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    if (!drag.moved && Math.hypot(e.clientX-drag.x,e.clientY-drag.y) < 8) return;
+    drag.moved = true;
     const down = (e.clientY - drag.y) / drag.h; // fracción del alto; positivo = hacia abajo
     // En "Abajo" el desplazamiento se mide desde el borde inferior: subir = más desplazamiento.
     const sign = style.position === 'bottom' ? -1 : 1;
@@ -3295,7 +3362,16 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       ctlOffsetY.dispatchEvent(new Event('input', { bubbles: true }));
     }
   });
-  const endDrag = () => { if(drag)queueDraft();drag = null; };
+  const endDrag = (e:PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const {line,target,moved} = drag;
+    drag = null;
+    if (moved) { queueDraft(); return; }
+    if (e.type !== 'pointerup' || !line) return;
+    const i = (target==='main' ? captions : second?.lines)?.indexOf(line) ?? -1;
+    if (i >= 0) openTappedCue(e,target,i);
+  };
+  previewCanvas.addEventListener('lostpointercapture',endDrag);
   previewCanvas.addEventListener('pointerup', endDrag);
   previewCanvas.addEventListener('pointercancel', endDrag);
 
@@ -3468,7 +3544,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       }
       console.error('[BurnSub] Auto-caption error:', e);
       trackStep('transcribe_failed', { error: scrubFileName(e?.message, loadedVideo?.file.name), device: getActiveDevice() || 'unknown', mode: wordTimestampsEnabled(ctlLanguage.value, whisperTask()) ? 'word' : 'sentence', sec: Math.round(dur), ...wordMeta(), ...modelMeta() });
-      alert('No se pudo transcribir: ' + (e?.message || 'unknown error — check console'));
+      alert('No se pudo transcribir: ' + (e?.message || 'error inesperado'));
       captionStatus.textContent = '❌ Falló — mirá la consola para más detalles';
       captionProgress.classList.add('hidden');
       if (captions.length === 0) renderCaptionsList();
@@ -3521,7 +3597,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       if (burnHint) burnHint.textContent = 'Listo para generar el video — tocá el botón de arriba.';
       const last = captions[captions.length - 1];
       if (loadedVideo && last && last.end > loadedVideo.durationSec + 1) {
-        result.warnings.push(`Subtitles run to ${fmtTime(last.end)} but the video is ${fmtTime(loadedVideo.durationSec)} long — later lines won't appear.`);
+        result.warnings.push(`Los subtítulos llegan hasta ${fmtTime(last.end)} y el video dura ${fmtTime(loadedVideo.durationSec)}. Las frases posteriores no se verán.`);
       }
       captionStatus.textContent = result.format === 'text'
         ? `✓ ${captions.length} líneas repartidas en el video — revisá los tiempos`
@@ -3549,7 +3625,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       // the funnel (the privacy page says no file names are stored), so only the
       // extension is kept — which is the part that says what to support next.
       trackStep('subtitles_import_failed', { error: scrubFileName(e?.message, file.name), via });
-      alert('No se pudieron importar los subtítulos: ' + (e?.message || 'unknown error'));
+      alert('No se pudieron importar los subtítulos: ' + (e?.message || 'error inesperado'));
     }
   }
 
@@ -3621,7 +3697,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     captions = timingBackup;
     forgetTimingUndo();
     renderCaptionsList();
-    timingTotal.textContent = 'Timing restored.';
+    timingTotal.textContent = 'Tiempos restaurados.';
     if (loadedVideo) drawPreview(hiddenVideo.currentTime);
   });
 
@@ -3699,8 +3775,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     bridgeUndo.classList.remove('hidden');
     bridgeAnswer.value = '';
     const notes: string[] = [];
-    if (r.missing.length) notes.push(`missing in the answer: ${r.missing.slice(0, 8).join(', ')}${r.missing.length > 8 ? '…' : ''} (kept as they were)`);
-    if (r.unknown.length) notes.push(`${r.unknown.length} extra number${r.unknown.length === 1 ? '' : 's'} ignored`);
+    if (r.missing.length) notes.push(`Faltan en la respuesta: ${r.missing.slice(0, 8).join(', ')}${r.missing.length > 8 ? '…' : ''} (se conservaron las originales)`);
+    if (r.unknown.length) notes.push(`${r.unknown.length} número${r.unknown.length === 1 ? ' adicional ignorado' : 's adicionales ignorados'}`);
     bridgeStatus.textContent = `✓ ${r.replaced} de ${captions.length} líneas reemplazadas, tiempos sin cambios${notes.length ? ' — ' + notes.join('; ') : ''}.`;
     trackStep('bridge_applied', { replaced: r.replaced, total: captions.length, missing: r.missing.length, unknown: r.unknown.length });
   });
@@ -3746,7 +3822,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       setSecond(result.captions, 'srt');
     } catch (e: any) {
       trackStep('subtitles_import_failed', { error: scrubFileName(e?.message, file.name), second: 1 });
-      alert('No se pudo cargar el 2º idioma: ' + (e?.message || 'unknown error'));
+      alert('No se pudo cargar el 2º idioma: ' + (e?.message || 'error inesperado'));
     }
   });
   document.getElementById('second-swap')!.addEventListener('click', () => {
@@ -4080,7 +4156,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       shareBtn.textContent = '✓ ¡Copiado!';
       setTimeout(() => { shareBtn.textContent = orig; }, 1800);
     } catch {
-      prompt('Copy this share link:', displayUrl);
+      prompt('Copiá este enlace:', displayUrl);
     }
   });
 
@@ -4235,6 +4311,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     return { result, fast: false };
   }
 
+  const exportStage: Record<BurnProgress['stage'],string> = {
+    preparing:'Preparando',encoding:'Exportando',paused:'En pausa',finalizing:'Finalizando',done:'Listo'
+  };
   // ── Burn ────────────────────────────────────────────────────────
   burnBtn.addEventListener('click', async () => {
     if (!loadedVideo) return;
@@ -4253,7 +4332,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     hideShare();
     burnBtn.disabled = true;
     burnProgress.classList.remove('hidden');
-    burnStage.textContent = 'Preparing…';
+    burnStage.textContent = 'Preparando…';
     burnPercent.textContent = '0%';
     burnBar.style.width = '0%';
     burnEta.textContent = '';
@@ -4277,13 +4356,13 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         if(quick)noticeText.textContent=p.stage==='paused'?'Volvé a la pestaña para seguir exportando.':
           'Exportando · '+Math.round(p.percent)+' %'+(p.remainingSec && p.remainingSec>1?' · ~'+fmtTime(p.remainingSec)+' restantes':'');
         const prefix = p.fast ? '⚡ ' : '';
-        burnStage.textContent = prefix + p.stage.charAt(0).toUpperCase() + p.stage.slice(1) + '…';
+        burnStage.textContent = prefix + exportStage[p.stage] + '…';
         burnPercent.textContent = `${Math.round(p.percent)}%`;
         burnBar.style.width = `${p.percent}%`;
         if (p.stage === 'paused') {
           burnEta.textContent = 'La pestaña quedó en segundo plano y se pausó. Volvé para seguir.';
         } else if (p.remainingSec && p.remainingSec > 1) {
-          burnEta.textContent = `~${Math.round(p.remainingSec)}s restantes (generando ${p.fast ? 'MP4' : targetExt}${p.fast ? ' — modo rápido' : ` — real time${p.note ? ': ' + p.note : ''}`})`;
+          burnEta.textContent = `~${Math.round(p.remainingSec)}s restantes (generando ${p.fast ? 'MP4' : targetExt}${p.fast ? ' — modo rápido' : ` — en tiempo real${p.note ? ': ' + p.note : ''}`})`;
         } else if (p.note && !p.fast) {
           burnEta.textContent = `Modo tiempo real: ${p.note}. Tarda lo mismo que dura el video; dejá la pestaña abierta.`;
         }
@@ -4306,7 +4385,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     } catch (e: any) {
       console.error('[BurnSub] Burn error:', e);
       trackStep('burn_failed', { error: scrubFileName(e?.message, loadedVideo?.file.name), took: Math.round((performance.now() - burnT0) / 1000) });
-      alert('No se pudo generar el video: ' + (e?.message || 'unknown — check console'));
+      alert('No se pudo generar el video: ' + (e?.message || 'error inesperado'));
       burnStage.textContent = '❌ Falló';
       burnEta.textContent = e?.message || '';
     } finally {
@@ -4329,7 +4408,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     burnDiscordBtn.disabled = true;
     burnBtn.disabled = true;
     burnProgress.classList.remove('hidden');
-    burnStage.textContent = 'Calculating bitrate for 25 MB Discord cap…';
+    burnStage.textContent = 'Calculando la compresión para Discord (25 MB)…';
     burnPercent.textContent = '0%';
     burnBar.style.width = '0%';
     burnEta.textContent = '';
@@ -4345,13 +4424,13 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 
       const { result } = await burnWithFastPath(videoBitrate, p => {
         const prefix = p.fast ? '⚡ ' : '';
-        burnStage.textContent = prefix + p.stage.charAt(0).toUpperCase() + p.stage.slice(1) + '… (Discord)';
+        burnStage.textContent = prefix + exportStage[p.stage] + '… (Discord)';
         burnPercent.textContent = `${Math.round(p.percent)}%`;
         burnBar.style.width = `${p.percent}%`;
         if (p.stage === 'paused') {
           burnEta.textContent = 'La pestaña quedó en segundo plano y se pausó. Volvé para seguir.';
         } else if (p.remainingSec && p.remainingSec > 1) {
-          burnEta.textContent = `~${Math.round(p.remainingSec)}s remaining (encoding for Discord${p.fast ? '' : ` — real time${p.note ? ': ' + p.note : ''}`})`;
+          burnEta.textContent = `~${Math.round(p.remainingSec)} s restantes (exportando para Discord${p.fast ? '' : ` — en tiempo real${p.note ? ': ' + p.note : ''}`})`;
         } else if (p.note && !p.fast) {
           burnEta.textContent = `Modo tiempo real: ${p.note}. Tarda lo mismo que dura el video; dejá la pestaña abierta.`;
         }
@@ -4362,14 +4441,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       trackBurn(style, loadedVideo.durationSec);
       const sizeMb = (result.blob.size / 1024 / 1024).toFixed(1);
       const fits = result.blob.size <= 25 * 1024 * 1024;
-      burnStage.textContent = fits ? `✓ Fits Discord (${sizeMb} MB)` : `⚠️ ${sizeMb} MB — may exceed 25 MB`;
+      burnStage.textContent = fits ? `✓ Listo para Discord (${sizeMb} MB)` : `⚠️ ${sizeMb} MB — puede superar los 25 MB`;
       burnEta.textContent = `Guardado como ${filename}`;
       exportedThisFile = true;
       revealShare();
       revealSupport();
     } catch (e: any) {
       console.error('[BurnSub Discord] error:', e);
-      alert('No se pudo generar la versión liviana: ' + (e?.message || 'unknown'));
+      alert('No se pudo generar la versión liviana: ' + (e?.message || 'error inesperado'));
       burnStage.textContent = '❌ Falló';
     } finally {
       releaseAwake();
@@ -4618,7 +4697,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const parsed = JSON.parse(text);
       const incoming = parsed?.style ?? parsed;
       if (typeof incoming?.font !== 'string' || typeof incoming?.color !== 'string') {
-        throw new Error('Not a valid BurnSub recipe — missing style fields.');
+        throw new Error('El archivo de configuración está incompleto.');
       }
       style = { ...DEFAULT_STYLE, ...incoming, preset: 'custom' };
       applyStyleToControls();
@@ -4762,7 +4841,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       alert('✓ Submitted — it appears on /showcase once reviewed. Thanks!');
       revealSupport();
     } catch (e: any) {
-      alert('Could not submit: ' + (e?.message || 'unknown'));
+      alert('No se pudo enviar: ' + (e?.message || 'error inesperado'));
     } finally {
       if (showcaseSubmitBtn) (showcaseSubmitBtn as HTMLButtonElement).disabled = false;
     }
@@ -5074,8 +5153,13 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     .cc-tl-track {height:clamp(30px,4.6dvh,48px);border:0}
     #tl-video {height:clamp(50px,8dvh,82px)}
     #tl-music {order:1}
-    #tl-track1 {order:2}
-    #tl-track2 {order:3}
+    #tl-track1 {order:3}
+    #tl-track2 {order:2}
+    #tl-track2:empty {display:none}
+    .cc-tl-body:has(#tl-track2:not(:empty)) #phone-add-text {display:none}
+    #tl-track1 .t1 {background:#2a2a31;border-color:#6b7280;color:#f3f4f6;touch-action:none}
+    #tl-track2 .t2 {background:#3d3510;border-color:#a16207;color:#fde68a;touch-action:none}
+    #tl-track1 .cc-tl-clip,#tl-track2 .cc-tl-clip {top:1px;bottom:1px}
     #tl-ov {order:4}
     .cc-tl-clip.tv:not(.is-cut) {background:#26343c var(--film,none) repeat-x 0 center/var(--film-width) 100%;border:0;color:transparent}
     .cc-tl-clip.is-sel {box-shadow:inset 0 0 0 2px white}
@@ -5162,7 +5246,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 #studio .cue-times:not([hidden]){display:flex;align-items:end;gap:6px;margin:6px 0}
 #studio .cue-times label{min-width:0;font-size:12px}
 #studio .cue-times input{display:block;width:100%;font-size:16px;padding:8px;background:#151517;border-radius:8px}
-#studio .review-bar{position:sticky;top:-12px;background:#212224;z-index:1}
+#studio .cue-nav{position:sticky;top:-12px;background:#202122;display:flex;align-items:center;justify-content:space-between;z-index:2;height:48px}
+#studio .cue-nav button,#studio .review-bar button,#studio header button{min-height:44px;touch-action:manipulation}
+#studio .cue-nav button{padding:4px 8px}
+#studio .cue-nav output{font-variant-numeric:tabular-nums}
+#studio .review-bar{position:sticky;top:36px;background:#212224;z-index:1}
+#studio .review-list textarea{scroll-margin-top:104px}
+#studio .studio-body:has(.cue-nav){max-height:min(52dvh,calc(var(--visible-h,100dvh) - 64px))}
+@media(max-height:540px){#studio .review-bar{position:static}#studio .review-list textarea{scroll-margin-top:54px}}
 #studio .review-pages:not([hidden]){display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:4px}
 #studio .review-pages button{font-size:13px;padding:8px}
 #studio .review-list label{display:flex;gap:10px;align-items:center;padding:6px;border-bottom:1px solid #38393b;color:#aaa}
