@@ -12,6 +12,10 @@
 import type { SubtitleStyle } from '../styleSerializer';
 import type { CaptionLine } from './captionCleanup';
 
+export function isWordEffect(animation: SubtitleStyle['animation']) {
+  return animation === 'karaoke' || animation === 'revealWords' || animation === 'spotlight';
+}
+
 export interface SecondTrack {
   lines: CaptionLine[];
   /** Text colour, hex */
@@ -68,8 +72,9 @@ export function secondStyle(style: SubtitleStyle, track: Pick<SecondTrack, 'colo
     strokeWidth:track.strokeWidth??style.strokeWidth,
     color: track.color || SECOND_DEFAULTS.color,
     maxLineChars: maxChars2,
-    // Word highlighting and typing belong to the main line; the second line just appears.
-    animation: style.animation === 'karaoke' || style.animation === 'typewriter' ? 'none' : style.animation
+    // Existing projects without a track choice animate the main line only.
+    animation: style.animation === 'typewriter' ||
+      (isWordEffect(style.animation) && (style.wordTrack ?? 'main') === 'main') ? 'none' : style.animation
   };
   if (style.position === 'bottom') {
     out.offsetY = (style.offsetY || 0.1) + mainBlock + gap;
