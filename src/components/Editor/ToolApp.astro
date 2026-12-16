@@ -714,7 +714,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   import { mobileTranslation } from '../../lib/editor/mobileTranslation';
   import { speechStatus } from '../../lib/editor/speechStatus';
   import { type SectionProgress, bySection, speechAudio, spokenLanguage } from '../../lib/editor/bilingual';
-  import { stopSpeech, releaseWhisper, setQuality, getQuality } from '../../lib/editor/whisper';
+  import { stopSpeech, releaseWhisper, setQuality, getQuality, voiceCache } from '../../lib/editor/whisper';
   import '@fontsource/league-spartan/latin-800.css';
   import '@fontsource/anton/latin-400.css';
   import '@fontsource/montserrat/latin-700.css';
@@ -3582,11 +3582,15 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       // ends of it are measured separately.
       captionStage = 'download';
       trackStep('model_download_start', { mb: modelDownloadMb(), backend, ...modelMeta() });
+      const stored=await voiceCache();
+      signal.throwIfAborted();
       const onLoad = (p: LoadProgress) => {
         if (p.status === 'downloading') {
           captionStatus.textContent = /retrying|falling back/.test(p.message ?? '')
             ? (/retrying/.test(p.message??'')?'Se interrumpió la conexión. Reintentando…':'Preparando el procesador del dispositivo…')
-            : `Descargando ${modelArm() === 'turbo' ? 'el motor más potente (Whisper Large v3 Turbo' : 'el modelo de voz (Whisper '+modelArm()}, ${modelDownloadMb()} MB, solo la primera vez): ${Math.round((p.percent ?? 0))}%`;
+            : (p.file && stored.files.has(p.file) ? 'Leyendo del dispositivo' :
+               p.file && stored.state!=='unknown' && p.file.endsWith('.onnx') ? 'Descargando archivo de voz' :
+               'Cargando reconocimiento')+' · '+stored.arm+' · '+Math.round(p.percent??0)+' %';
           setBar(10 + (p.percent ?? 0) * 0.20);
         } else if (p.status === 'ready') {
           captionStatus.textContent = 'Modelo listo — transcribiendo…';
@@ -3596,6 +3600,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         }
       };
       await loadWhisper(onLoad);signal.throwIfAborted();
+      syncVoice();
       trackStep('model_download_done', { device: getActiveDevice() || 'unknown', backend, retries: getDownloadRetries(), ...modelMeta() });
       captionStage = 'transcribe';
 
@@ -4033,11 +4038,24 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   const autoMode=document.getElementById('auto-mode') as HTMLInputElement;
   const voiceLabels:Record<string,string>={base:'Base · Liviano',standard:'Small · Más precisión',high:'Turbo · PC con GPU'};
   for(const option of ctlQuality.options)initialVoice.add(new Option(voiceLabels[option.value],option.value));
+  let voiceCheck=0;
   function syncVoice(){
     document.getElementById('voice-picker')!.hidden=!autoMode.checked;
     initialVoice.value=ctlQuality.value;
     const description=ctlQuality.value==='base'?'Menor consumo de memoria.':ctlQuality.value==='standard'?'Puede tardar más y usar más memoria.':'Requiere una computadora compatible.';
-    document.getElementById('voice-detail')!.textContent=description+' Primera descarga de voz aprox. '+modelDownloadMb()+' MB. La traducción se descarga aparte.';
+    const detail=document.getElementById('voice-detail')!;
+    const id=++voiceCheck;
+    detail.textContent='Comprobando archivos de voz…';
+    void voiceCache().then(({state,arm})=>{
+      if(id!==voiceCheck || arm!==modelArm())return;
+      const status={
+        saved:'Archivos principales guardados en este navegador.',
+        partial:'Descarga parcial. Falta un archivo de voz. Usá Wi-Fi.',
+        missing:'Sin archivos de voz guardados. Descarga aprox. '+modelDownloadMb()+' MB.',
+        unknown:'No se pudo verificar el almacenamiento. Puede volver a descargar el modelo.'
+      };
+      detail.textContent=status[state]+' '+description+' La traducción se carga aparte.';
+    });
   }
   initialVoice.onchange=()=>{
     ctlQuality.value=initialVoice.value;

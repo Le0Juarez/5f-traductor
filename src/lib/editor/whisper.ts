@@ -8,7 +8,7 @@ import { createWindowTracker } from './whisperProgress';
 import { whisperPromptText, withWhisperPrompt, cleanBibleTranscript } from './bibleContext';
 import { cuesFromSentenceResult, buildCuesFromWords, WORD_CUES_PORTRAIT, WORD_CUES_LANDSCAPE, type CaptionLine } from './captionCleanup';
 
-// Cache models in IndexedDB so repeat visits load instantly.
+// Transformers.js uses browser Cache Storage for the model files.
 env.useBrowserCache = true;
 env.allowLocalModels = false;
 env.allowRemoteModels = true;
@@ -445,6 +445,24 @@ export function wordTimestampsEnabled(language?: string, task: WhisperTask = 'tr
 let lastTimestampMode: 'word' | 'sentence' | null = null;
 export function getLastTimestampMode(): 'word' | 'sentence' | null {
   return lastTimestampMode;
+}
+
+// Read only the keys, never duplicate hundreds of MB of weights in memory.
+export async function voiceCache(){
+  const arm=modelArm();
+  const files=new Set<string>();
+  const unknown={arm,files,state:'unknown' as const};
+  try{
+    if(!env.useBrowserCache || env.useCustomCache || gpuDtypeName()!=='q4' ||
+       typeof caches==='undefined' || !env.cacheKey)return unknown;
+    const prefix=env.remoteHost+env.remotePathTemplate.replace('{model}',MODELS[arm]).replace('{revision}','main');
+    const cache=await caches.open(env.cacheKey);
+    for(const key of await cache.keys()){
+      if(key.url.startsWith(prefix))files.add(key.url.slice(prefix.length));
+    }
+    const count=['encoder_model','decoder_model_merged'].filter(name=>files.has('onnx/'+name+'_q4.onnx')).length;
+    return {arm,files,state:count===2?'saved' as const:count?'partial' as const:'missing' as const};
+  }catch{return unknown}
 }
 
 /** Approximate download size in MB for the weights we are about to fetch. */
