@@ -3,7 +3,7 @@
 
 import type { SubtitleStyle } from '../styleSerializer';
 import type { CaptionLine, CaptionWord } from './whisper';
-import { secondStyle, type SecondTrack } from './secondTrack';
+import { isWordEffect, secondStyle, type SecondTrack } from './secondTrack';
 
 export interface RenderContext {
   ctx: CanvasRenderingContext2D;
@@ -83,7 +83,7 @@ function paintCaption(
   /** absolute time + word timings — required for karaoke word highlighting */
   extra?: RenderExtra
 ) {
-  if (style.animation === 'karaoke') {
+  if (isWordEffect(style.animation)) {
     renderKaraoke(rc, style, text, progress, extra);
     return;
   }
@@ -327,7 +327,19 @@ function renderKaraoke(
 
     for (const w of lw) {
       const wW = ctx.measureText(w.text).width;
-      const isActive = w.idx === active;
+      // Preserve the layout of the entire line as each word appears.
+      if (style.animation === 'revealWords' && w.idx > Math.max(0,active)) {
+        x += wW + spaceW;
+        continue;
+      }
+      const isActive = w.idx === active && style.animation !== 'revealWords';
+      const marked = isActive && style.animation === 'spotlight';
+      if (marked) {
+        const pad = Math.min(spaceW * .44, fontSize * .12);
+        ctx.fillStyle = style.highlightColor || '#09624D';
+        roundRect(ctx,x-pad,y-fontSize*.56,wW+2*pad,fontSize*1.12,fontSize*.15);
+        ctx.fill();
+      }
 
       if (style.shadow === 'soft') {
         ctx.shadowColor = 'rgba(0,0,0,0.55)';
@@ -356,7 +368,7 @@ function renderKaraoke(
 
       ctx.shadowColor = 'transparent';
       ctx.shadowBlur = 0;
-      ctx.fillStyle = isActive ? highlight : style.color;
+      ctx.fillStyle = isActive && !marked ? highlight : style.color;
       ctx.fillText(w.text, x, y);
       x += wW + spaceW;
     }
@@ -410,7 +422,8 @@ export function drawCaptionsAt(rc: RenderContext, style: SubtitleStyle, captions
   if (line) {
     const dur = line.end - line.start;
     const progress = dur > 0 ? Math.min(1, Math.max(0, (t - line.start) / dur)) : 1;
-    renderCaption(rc, style, line.text, progress, { tSec: t, line });
+    const upperOnly = second?.lines.length && style.wordTrack === 'second' && isWordEffect(style.animation);
+    renderCaption(rc, upperOnly ? {...style, animation:'none'} : style, line.text, progress, { tSec: t, line });
   }
   let drewSecond = false;
   if (second && second.lines.length) {

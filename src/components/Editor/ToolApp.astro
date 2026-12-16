@@ -605,6 +605,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
                 <option value="typewriter">Máquina de escribir</option>
                 <option value="rise">Subir</option><option value="slide">Deslizar</option>
                 <option value="wipe">Barrido</option>
+                <option value="spotlight">Fondo en la palabra activa</option>
+                <option value="revealWords">Palabra por palabra</option>
                 <option value="karaoke">Karaoke (resalta palabra por palabra)</option>
               </select>
             </div>
@@ -711,6 +713,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   import { mobileTranslation } from '../../lib/editor/mobileTranslation';
   import { type SectionProgress, bySection, speechAudio, spokenLanguage } from '../../lib/editor/bilingual';
   import { stopSpeech, releaseWhisper, setQuality, getQuality } from '../../lib/editor/whisper';
+  import '@fontsource/league-spartan/latin-800.css';
+  import '@fontsource/anton/latin-400.css';
   import '@fontsource/montserrat/latin-700.css';
   import '@fontsource/bebas-neue/latin-400.css';
   import '@fontsource/oswald/latin-700.css';
@@ -2183,9 +2187,13 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   }
   const addAudio=()=>{finishMenu();mdMusicFile.click();};
   const addOverlay=()=>{finishMenu();mdOvFile.click();};
-  const fonts=['Montserrat','Oswald','Bebas Neue','Playfair Display','Caveat','Roboto Slab','Arial','Georgia','Courier New'];
+  const fonts=['League Spartan','Anton','Montserrat','Oswald','Bebas Neue','Playfair Display','Caveat','Roboto Slab','Arial','Georgia','Courier New'];
   for(const font of fonts)if(!Array.from(ctlFont.options).some(o=>o.value===font))ctlFont.add(new Option(font,font));
   const presets: [string,string,Partial<SubtitleStyle>][]=[
+    ['Prédica','League Spartan',{weight:800,size:.055,strokeWidth:.13,leading:1.25,shadow:'none'}],
+    ['Palabra clave','League Spartan',{size:.058,animation:'spotlight',highlightColor:'#075B50',wordTrack:'both',strokeWidth:.065,shadow:'none'}],
+    ['Paso a paso','Anton',{weight:400,animation:'revealWords',wordTrack:'both',size:.052,leading:1.34,strokeWidth:.09}],
+    ['Versículo','Playfair Display',{animation:'fade',weight:700,bg:'#101827',bgOpacity:.84,bgPadY:.12,leading:1.45,strokeWidth:0}],
     ['Estándar','Arial',{}],['Impacto','Oswald',{uppercase:true,animation:'pop'}],
     ['Elegante','Playfair Display',{italic:true,animation:'fade'}],['Titular','Bebas Neue',{size:.065}],
     ['Manuscrita','Caveat',{size:.065}],['Lectura','Roboto Slab',{bg:'#000000',bgOpacity:.75,leading:1.6}],
@@ -2247,13 +2255,24 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     sel.value=value;sel.onchange=()=>update(sel.value);
     return sel;
   }
-  function gallery(parent:HTMLElement,apply:(s:SubtitleStyle)=>void,current:SubtitleStyle){
-    const grid=el(parent,'div','','studio-grid');
+  function gallery(parent:HTMLElement,apply:(s:SubtitleStyle)=>void,current:SubtitleStyle,bilingual=false){
+    const grid=el(parent,'div','',bilingual?'studio-grid bilingual-grid':'studio-grid');
     for(const [name,font,patch] of presets){
       const b=chip(grid,'',()=>{
         apply({...DEFAULT_STYLE,font,...patch,name});
         for(const item of grid.children)item.setAttribute('aria-pressed',String(item===b));
       },(current.name||'Estándar')===name);
+      if (bilingual) {
+        b.ariaLabel=name;
+        for (const [text,color] of [['La fe','#FFFF00'],['Faith','#FFFFFF']]) {
+          const line=el(b,'b',text);
+          Object.assign(line.style,{fontFamily:font,color,fontWeight:String(patch.weight??700),
+            fontStyle:patch.italic?'italic':'normal',textTransform:patch.uppercase?'uppercase':'none'});
+          if(patch.animation==='spotlight')line.style.backgroundColor=patch.highlightColor!;
+        }
+        el(b,'small',name);
+        continue;
+      }
       const demo=el(b,'b','Vivir');
       Object.assign(demo.style,{fontFamily:font,textTransform:patch.uppercase?'uppercase':'none',fontStyle:patch.italic?'italic':'normal',letterSpacing:patch.tracking?'.08em':'',color:patch.animation?'#ffe239':'white'});
       el(b,'small',name);
@@ -2470,6 +2489,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     function paint(){
       pane.replaceChildren();tabs.replaceChildren();
       for(const name of ['Plantillas','Fuentes','Estilos','Efectos','Animaciones'])chip(tabs,name,()=>{tab=name;paint();},tab===name);
+      const selected=tabs.querySelector<HTMLElement>('[aria-pressed=true]');
+      if(selected)tabs.scrollLeft=selected.offsetLeft-tabs.offsetLeft-(tabs.clientWidth-selected.offsetWidth)/2;
       const main=title?layer.style:style;
       const perTrack=['Fuentes','Estilos'].includes(tab)&&!title&&second;
       if(perTrack){
@@ -2480,8 +2501,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const target=upper&&perTrack?second!:main;
       if(tab==='Plantillas')gallery(pane,s=>{
         if(title)layer.style={...s,position:'center',offsetY:layer.style.offsetY};
-        else{style=s;if(second)second={lines:second.lines,...SECOND_DEFAULTS};}
-      },main);
+        else {
+          style=s;
+          if(second)second={lines:second.lines,...SECOND_DEFAULTS};
+          drawPreview(hiddenVideo.currentTime);
+        }
+      },main,!title&&!!second);
       if(tab==='Fuentes'){
         const grid=el(pane,'div','','studio-grid');
         for(const font of fonts)chip(grid,font,()=>{target.font=font;paint()},(target.font||main.font)===font).style.fontFamily=font;
@@ -2505,11 +2530,31 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       }
       if(tab==='Animaciones'){
         el(pane,'h3','Animación principal');
-        for(const [key,label] of Object.entries({none:'Ninguna',fade:'Fundido',pop:'Entrada',bounce:'Rebote',typewriter:'Máquina',wipe:'Barrido',rise:'Subir',slide:'Deslizar',karaoke:'Karaoke'}))
-        chip(pane,label,()=>{main.animation=key as SubtitleStyle['animation'];paint();
+        for(const [key,label] of Object.entries({none:'Ninguna',fade:'Fundido',pop:'Entrada',bounce:'Rebote',typewriter:'Máquina',wipe:'Barrido',rise:'Subir',slide:'Deslizar',spotlight:'Palabra activa',revealWords:'Palabra por palabra',karaoke:'Karaoke'}))
+        chip(pane,label,()=>{
+          if (key!==main.animation && (key==='spotlight' || key==='karaoke')) {
+            main.highlightColor=key==='spotlight'?'#075B50':'#3EE9F2';
+          }
+          main.animation=key as SubtitleStyle['animation'];paint();
           const start=title?layer.start:captions.find(l=>l.end>hiddenVideo.currentTime)?.start;
           if(start!==undefined)tlSeek(start);
           if(!isPlaying)playPause.click()},main.animation===key);
+        if (['karaoke','spotlight','revealWords'].includes(main.animation || '')) {
+          if (!title && second) selectBox(pane,'Animar',[
+            ['both','Ambas pistas'],['second','Arriba · ES'],['main','Abajo · EN']
+          ],main.wordTrack ?? 'main',value=>{
+            main.wordTrack=value as SubtitleStyle['wordTrack'];
+            drawPreview(hiddenVideo.currentTime);
+          });
+          if (main.animation!=='revealWords') {
+            const box=el(pane,'label',main.animation==='spotlight'?'Fondo de la palabra':'Color de la palabra','studio-select');
+            const color=el(box,'input');
+            color.type='color';
+            color.value=main.highlightColor || (main.animation==='spotlight'?'#075B50':'#FFD400');
+            color.oninput=()=>{main.highlightColor=color.value;drawPreview(hiddenVideo.currentTime)};
+          }
+          el(pane,'p','Cuando faltan tiempos por palabra, el ritmo es aproximado.');
+        }
         el(pane,'h3','Salida adicional');
         for(const [id,label] of [['none','Ninguna'],['fade','Fundir'],['up','Subir'],['right','A la derecha']] as const)
           chip(pane,label,()=>{main.exit=id;paint();const line=title?layer:captions.find(l=>l.end>hiddenVideo.currentTime);
@@ -3165,6 +3210,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   }
   /** Lo que el exportador necesita, a la medida de salida. */
   async function editsForBurn(W: number, H: number, onStatus?: (s: string) => void) {
+    // Canvas can use a fallback before a restored project's fonts are loaded.
+    const usedFonts = new Set([style.font, second?.font, ...framing.titles.map(t=>t.style.font)]);
+    for(const [family,weight] of [['League Spartan',800],['Anton',400]] as const){
+      if(usedFonts.has(family)){
+        try { await document.fonts.load(weight+' 24px "'+family+'"'); }
+        catch { throw new Error('No se pudo cargar '+family+'. Revisá tu conexión o elegí otra fuente.'); }
+      }
+    }
     if (!hasEdits(edits)) return { edits: null, release: () => {} };
     const overlays = await prepareOverlays(edits.overlays, W, H, onStatus);
     const m = edits.music;
@@ -5262,6 +5315,11 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 #studio .studio-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 #studio .studio-grid button{padding:4px;margin:0;min-height:74px;overflow-wrap:anywhere;font-size:13px}
 #studio .studio-grid b{display:block;font-size:21px;text-shadow:1px 2px 1px black}
+#studio .bilingual-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#studio .bilingual-grid button{background:#14171c;min-height:105px;padding:8px 3px}
+#studio .bilingual-grid b{width:fit-content;margin:1px auto;padding:0 4px;border-radius:5px;font-size:19px;line-height:1.25}
+#studio .bilingual-grid small{display:block;margin-top:8px;font:12px/1.15 system-ui}
+#studio .bilingual-grid button[aria-pressed=true]{background:#112a2c}
 #studio small{font:10px system-ui;color:#ddd}
 #studio .studio-select{background:#2b2c2e;border-radius:10px;margin:6px 0;padding:7px 12px}
 #studio select{background:#202122;color:white;max-width:53%;border-radius:6px;padding:7px}

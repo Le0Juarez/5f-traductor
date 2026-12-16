@@ -47,7 +47,8 @@ export interface SubtitleStyle {
   /** Animation type */
   exit?: 'none'|'fade'|'up'|'right';
   exitPercent?: number;
-  animation?: 'none' | 'fade' | 'pop' | 'bounce' | 'typewriter' | 'wipe' | 'slide' | 'rise' | 'karaoke';
+  animation?: 'none' | 'fade' | 'pop' | 'bounce' | 'typewriter' | 'wipe' | 'slide' | 'rise' | 'karaoke' | 'revealWords' | 'spotlight';
+  wordTrack?: 'main' | 'second' | 'both';
   /** Active-word color for karaoke animation (hex) */
   highlightColor?: string;
   /** Drop shadow ('soft' | 'hard' | 'none') */
