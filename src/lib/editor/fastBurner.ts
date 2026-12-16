@@ -157,12 +157,38 @@ function pickEncodeCodec(width: number, height: number): string {
 
 /** Burn captions via WebCodecs at full speed. Throws FastPathError when this file/browser can't take the fast path. */
 export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: BurnProgress) => void): Promise<BurnResult> {
+  try {
+    return await attemptBurn(opts, onProgress, false);
+  } catch (error) {
+    // Split exports may have already delivered files. Never replay those.
+    if (opts.split || !(error instanceof CodecFailure)) throw error;
+    return attemptBurn({ ...opts, lightweight: true }, onProgress, true);
+  }
+}
+
+class CodecFailure extends FastPathError {}
+
+async function attemptBurn(opts: FastBurnOptions, onProgress: ((p: BurnProgress) => void) | undefined, retry: boolean) {
+  const cleanup: (() => void)[] = [];
+  try {
+    return await encodeVideo(opts, onProgress, retry, cleanup);
+  } finally {
+    // Configuration can fail before the packet pump starts.
+    for (const close of cleanup.reverse()) {
+      try { close(); } catch { /* continue releasing the other resources */ }
+    }
+  }
+}
+
+async function encodeVideo(opts: FastBurnOptions, onProgress: ((p: BurnProgress) => void) | undefined,
+  retry: boolean, cleanup: (() => void)[]): Promise<BurnResult> {
   if (!opts.durationSec || opts.durationSec <= 0) throw new FastPathError('Unknown duration');
-  onProgress?.({ stage: 'preparing', percent: 2 });
+  onProgress?.({ stage: 'preparing', percent: 2, ...(retry ? { retry: true } : {}) });
 
   // keepMdatData=true — mp4box v2 discards sample data by default, which silently
   // breaks setExtractionOptions (onSamples never fires).
   const iso: any = createFile(true);
+  cleanup.push(() => iso.stop());
 
   // ── Phase 1: read until moov is parsed (metadata) ─────────────────
   let readyInfo: any = null;
@@ -259,6 +285,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         audioMaxUs = Math.max(audioMaxUs, ts + dur);
       }
     }).catch(e => { throw new FastPathError(String(e?.message || e), 'audio'); });
+    cleanup.push(() => mixer?.close());
     audioOut = mixer.out;
   } else if (audioTrack) {
     audioOut = { codec: audioTrack.codec, muxCodec: 'aac', sampleRate: audioTrack.audio?.sample_rate || 44100, channels: audioTrack.audio?.channel_count || 2 };
@@ -274,7 +301,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     codedWidth: videoTrack.video?.width || videoTrack.track_width,
     codedHeight: videoTrack.video?.height || videoTrack.track_height,
     ...(description ? { description } : {}),
-    hardwareAcceleration: 'no-preference'
+    hardwareAcceleration: retry ? 'prefer-software' : 'no-preference'
   };
   const decSupport = await VideoDecoder.isConfigSupported(decoderConfig).catch(() => null);
   if (!decSupport?.supported) throw new FastPathError(`Decoder unsupported: ${videoTrack.codec}`, 'decoder');
@@ -293,7 +320,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     height: H,
     bitrate,
     framerate: Math.min(fps,opts.fpsLimit||fps),
-    hardwareAcceleration: 'no-preference',
+    hardwareAcceleration: retry ? 'prefer-software' : 'no-preference',
     avc: { format: 'avc' }
   } as VideoEncoderConfig;
   const encSupport = await VideoEncoder.isConfigSupported(encoderConfig).catch(() => null);
@@ -346,12 +373,44 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
 
   // ── Compositing canvas ────────────────────────────────────────────
   const canvas = document.createElement('canvas');
+  cleanup.push(() => { canvas.width = canvas.height = 0; });
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw new FastPathError('No 2D context');
 
   let fatal: any = null;
+  // Count only foreground time without progress. A hidden tab may be suspended.
+  let idleMs = 0;
+  let lastCheck = performance.now();
+  const tick = () => { idleMs = 0; lastCheck = performance.now(); };
+  const check = () => {
+    const now = performance.now();
+    const elapsed = now - lastCheck;
+    lastCheck = now;
+    if (document.hidden) tick();
+    else idleMs += Math.min(elapsed, 1000);
+    if (mixer?.failed) fatal ??= new FastPathError(String(mixer.failed), 'audio');
+    if (sinkError) fatal ??= new FastPathError('No se pudo escribir el video.', 'verify');
+    if (idleMs >= 45000) fatal ??= new CodecFailure('La exportación dejó de avanzar. Probá con 720p.', 'encoder');
+    if (fatal) throw fatal;
+  };
+  const wait = async (ms: number) => {
+    await sleep(ms);
+    check();
+  };
+  async function drain(task: Promise<void>) {
+    tick();
+    let timer: ReturnType<typeof setInterval> | undefined;
+    try {
+      await Promise.race([task, new Promise<never>((_, reject) => {
+        timer = setInterval(() => {
+          try { check(); } catch (error) { reject(error); }
+        }, 1000);
+      })]);
+    } catch (error) { throw fatal ?? error; }
+    finally { clearInterval(timer); }
+  }
   let lastKeyUs = -Infinity;
   let encodedFrames = 0;
   const totalFrames = Math.max(1, expectedFrames);
@@ -359,6 +418,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
 
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
+      tick();
       try {
         if (meta?.decoderConfig) videoDecoderConfig = meta.decoderConfig;
         if (!part) { muxer.addVideoChunk(chunk, meta); return; }
@@ -375,9 +435,11 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         part.frames++;
       } catch (e) { if (!fatal) fatal = e; }
     },
-    error: (e) => { fatal = e; }
+    error: (e) => { fatal ??= new CodecFailure(e.message, 'encoder'); }
   });
-  encoder.configure(encoderConfig);
+  cleanup.push(() => { if (encoder.state !== 'closed') encoder.close(); });
+  try { encoder.configure(encoderConfig); }
+  catch (error) { throw new CodecFailure(String(error), 'encoder'); }
 
   let lastOutTs = -Infinity;
   let afterCut = false;
@@ -386,6 +448,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   let nextSample = -Infinity;
   const decoder = new VideoDecoder({
     output: (frame) => {
+      tick();
       try {
         if (cuts.length && inCut(frame.timestamp / 1e6, cuts)) {
           skippedFrames++;
@@ -439,9 +502,11 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         frame.close();
       }
     },
-    error: (e) => { fatal = e; }
+    error: (e) => { fatal ??= new CodecFailure(e.message, 'decoder'); }
   });
-  decoder.configure(decoderConfig);
+  cleanup.push(() => { if (decoder.state !== 'closed') decoder.close(); });
+  try { decoder.configure(decoderConfig); }
+  catch (error) { throw new CodecFailure(String(error), 'decoder'); }
 
   // ── Phase 2: extract samples, pump with backpressure ─────────────
   const videoQueue: any[] = [];
@@ -538,7 +603,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   const reader = (async () => {
     try {
       while (!fatal && !extractionDone() && await appendNext()) {
-        while ((videoQueue.length > limits.packets || (mixer && mixer.backlog > 60)) && !fatal) await sleep(10); // cap compressed backlog
+        while ((videoQueue.length > limits.packets || (mixer && mixer.backlog > 60)) && !fatal) await wait(10); // cap compressed backlog
         if (mixer?.failed && !fatal) fatal = mixer.failed;
       }
       iso.flush();
@@ -557,11 +622,12 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
       const s = videoQueue.shift();
       if (!s) {
         if (readingDone) break;
-        await sleep(5);
+        await wait(5);
         continue;
       }
-      while ((decoder.decodeQueueSize > limits.decode || encoder.encodeQueueSize > limits.encode) && !fatal) await sleep(5);
+      while ((decoder.decodeQueueSize > limits.decode || encoder.encodeQueueSize > limits.encode) && !fatal) await wait(5);
       if(fatal)break;
+      tick();
       decoder.decode(new EncodedVideoChunk({
         type: s.is_sync ? 'key' : 'delta',
         timestamp: Math.round(s.cts * 1e6 / s.timescale),
@@ -574,10 +640,10 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     await reader;
     if (fatal) throw fatal;
 
-    await decoder.flush();
-    await encoder.flush();
+    await drain(decoder.flush());
+    await drain(encoder.flush());
     if (fatal) throw fatal;
-    if (mixer) await mixer.finish().catch(e => { throw new FastPathError(String(e?.message || e), 'audio'); });
+    if (mixer) await drain(mixer.finish().catch(e => { throw new FastPathError(String(e?.message || e), 'audio'); }));
 
     onProgress?.({ stage: 'finalizing', percent: 99 });
 
@@ -627,9 +693,5 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     return { blob, mimeType: 'video/mp4', extension: 'mp4', durationSec: outDur, width: W, height: H };
   } finally {
     fatal ??= new Error("Exportación finalizada"); // Stop a throttled reader on early exit.
-    try { if (decoder.state !== 'closed') decoder.close(); } catch {}
-    try { if (encoder.state !== 'closed') encoder.close(); } catch {}
-    try { iso.stop(); } catch {}
-    mixer?.close();
   }
 }

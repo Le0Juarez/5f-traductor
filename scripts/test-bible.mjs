@@ -44,6 +44,10 @@ eq('"mark 3" sin versículo no se toca', B.Books.rewriteReferences('mark 3 point
 eq('"es 3" no es Ester', B.Books.rewriteReferences('eso es 3 veces', 'es', 'en'), 'eso es 3 veces');
 
 console.log('Correcciones de Whisper');
+eq('no cambia una fusión literal', B.Ctx.fixTranscript('la fusión de los metales', 'es'), 'la fusión de los metales');
+eq('no altera palabras más largas', B.Ctx.fixTranscript('disfunción poderosa y precanción poderosa', 'es'), 'disfunción poderosa y precanción poderosa');
+eq('nombre y Espíritu', B.Ctx.fixTranscript('jesucristo y el espiritu de dios', 'es'), 'Jesucristo y el Espíritu de Dios');
+eq('Spirit of God', B.Ctx.fixTranscript('the spirit of god', 'en'), 'the Spirit of God');
 eq('Espíritu Santo', B.Ctx.fixTranscript('el espiritu santo esta aqui', 'es'), 'el Espíritu Santo esta aqui');
 eq('libro antes de número', B.Ctx.fixTranscript('abran en efesios 6 12', 'es'), 'abran en Efesios 6:12');
 eq('aleluya', B.Ctx.fixTranscript('aleluia gloria a dios', 'es'), 'aleluya gloria a Dios');

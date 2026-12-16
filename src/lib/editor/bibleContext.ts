@@ -80,7 +80,7 @@ export function withWhisperPrompt(transcriber: any, opts: Record<string, any>): 
 // ── Correcciones después de transcribir ──────────────────────────────
 
 type Rule = [RegExp, string];
-const w = (s: string, flags = 'gi') => new RegExp(`(?<![\\p{L}])${s}(?![\\p{L}])`, flags + 'u');
+const w = (s: string, flags = 'gi') => new RegExp(`(?<![\\p{L}])(?:${s})(?![\\p{L}])`, flags + 'u');
 
 /** Lo que Whisper suele escribir mal en una prédica en español. */
 const ASR_ES: Rule[] = [
@@ -95,6 +95,8 @@ const ASR_ES: Rule[] = [
   [w('yesh[uú]a'), 'Yeshúa'],
   [w('aleluia|aleluyah|haleluya'), 'aleluya'],
   [w('jes[uú]s'), 'Jesús'],
+  [w('jesucristo'), 'Jesucristo'],
+  [w('esp[ií]ritu de dios'), 'Espíritu de Dios'],
   [w('cristo'), 'Cristo'],
   [w('getseman[ií]'), 'Getsemaní'],
   [w('g[oó]lgota'), 'Gólgota'],
@@ -103,7 +105,6 @@ const ASR_ES: Rule[] = [
   [w('unsi[oó]n|uncion'), 'unción'],
   // "unción" mal oída: fusión, función, canción (antes de poderosa/del Espíritu), estunción
   [w('(?:fusi[oó]n|funci[oó]n|canci[oó]n|un si[oó]n)(?= (?:poderosa|del esp[ií]ritu|del se[ñn]or|de dios|mayor|que porta))'), 'unción'],
-  [w('la fusi[oó]n'), 'la unción'],
   [w('estunci[oó]n|esta funci[oó]n(?= poderosa)'), 'esta unción'],
   // "alabar" mal oída: a la bemos, ala vemos, a la banza, a la bar
   [w('a la bemos|ala vemos|a la vemos(?= al se[ñn]or)|alab[eé]mos'), 'alabemos'],
@@ -126,6 +127,7 @@ const ASR_EN: Rule[] = [
   // Apóstol Kathryn Krick: Whisper la escribe Catherine/Katherine/Kathrin Crick/Krik/Kric.
   [w('(?:c|k)ath?(?:e|a)?r(?:i|y)n(?:e)? (?:c|k)ri(?:c|k|ck)k?'), 'Kathryn Krick'],
   [w('apostle(?= Kathryn Krick)'), 'Apostle'],
+  [w('spirit of god'), 'Spirit of God'],
   [w('holy spirit'), 'Holy Spirit'],
   [w('holy ghost'), 'Holy Ghost'],
   [w('jehovah'), 'Jehovah'],
