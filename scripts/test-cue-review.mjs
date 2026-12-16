@@ -29,4 +29,16 @@ const w=trimOverlaps([{...base[0],words:[cue(1.8,2.1,'friend')]},base[1]],4);
 assert.equal(w[0].words[0].end,2);
 const long=Array.from({length:900},(_,i)=>cue(i*2,i*2+1.9,'Hi '+i));
 assert.deepEqual(inspectCues(long,long.map((c,i)=>({...c,text:'Hola '+i})),1800),[]);
+const checkPair=(en,es)=>inspectCues([cue(0,2,en)],[cue(0,2,es)],2);
+for(const [en,es,word,track] of [
+  ['Elisha he flotar the axe.', 'Eliseo hace flotar el hacha.', 'flotar','main'],
+  ['As one derribaba a tree', 'Mientras uno derribaba un árbol','derribaba','main'],
+  ['They were praying','Ellos estaban praying','praying','second'],
+]){
+  const alerts=checkPair(en,es);
+  assert.equal(alerts.length,1);
+  assert.equal(alerts[0].track,track);
+  assert(alerts[0].reason.includes(word));
+}
+assert.deepEqual(checkPair('A similar plan for Israel','Un plan similar para Israel'),[]);
 console.log('OK · alertas, límites, palabras, pistas desiguales y 30 minutos');

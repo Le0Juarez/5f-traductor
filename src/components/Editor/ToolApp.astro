@@ -722,6 +722,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 <!-- ── Editor logic ──────────────────────────────────────────────── -->
 <script>
   import { checkCapabilities } from '../../lib/editor/compat';
+  import { hasSignal } from '../../lib/editor/speechLevel';
   import { loadVideoFile, extractAudioForWhisper, fmtTime, fmtSize, revokeLoaded, type LoadedVideo } from '../../lib/editor/videoLoader';
   import { loadWhisper, reloadWhisperOnWasm, transcribe, getActiveDevice, modelDownloadMb, modelArm, modelMeta, wordTimestampsEnabled, wordMeta, type WhisperTask, getLastTimestampMode, checkBackend, getGpuVendor, looksDegenerate, gpuDtypeName, getDownloadRetries, getLiveProgress, getRunnerInfo, fmtDuration, type CaptionLine, type LoadProgress } from '../../lib/editor/whisper';
   import { drawCaptionsAt } from '../../lib/editor/subtitleRenderer';
@@ -3297,6 +3298,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       },signal);
       signal.throwIfAborted();
 
+      if(!hasSignal(audio))throw new Error('El audio está en silencio o se escucha demasiado bajo. Podés importar subtítulos.');
       captionStatus.textContent = 'Cargando el modelo Whisper…';
       setBar(10);
       // The model download is the single biggest suspected drop-off point, so both
@@ -3306,7 +3308,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const onLoad = (p: LoadProgress) => {
         if (p.status === 'downloading') {
           captionStatus.textContent = /retrying|falling back/.test(p.message ?? '')
-            ? p.message!
+            ? (/retrying/.test(p.message??'')?'Se interrumpió la conexión. Reintentando…':'Preparando el procesador del dispositivo…')
             : `Descargando ${modelArm() === 'turbo' ? 'el motor más potente (Whisper Large v3 Turbo' : 'el modelo de voz (Whisper '+modelArm()}, ${modelDownloadMb()} MB, solo la primera vez): ${Math.round((p.percent ?? 0))}%`;
           setBar(10 + (p.percent ?? 0) * 0.20);
         } else if (p.status === 'ready') {
@@ -3409,7 +3411,15 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       setTimeout(() => captionProgress.classList.add('hidden'), 1500);
       return lines;
     } catch (e: any) {
-      if(job){captionProgress.classList.add('hidden');captionStatus.textContent='Transcripción interrumpida';throw e;}
+      if(job){
+        captionProgress.classList.add('hidden');
+        captionStatus.textContent='Transcripción interrumpida';
+        if(!signal.aborted && captionStage==='download')
+          throw Error('No se pudo cargar el modelo de voz. Revisá la conexión y el espacio libre.');
+        if(captionStage==='extract' && /decode audio track/i.test(e?.message||''))
+          throw Error('No se pudo leer el audio del video. Probá con un MP4 con audio AAC.');
+        throw e;
+      }
       console.error('[BurnSub] Auto-caption error:', e);
       trackStep('transcribe_failed', { error: scrubFileName(e?.message, loadedVideo?.file.name), device: getActiveDevice() || 'unknown', mode: wordTimestampsEnabled(ctlLanguage.value, whisperTask()) ? 'word' : 'sentence', sec: Math.round(dur), ...wordMeta(), ...modelMeta() });
       alert('No se pudo transcribir: ' + (e?.message || 'unknown error — check console'));
@@ -3456,6 +3466,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         return;
       }
       captions = result.captions;
+      partial=undefined;
       forgetBridgeUndo();
       forgetTimingUndo();
       renderCaptionsList();
@@ -3473,6 +3484,17 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       if (result.warnings.length) {
         console.warn('[BurnSub] Subtitle import warnings:', result.warnings);
         alert(`Se importaron ${captions.length} líneas.\n\nNota:\n• ${result.warnings.join('\n• ')}`);
+      }
+      if(loadedVideo && !second && captions.length && !job){
+        const original=loadedVideo;
+        const src=spokenLanguage(captions);
+        notice.hidden=false;stop.hidden=false;stop.textContent='Cerrar';
+        noticeText.textContent='Subtítulos importados. Podés traducirlos sin transcribir el audio.';
+        offerStep(src==='es'?'Traducir al inglés':'Traducir al español',()=>{
+          if(original!==loadedVideo || second || !captions.length)return;
+          ctlLanguage.value=src;
+          void bilingual(true);
+        });
       }
       drawPreview(hiddenVideo.currentTime);
     } catch (e: any) {
@@ -3652,6 +3674,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   const secondScale = document.getElementById('second-scale') as HTMLInputElement;
   const secondFileInput = document.getElementById('second-file-input') as HTMLInputElement;
   function setSecond(lines: CaptionLine[] | null, source?: 'bridge' | 'srt') {
+    if(source==='srt' && !job)notice.hidden=true;
     second = lines && lines.length
       ? { lines, color: secondColor.value || SECOND_DEFAULTS.color, scale: (parseInt(secondScale.value, 10) || 75) / 100 }
       : null;
@@ -3843,6 +3866,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       offerStep('Exportar',()=>document.getElementById('cc-export-top')!.click());
     }catch(err:any){
       noticeText.textContent=active.signal.aborted?'Cancelado. Podés seguir editando.':(err.message||'Revisá el audio o la conexión.').slice(0,145);
+      if(!translating && !partial && !captions.length && !second){
+        const video=loadedVideo;
+        if(/silencio|leer el audio|leer la pista/i.test(noticeText.textContent||'')){
+          offerStep('Importar subtítulos',()=>subsFileInput?.click());
+        }else{
+          offerStep('Reintentar',()=>{if(loadedVideo===video && !captions.length && !second)void bilingual()});
+        }
+      }
       if(!translating && partial && !captions.length){
         noticeText.textContent='Transcripción interrumpida. Podés continuar desde '+fmtTime(partial.offset/16000)+'.';
         offerStep('Continuar',()=>{if(partial&&!captions.length)void bilingual(false,partial)});

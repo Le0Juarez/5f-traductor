@@ -1,3 +1,4 @@
+import { prepareSpeech } from './speechLevel';
 // Load a user-supplied video file as a playable HTMLVideoElement + extract audio for Whisper.
 // No upload — File → object URL → <video>.
 
@@ -133,30 +134,7 @@ export async function extractAudioForWhisper(file: File, onProgress?: (p: number
   const rendered = await offlineCtx.startRendering();
   onProgress?.(80);
 
-  let audio = rendered.getChannelData(0);
-
-  // Step 3: Audio normalization — boost gain if volume is too low for Whisper.
-  // Quiet audio is a common cause of Whisper hallucinations. We compute peak and RMS,
-  // then scale up so the loudest sample reaches ~0.9 (with a safety ceiling).
-  let peak = 0;
-  let sumSquares = 0;
-  for (let i = 0; i < audio.length; i++) {
-    const a = Math.abs(audio[i]);
-    if (a > peak) peak = a;
-    sumSquares += audio[i] * audio[i];
-  }
-  const rms = Math.sqrt(sumSquares / audio.length);
-
-  // If audio is very quiet (peak < 0.3 or RMS < 0.02), boost it.
-  if (peak > 0 && peak < 0.3) {
-    const targetPeak = 0.9;
-    const gain = Math.min(targetPeak / peak, 10); // Cap at 10× boost to avoid amplifying noise
-    audio = audio.slice(); // Float32Array we got from rendered is read-only in some browsers
-    for (let i = 0; i < audio.length; i++) {
-      audio[i] *= gain;
-    }
-  }
-
+  const audio = prepareSpeech(rendered.getChannelData(0),true);
   onProgress?.(100);
   return audio;
 }

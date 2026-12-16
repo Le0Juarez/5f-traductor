@@ -1,3 +1,4 @@
+import { prepareSpeech } from './speechLevel';
 import { loadWhisper, transcribe, type CaptionLine } from './whisper';
 import { extractAudioForWhisper } from './videoLoader';
 
@@ -28,7 +29,7 @@ export async function speechAudio(file:File, seconds:number, report:(p:number)=>
       const pct=Math.floor(end/out.length*100);
       if(pct>last){last=pct;report(pct);}
     }
-    return out;
+    return prepareSpeech(out);
   }catch(e){
     signal.throwIfAborted();
     if(file.size<64*1024**2 && seconds<=180)return extractAudioForWhisper(file,report);

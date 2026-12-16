@@ -3,6 +3,15 @@ import type { CaptionLine } from './captionCleanup';
 type CueIssue = {track:'main'|'second',index:number,reason:string};
 const clean=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
+// The lower track normally contains English. Only suggest edits, never replace text.
+const sharedTerms=new Set('similar familiar popular particular regular singular circular secular militar altar celular solar escolar lunar vulgar radar avatar angular modular triangular espectacular marketing streaming camping'.split(' '));
+function possibleCopy(line:string,other:string,track:CueIssue['track']){
+  const ending=track==='main'?/(?:ar|aba[n]?|ado[s]?|ido[s]?|ando|iendo|aron|ieron|ías|ción|mente)$/:/(?:ing|ness|fully|tion|ment|ed)$/;
+  const words=new Set(other.match(/\p{L}+/gu));
+  return line.match(/\p{L}+/gu)?.find(w=>w.length>=6 && /^[a-záéíóúüñ]+$/.test(w) &&
+    ending.test(w) && words.has(w) && !sharedTerms.has(w));
+}
+
 // Compare by time, not by row number: imported tracks may have different cuts.
 export function inspectCues(main:CaptionLine[],upper:CaptionLine[]|null,duration:number){
   const issues:CueIssue[]=[];
@@ -20,7 +29,11 @@ export function inspectCues(main:CaptionLine[],upper:CaptionLine[]|null,duration
         while(cursor<other.length && other[cursor].end<=c.start)cursor++;
         const pair=other[cursor];
         if(!pair || pair.start>=c.end)reasons.push('Falta el otro idioma');
-        else if(track==='second'){
+        else if(text!==clean(pair.text) && Math.abs(pair.start-c.start)<.15 && Math.abs(pair.end-c.end)<.15){
+          const word=possibleCopy(c.text,pair.text,track);
+          if(word)reasons.push('Posible palabra sin traducir · '+word);
+        }
+        if(track==='second' && pair && pair.start<c.end){
           if(text.split(' ').length>=3 && text===clean(pair.text))reasons.push('Posible frase sin traducir');
           if(text && text.length*5<clean(pair.text).length && Math.abs(pair.start-c.start)<.15 && Math.abs(pair.end-c.end)<.15)
             reasons.push('Posible traducción incompleta');
