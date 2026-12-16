@@ -1,3 +1,4 @@
+import { languageProbe } from './languageProbe';
 // Whisper on the CPU (WASM) backend, off the page's thread.
 //
 // Why this exists: WASM inference is synchronous work. Run on the page thread it froze
@@ -49,6 +50,7 @@ self.onmessage = async (ev: MessageEvent<InMsg>) => {
     }
     if (msg.type === 'run') {
       if (!transcriber) throw new Error('Whisper worker: model not loaded');
+      if(msg.opts.detect){post({type:"result",id:msg.id,result:await languageProbe(transcriber,msg.audio)});return;}
       let streamer: any;
       try {
         const tok = transcriber.tokenizer;

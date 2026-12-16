@@ -1,3 +1,4 @@
+import {cutLayer,type Cutout} from './cutout';
 // Edición tipo CapCut sobre el video base: cortes, una pista de música/audio y capas
 // (imagen o video) encima. Todo se expresa en tiempo del video ORIGINAL; al exportar,
 // los tramos cortados se saltean y el resto se corre hacia atrás (mapTime).
@@ -5,6 +6,7 @@
 export interface Range { start: number; end: number }
 
 export interface OverlayClip {
+  mask?:Cutout;
   id: number;
   kind: 'image' | 'video';
   name: string;
@@ -130,7 +132,7 @@ export function drawOverlaysLive(ctx: CanvasRenderingContext2D, W: number, H: nu
     const r = overlayRect(o, W, H);
     ctx.save();
     ctx.globalAlpha = o.opacity;
-    try { ctx.drawImage(o.el as CanvasImageSource, r.x, r.y, r.w, r.h); } catch { /* aún no hay cuadro */ }
+    try { ctx.drawImage(cutLayer(o.el,r.w,r.h,o.mask), r.x, r.y, r.w, r.h); } catch { /* aún no hay cuadro */ }
     ctx.restore();
   }
 }
@@ -185,7 +187,7 @@ export function drawOverlaysExport(ctx: CanvasRenderingContext2D | OffscreenCanv
     if (!img) continue;
     ctx.save();
     ctx.globalAlpha = o.opacity;
-    ctx.drawImage(img, rect.x, rect.y, rect.w, rect.h);
+    ctx.drawImage(cutLayer(img,rect.w,rect.h,o.mask), rect.x, rect.y, rect.w, rect.h);
     ctx.restore();
   }
 }

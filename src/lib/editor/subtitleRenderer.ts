@@ -22,7 +22,7 @@ export interface RenderExtra {
 /** Returns the active caption line for the given video time, or null. */
 export function captionAt(lines: CaptionLine[], t: number): CaptionLine | null {
   for (const line of lines) {
-    if (t >= line.start && t <= line.end) return line;
+    if (t >= line.start && t < line.end) return line;
   }
   return null;
 }
@@ -59,7 +59,21 @@ function fontString(style: SubtitleStyle, fontSizePx: number): string {
 }
 
 /** Render a single caption line onto the canvas at the style's position. */
-export function renderCaption(
+export function renderCaption(...args:Parameters<typeof paintCaption>){
+  const [rc,style,,progress=1]=args;
+  if(!style.exit||style.exit==='none')return paintCaption(...args);
+  const amount=Math.max(0,Math.min(1,(1-progress)*100/Math.max(1,style.exitPercent??20)));
+  const {ctx,width,height}=rc;
+  ctx.save();
+  try{
+    ctx.globalAlpha*=amount;
+    if(style.exit==='up')ctx.translate(0,-height*.08*(1-amount));
+    if(style.exit==='right')ctx.translate(width*.2*(1-amount),0);
+    paintCaption(...args);
+  }finally{ctx.restore()}
+}
+
+function paintCaption(
   rc: RenderContext,
   style: SubtitleStyle,
   text: string,
@@ -107,7 +121,16 @@ export function renderCaption(
 
   // Animation: pop = scale-in over first 150 ms (assume 30 fps, ~5 frames)
   let scale = 1;
-  if (style.animation === 'pop' && progress < 0.15) {
+  if(style.animation==='wipe'||style.animation==='slide'||style.animation==='rise'){
+    const amount=easeOutCubic(Math.max(0,Math.min(1,progress/.22,(1-progress)/.18)));
+    if(style.animation==='wipe'){
+      ctx.beginPath();ctx.rect(0,0,width*amount,height);ctx.clip();
+    }else{
+      ctx.globalAlpha*=amount;
+      if(style.animation==='rise')ctx.translate(0,blockHeight*(1-amount));
+      else ctx.translate(-width*.18*(1-amount),0);
+    }
+  } else if (style.animation === 'pop' && progress < 0.15) {
     const t = progress / 0.15;
     scale = 0.85 + 0.15 * easeOutCubic(t);
   } else if (style.animation === 'bounce' && progress < 0.20) {
@@ -353,7 +376,30 @@ function easeOutCubic(t: number): number {
  *  language. Preview, fast burn and real-time burn all go through here, so the three can
  *  never disagree about what a frame shows. */
 export function drawCaptionsAt(rc: RenderContext, style: SubtitleStyle, captions: CaptionLine[], t: number, second?: SecondTrack | null): boolean {
-  const line = captionAt(captions, t);
+  const line = style.hidden ? null : captionAt(captions, t);
+  if(second?.hidden)second=null;
+  const other = second?.lines.length ? captionAt(second.lines, t) : null;
+  if (!line && !other) return false;
+  // Wrap both tracks to the canvas, then shrink together for unusually wide words.
+  // Keep the same line counts for secondStyle and the actual drawing pass.
+  const {ctx, width, height} = rc;
+  const maxLineChars = Math.min(style.maxLineChars ?? 32,
+    Math.max(10, Math.floor(width * .87 / (height * style.size * .56))));
+  style = {...style, maxLineChars};
+  function fit(text:string, st:SubtitleStyle) {
+    const px = Math.max(8, Math.round(st.size * height));
+    ctx.save();
+    ctx.font = fontString(st, px);
+    ctx.letterSpacing = ((st.tracking ?? 0) * px) + 'px';
+    let widest = 1;
+    for (const row of wrapText(st.uppercase ? text.toUpperCase() : text, st.maxLineChars ?? 32))
+      widest = Math.max(widest, ctx.measureText(row).width);
+    ctx.restore();
+    return Math.min(1, width * (st.animation === 'bounce' ? .75 : .87) / widest);
+  }
+  const factor = Math.min(line ? fit(line.text, style) : 1,
+    other && second ? fit(other.text, secondStyle(style,second,line?.text ?? null,other.text)) : 1);
+  if (factor < 1) style = {...style,size:style.size * factor};
   if (line) {
     const dur = line.end - line.start;
     const progress = dur > 0 ? Math.min(1, Math.max(0, (t - line.start) / dur)) : 1;
@@ -361,7 +407,7 @@ export function drawCaptionsAt(rc: RenderContext, style: SubtitleStyle, captions
   }
   let drewSecond = false;
   if (second && second.lines.length) {
-    const l2 = captionAt(second.lines, t);
+    const l2 = other;
     if (l2) {
       const dur = l2.end - l2.start;
       const progress = dur > 0 ? Math.min(1, Math.max(0, (t - l2.start) / dur)) : 1;
