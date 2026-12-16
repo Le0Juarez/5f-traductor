@@ -584,7 +584,7 @@ export async function transcribe(
   opts: { task?: WhisperTask; portrait?: boolean; plain?: boolean } = {}
 ): Promise<CaptionLine[]> {
   const task: WhisperTask = opts.task ?? 'transcribe';
-  onProgress?.({ stage: 'preparing', percent: 5, message: 'Preparing audio for Whisper…' });
+  onProgress?.({ stage: 'preparing', percent: 0, message: 'Preparing audio for Whisper…' });
 
   // Silent input makes the model emit no tokens, and the tokenizer then fails with
   // "token_ids must be a non-empty array of integers" — a cryptic error for what is
@@ -626,7 +626,7 @@ export async function transcribe(
       message = `Transcribing ${fmtDuration(fraction * audioSec)} of ${fmtDuration(audioSec)} — ${left}`;
     }
     liveProgress = { percent: Math.round(fraction * 100), elapsedSec: Math.round(elapsed) };
-    onProgress?.({ stage: 'inferring', percent: 10 + fraction * 75, message, preview });
+    onProgress?.({ stage: 'inferring', percent: fraction * 100, message, preview });
   };
   liveProgress = { percent: 0, elapsedSec: 0 };
   report();
@@ -698,7 +698,7 @@ export async function transcribe(
     onProgress?.({ stage: 'done', percent: 100 });
     return task === 'transcribe' ? cleanBibleTranscript(wordLines, language) : wordLines;
   }
-  onProgress?.({ stage: 'finalizing', percent: 92, message: 'Cleaning up captions…' });
+  onProgress?.({ stage: 'finalizing', percent: fraction * 100, message: 'Cleaning up captions…' });
 
   const split = cuesFromSentenceResult(result, audio.length / 16000);
 

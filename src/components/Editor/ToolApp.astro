@@ -712,6 +712,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   import { translateLines, lastTranslateInfo, type TranslateEngine } from '../../lib/editor/translateLocal';
   import { inspectCues, syncTracks, trimOverlaps } from '../../lib/editor/cueReview';
   import { mobileTranslation } from '../../lib/editor/mobileTranslation';
+  import { speechStatus } from '../../lib/editor/speechStatus';
   import { type SectionProgress, bySection, speechAudio, spokenLanguage } from '../../lib/editor/bilingual';
   import { stopSpeech, releaseWhisper, setQuality, getQuality } from '../../lib/editor/whisper';
   import '@fontsource/league-spartan/latin-800.css';
@@ -3612,8 +3613,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         ...modelMeta()
       });
 
+      let meter:ReturnType<typeof speechStatus>;
+      const showProgress=()=>{
+        if(!signal.aborted)captionStatus.textContent=meter.label(performance.now());
+      };
       const onInfer = (p: { stage: string; percent?: number; message?: string; preview?: string }) => {
-        captionStatus.textContent = `Transcribiendo · ${Math.floor(p.percent||0)} %`;
+        if(signal.aborted)return;
+        meter.update(p,performance.now());
+        showProgress();
         if (p.percent != null) setBar(30 + p.percent * 0.65);
         // Show the words as they arrive: on a slow machine this is the only sign that
         // the run is alive between two progress steps.
@@ -3635,8 +3642,16 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         if(!job||captions.length||second||!draftId)return;
         partial=state;draftDirty=true;saveDraft();
       };
+      const recognize=async(saved?:SectionProgress)=>{
+        meter=speechStatus(performance.now(),(saved?.language??ctlLanguage.value)==='auto',!!job);
+        showProgress();
+        const timer=window.setInterval(showProgress,1000);
+        try{
+          return await bySection(audio,ctlLanguage.value,onInfer,{task:whisperTask(),portrait:isPortrait(),plain:!!job},signal,lang=>ctlLanguage.value=lang,saved,checkpoint);
+        }finally{window.clearInterval(timer)}
+      };
       try {
-        lines = await bySection(audio,ctlLanguage.value,onInfer,{task:whisperTask(),portrait:isPortrait(),plain:!!job},signal,lang=>ctlLanguage.value=lang,resume,checkpoint);
+        lines = await recognize(resume);
       } catch (err: any) {
         // WebGPU fp16 sometimes transcribes audible speech to nothing. One retry on the
         // CPU backend turns that from a dead end into a slower success.
@@ -3646,7 +3661,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         captionStatus.textContent = 'La placa de video no devolvió texto — reintentando con el procesador…';
         setBar(10);
         await reloadWhisperOnWasm(onLoad);
-        lines = await bySection(audio,ctlLanguage.value,onInfer,{task:whisperTask(),portrait:isPortrait(),plain:!!job},signal,lang=>ctlLanguage.value=lang);
+        lines = await recognize();
       }
       // The GPU can also return confident nonsense — one word repeated — and until now
       // that was shown as "✓ 2 caption lines generated". Same cure: once more on the CPU.
@@ -3658,7 +3673,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         captionStatus.textContent = 'La placa de video dio un resultado inservible — reintentando con el procesador…';
         setBar(10);
         await reloadWhisperOnWasm(onLoad);
-        lines = await bySection(audio,ctlLanguage.value,onInfer,{task:whisperTask(),portrait:isPortrait(),plain:!!job},signal,lang=>ctlLanguage.value=lang);
+        lines = await recognize();
       }
       const inferSec = Math.round((performance.now() - inferStart) / 1000);
 
@@ -4137,7 +4152,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     let translating=false;
     ccEditor.inert=true;
     const timer=setInterval(()=>{
-      if(!active.signal.aborted)noticeText.textContent=(translating?'2/2 · ':'1/2 · ')+(translating?localTrStatus:captionStatus).textContent;
+      if(active.signal.aborted)return;
+      const label=(translating?'2/2 · ':'1/2 · ')+(translating?localTrStatus:captionStatus).textContent;
+      if(noticeText.textContent!==label)noticeText.textContent=label;
     },250);
     try{
       if(!onlyTranslate){
