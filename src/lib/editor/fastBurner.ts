@@ -43,6 +43,7 @@ export interface FastProbe {
 }
 
 export interface FastBurnOptions {
+  lightweight?: boolean;
   framing?: Framing;
   file: File;
   /** Display dimensions (rotation already applied — what <video> reports). */
@@ -176,11 +177,12 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   let offset = 0;
   let furthest = 0;
   let reads = 0;
-  const maxReads = Math.ceil(opts.file.size / READ_CHUNK) * 3 + 64;
+  const chunkSize = opts.lightweight ? 1024*1024 : READ_CHUNK;
+  const maxReads = Math.ceil(opts.file.size / chunkSize) * 3 + 64;
   const appendNext = async (): Promise<boolean> => {
     if (offset >= opts.file.size) return false;
     if (++reads > maxReads) throw new FastPathError('Reading the file did not converge');
-    const buf = await opts.file.slice(offset, offset + READ_CHUNK).arrayBuffer();
+    const buf = await opts.file.slice(offset, offset + chunkSize).arrayBuffer();
     const next = iso.appendBuffer(MP4BoxBuffer.fromArrayBuffer(buf, offset));
     furthest = Math.max(furthest, offset + buf.byteLength);
     offset = typeof next === 'number' && next !== offset ? next : offset + buf.byteLength;
@@ -200,14 +202,14 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   // broken audio, and it only looked at tracks mp4box files under 'audio', so PCM in a
   // .mov (filed under 'metadata') lost its sound without an error. See burnChecks.ts.
   const plan = planAudio(iso, readyInfo);
-  // Estimated output size from the bitrate we will encode at. Above ~300 MB the output is
+  // Estimated output size from the bitrate we will encode at. Above ~48 MB in light mode or ~300 MB otherwise the output is
   // streamed into Blob parts instead of one buffer.
   const estW = Math.max(2, Math.floor(opts.width / 2) * 2);
   const estH = Math.max(2, Math.floor(opts.height / 2) * 2);
   const estBitrate = opts.bitrate ?? Math.min(12_000_000, Math.max(2_000_000, estW * estH * 8));
   // Partido para WhatsApp cada parte es chica: se arma en memoria con `moov` al principio.
   const split = opts.split ?? null;
-  const streamOutput = !split && (estBitrate * opts.durationSec) / 8 > 300 * 1024 * 1024;
+  const streamOutput = !split && (estBitrate * opts.durationSec) / 8 > (opts.lightweight ? 48 : 300) * 1024 * 1024;
   // A fragmented MP4 (`moov` without samples, then moof+mdat pairs) only knows the samples of
   // the fragments parsed so far when onReady fires, so nb_samples counts those, not the file.
   // Frame rate and frame count are then taken from that first stretch.
@@ -300,7 +302,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   // Small outputs stay as before: built in memory with `moov` first (best for web playback).
   // Large ones are written front to back into Blob parts so the tab never holds the
   // whole file (see streamOutput.ts).
-  const sink = streamOutput ? new BlobSink() : null;
+  const sink = streamOutput ? new BlobSink(opts.lightweight ? 2*1024*1024 : undefined) : null;
   let sinkError: unknown = null;
   const makeMuxer = (useSink: BlobSink | null) => new Muxer({
     target: useSink
@@ -422,8 +424,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
           timestamp: outTs,
           duration: interval && !cuts.length ? Math.round(nextSample)-sampleTs : frame.duration ?? undefined
         });
-        encoder.encode(outFrame, { keyFrame });
-        outFrame.close();
+        try { encoder.encode(outFrame, { keyFrame }); } finally { outFrame.close(); }
 
         encodedFrames++;
         if (encodedFrames % 15 === 0) {
@@ -533,10 +534,11 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
     }
   };
 
+  const limits = opts.lightweight ? {packets:100,decode:6,encode:3} : {packets:400,decode:24,encode:12};
   const reader = (async () => {
     try {
       while (!fatal && !extractionDone() && await appendNext()) {
-        while ((videoQueue.length > 400 || (mixer && mixer.backlog > 60)) && !fatal) await sleep(10); // cap compressed backlog
+        while ((videoQueue.length > limits.packets || (mixer && mixer.backlog > 60)) && !fatal) await sleep(10); // cap compressed backlog
         if (mixer?.failed && !fatal) fatal = mixer.failed;
       }
       iso.flush();
@@ -558,7 +560,8 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         await sleep(5);
         continue;
       }
-      while ((decoder.decodeQueueSize > 24 || encoder.encodeQueueSize > 12) && !fatal) await sleep(5);
+      while ((decoder.decodeQueueSize > limits.decode || encoder.encodeQueueSize > limits.encode) && !fatal) await sleep(5);
+      if(fatal)break;
       decoder.decode(new EncodedVideoChunk({
         type: s.is_sync ? 'key' : 'delta',
         timestamp: Math.round(s.cts * 1e6 / s.timescale),
@@ -623,6 +626,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
 
     return { blob, mimeType: 'video/mp4', extension: 'mp4', durationSec: outDur, width: W, height: H };
   } finally {
+    fatal ??= new Error("Exportación finalizada"); // Stop a throttled reader on early exit.
     try { if (decoder.state !== 'closed') decoder.close(); } catch {}
     try { if (encoder.state !== 'closed') encoder.close(); } catch {}
     try { iso.stop(); } catch {}

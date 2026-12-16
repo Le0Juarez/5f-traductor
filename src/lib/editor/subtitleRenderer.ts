@@ -22,7 +22,7 @@ export interface RenderExtra {
 /** Returns the active caption line for the given video time, or null. */
 export function captionAt(lines: CaptionLine[], t: number): CaptionLine | null {
   for (const line of lines) {
-    if (t >= line.start && t <= line.end) return line;
+    if (t >= line.start && t < line.end) return line;
   }
   return null;
 }

@@ -360,7 +360,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               <p id="q-est" class="text-[11px] text-slate-500"></p>
             </div>
             <div class="space-y-5">
-          <!-- Burn button -->
+          <button id="check-cues" class="btn-ghost w-full" type="button">Revisar subtítulos</button>
           <button id="burn-btn" class="btn-burn w-full text-base py-3 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
             Exportar y descargar
@@ -727,6 +727,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   import { drawCaptionsAt } from '../../lib/editor/subtitleRenderer';
   import { SECOND_DEFAULTS, secondFromTexts, type SecondTrack } from '../../lib/editor/secondTrack';
   import { translateLines, lastTranslateInfo, type TranslateEngine } from '../../lib/editor/translateLocal';
+  import { inspectCues, syncTracks, trimOverlaps } from '../../lib/editor/cueReview';
   import { mobileTranslation } from '../../lib/editor/mobileTranslation';
   import { type SectionProgress, bySection, speechAudio, spokenLanguage } from '../../lib/editor/bilingual';
   import { stopSpeech, releaseWhisper, setQuality, getQuality } from '../../lib/editor/whisper';
@@ -1376,6 +1377,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   if (isMobileLayout()) ccCloseSheet();
   document.getElementById('cc-export-top')!.addEventListener('click', () => {
     if(isMobileLayout()){exportPanel();return;}
+    checkButton.textContent=reviewLabel();
     ccShowPanel('export');
     document.querySelector('.cc-left')?.scrollTo({ top: 0, behavior: 'smooth' });
   });
@@ -2268,6 +2270,35 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     studioSave=refresh;
     const bar=el(body,'div','','studio-tabs review-bar');
     const tip=el(body,'p');
+    const timing=el(body,'div','','cue-times');
+    timing.hidden=true;
+    function timeField(label:string){
+      const node=el(timing,'label',label);
+      const input=el(node,'input');
+      input.type='number';input.min='0';input.step='0.01';input.inputMode='decimal';
+      return input;
+    }
+    const startField=timeField('Inicio (s)'),endField=timeField('Fin (s)');
+    function readTime(){
+      startField.value=String(Number(lines![index].start.toFixed(3)));
+      endField.value=String(Number(lines![index].end.toFixed(3)));
+    }
+    chip(timing,'Aplicar',()=>{
+      const start=startField.valueAsNumber,end=endField.valueAsNumber;
+      if(!(start>=0 && end>start && end<=(loadedVideo?.durationSec??0)+.001)){
+        tip.textContent='Revisá el inicio y el fin dentro del video.';return;
+      }
+      if((index>0 && lines![index-1].end>start) || (index+1<lines!.length && end>lines![index+1].start)){
+        tip.textContent='Ese intervalo se superpone con otra frase.';return;
+      }
+      lines![index]={...lines![index],start,end,words:undefined};
+      timing.hidden=true;paint();
+      tlSeek(start);queueDraft();
+    });
+    chip(bar,'Tiempos',()=>{
+      readTime();timing.hidden=!timing.hidden;
+      if(!timing.hidden)timing.scrollIntoView({block:'nearest'});
+    });
     const list=el(body,'div','','review-list');
     let field:HTMLTextAreaElement;
     function join(i:number){
@@ -2276,7 +2307,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       index=i;paint();
     }
     function select(i:number,node:HTMLTextAreaElement){
-      index=i;field=node;prev.disabled=i===0;next.disabled=i===lines!.length-1;
+      index=i;field=node;readTime();prev.disabled=i===0;next.disabled=i===lines!.length-1;
       tip.textContent=(i+1)+' de '+lines!.length+' · Elegí dónde dividir con el cursor.';
       tlSeek(lines![i].start+.001);
     }
@@ -2524,9 +2555,74 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     paint();
   }
   let fpsLimit=0,manualMbps=0;
+  function cueReport(){
+    return inspectCues(captions,second?.lines??null,loadedVideo?.durationSec??0);
+  }
+  function reviewBeforeExport(){
+    if(!loadedVideo)return;
+    const duration=loadedVideo.durationSec;
+    const body=sheet('Revisar subtítulos');
+    saveDraft();
+    const original=captions, originalTrack=second;
+    let preview=false;
+    function restore(){
+      captions=original;second=originalTrack;preview=false;
+      drawPreview(hiddenVideo.currentTime);
+    }
+    studioCancel=restore;
+    studioSave=()=>{
+      if(preview){renderCaptionsList();saveDraft();drawPreview(hiddenVideo.currentTime)}
+    };
+    function paint(){
+      body.replaceChildren();
+      const issues=cueReport();
+      el(body,'p',issues.length ? issues.length+' líneas para revisar. Tocá una para editarla.' : 'Sin alertas de texto o tiempos.');
+      const fixed=syncTracks(captions,second?.lines??null,duration);
+      if(preview || fixed.changed){
+        el(body,'p',preview?'Vista previa de los tiempos. Confirmá con ✓ o cancelá con ×.':'Recorta solapamientos y alinea la pista superior con la inferior si los tiempos son cercanos.');
+        chip(body,preview?'Deshacer ajuste':'Ajustar tiempos',()=>{
+          if(preview)restore();
+          else{
+            captions=fixed.main;
+            if(second && fixed.upper)second={...second,lines:fixed.upper};
+            preview=true;
+            drawPreview(hiddenVideo.currentTime);
+          }
+          paint();
+        });
+      }
+      if(preview)return;
+      const list=el(body,'div','','cue-alerts');
+      let shown=0;
+      function more(){
+        for(const item of issues.slice(shown,shown+20)){
+          const c=(item.track==='main'?captions:second!.lines)[item.index];
+          const row=chip(list,'',()=>{
+            dismiss();tlSeek(Math.max(0,Math.min(duration,c.start+.01)));
+            reviewCues(item.track,item.index);
+          });
+          el(row,'strong',fmtTime(c.start)+' · '+(item.track==='main'?'Inferior':'Superior')+' · '+item.reason);
+          el(row,'span',c.text.slice(0,95)||'Editar texto');
+          shown++;
+        }
+        next.hidden=shown>=issues.length;
+      }
+      const next=chip(body,'Ver más alertas',more);
+      more();
+    }
+    paint();
+  }
+  const checkButton=document.getElementById('check-cues')!;
+  checkButton.onclick=reviewBeforeExport;
+  function reviewLabel(){
+    const n=cueReport().length;
+    return n?'Revisar subtítulos · '+n+(n===1?' línea':' líneas'):'Subtítulos · Sin alertas';
+  }
   function exportPanel(){
     if(burnBtn.disabled||!loadedVideo)return;
     const body=sheet('Exportar video');
+    if(captions.length||second?.lines.length)
+      chip(body,reviewLabel(),()=>{dismiss();reviewBeforeExport()}).className='cue-check';
     const old=[qRes.value,qPeso.value],beforeFps=fpsLimit,beforeRate=manualMbps;
     studioCancel=()=>{[qRes.value,qPeso.value]=old;fpsLimit=beforeFps;manualMbps=beforeRate;paintQuality()};
     const estimate=el(body,'p');
@@ -3290,7 +3386,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 
       setBar(100);
       partial=undefined;
-      captions = lines;
+      captions = job ? trimOverlaps(lines,dur) : lines;
       forgetBridgeUndo();
       forgetTimingUndo();
       if(job)setSecond(null);else renderCaptionsList();
@@ -3985,6 +4081,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if (fastPathAvailable(lv.file)) {
       try {
         const result = await fastBurnVideo({
+          lightweight:litePreview.checked,
           framing: activeFrame(), edits: ed.edits,
           file: lv.file,
           width: q.width,
@@ -4048,6 +4145,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   // ── Burn ────────────────────────────────────────────────────────
   burnBtn.addEventListener('click', async () => {
     if (!loadedVideo) return;
+    if(isPlaying)playPause.click();
+    saveDraft();
     const quick=isMobileLayout() && ccOpenPanel!=='export';
     if(quick){
       ccEditor.inert=true;
@@ -4073,7 +4172,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       // `result` inside the progress callback (TDZ ReferenceError kills the burn).
       const targetExt = extensionForMime(pickMimeType()).toUpperCase();
       const { result, fast } = await burnWithFastPath(undefined, p => {
-        if(quick)noticeText.textContent='Exportando · '+Math.round(p.percent)+' %';
+        if(quick)noticeText.textContent=p.stage==='paused'?'Volvé a la pestaña para seguir exportando.':
+          'Exportando · '+Math.round(p.percent)+' %'+(p.remainingSec && p.remainingSec>1?' · ~'+fmtTime(p.remainingSec)+' restantes':'');
         const prefix = p.fast ? '⚡ ' : '';
         burnStage.textContent = prefix + p.stage.charAt(0).toUpperCase() + p.stage.slice(1) + '…';
         burnPercent.textContent = `${Math.round(p.percent)}%`;
@@ -4252,6 +4352,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const ed = await editsForBurn(width, height, st => { burnEta.textContent = st; });
       edRelease = ed.release;
       await fastBurnVideo({
+        lightweight:litePreview.checked,
         framing: activeFrame(), edits: ed.edits, file: lv.file, width, height, durationSec: lv.durationSec,
         captions: withSubs ? captions : [], second: withSubs ? second : null, style, bitrate, fpsLimit,
         split: {
@@ -4344,6 +4445,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const ed = await editsForBurn(width, height, st => { burnEta.textContent = st; });
       edRelease = ed.release;
       await fastBurnVideo({
+        lightweight:litePreview.checked,
         framing: activeFrame(), edits: ed.edits,
         file: lv.file,
         width,
@@ -4934,6 +5036,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 #studio header{padding:2px 8px;border-bottom:1px solid #343537;font-size:16px}
 #studio header button{background:none;font-size:24px;width:44px}
 #studio header button:last-child,#studio output{color:#40e4ec}
+#studio .cue-check,#studio .cue-alerts button{width:100%;text-align:left;margin:3px 0;overflow-wrap:anywhere}
+#studio .cue-check,#studio .cue-alerts strong{color:#45e6e8;font-size:14px}
+#studio .cue-alerts span{display:block;font-size:13px;margin-top:4px}
 #studio .cut-board{display:block;max-width:100%;max-height:23dvh;margin:5px auto;touch-action:none;background:repeating-conic-gradient(#444 0 25%,#333 0 50%) 0 0 / 18px 18px}
 #studio:has(.cut-board) .studio-body{max-height:54dvh}
 .studio-body{max-height:43dvh;overflow-y:auto;overscroll-behavior:contain;padding:12px 15px 22px;scrollbar-width:none}
@@ -4947,6 +5052,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 #studio .studio-go{display:block;width:100%;margin:13px 0 9px;background:#08ccdb;color:#071c21;font-weight:700}
 #studio .studio-tabs{display:flex;overflow:auto;scrollbar-width:none;gap:4px;padding-bottom:7px}
 #studio .studio-tabs button{flex:1 0 auto;white-space:nowrap;margin:1px;padding:7px 10px}
+#studio .cue-times:not([hidden]){display:flex;align-items:end;gap:6px;margin:6px 0}
+#studio .cue-times label{min-width:0;font-size:12px}
+#studio .cue-times input{display:block;width:100%;font-size:16px;padding:8px;background:#151517;border-radius:8px}
 #studio .review-bar{position:sticky;top:-12px;background:#212224;z-index:1}
 #studio .review-list label{display:flex;gap:10px;align-items:center;padding:6px;border-bottom:1px solid #38393b;color:#aaa}
 #studio .review-list label:focus-within{background:#303438;color:#19dbe5}
