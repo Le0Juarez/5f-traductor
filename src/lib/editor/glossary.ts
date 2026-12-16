@@ -59,7 +59,7 @@ const TO_EN: Rule[] = [
   [w('liberation'), 'deliverance'],
   [w('get out'), 'come out'],
   [w('go out'), 'come out'],
-  [w('in the name of Jesus'), "in Jesus' name"],
+  [/\bin the name of Jesus\b(?!\s+Christ\b)/gi, "in Jesus' name"],
   [w('rebirth'), 'revival'],
   [w('awakening'), 'revival'],
   [w('unction'), 'anointing'],

@@ -103,6 +103,10 @@ function lmScore(lm: LM, prev: string, w: string): number {
 
 const CHURCH: Record<'es2en' | 'en2es', Record<string, string>> = {
   es2en: {
+    'hace flotar el hacha': 'makes the axe float',
+    'hizo flotar el hacha': 'made the axe float', 'el hacha': 'the axe',
+    'derribaba un árbol': 'was cutting down a tree', 'mientras uno': 'while one',
+    'y aconteció que': 'and it came to pass that', 'flotar': 'float',
     'en el nombre de jesús': "in Jesus' name", 'en el nombre de jesucristo': "in the name of Jesus Christ",
     'espíritu santo': 'Holy Spirit', 'gloria a dios': 'glory to God', 'aleluya': 'hallelujah', 'amén': 'amen',
     'liberación': 'deliverance', 'ministración': 'ministry', 'unción': 'anointing', 'avivamiento': 'revival',
@@ -159,6 +163,10 @@ const CHURCH: Record<'es2en' | 'en2es', Record<string, string>> = {
     'un llamado': 'a calling', 'el llamado': 'the calling', 'gracia de dios': 'grace of God', 'presencia de dios': 'presence of God', 'esta': 'this', 'este': 'this',
   },
   en2es: {
+    'makes the axe float': 'hace flotar el hacha', 'made the axe float': 'hizo flotar el hacha',
+    'the axe': 'el hacha', 'cutting down a tree': 'derribando un árbol',
+    'in the name of jesus': 'en el nombre de Jesús',
+    'in the name of jesus christ': 'en el nombre de Jesucristo',
     "in jesus' name": 'en el nombre de Jesús', "in jesus name": 'en el nombre de Jesús',
     'holy spirit': 'Espíritu Santo', 'holy ghost': 'Espíritu Santo', 'glory to god': 'gloria a Dios',
     'hallelujah': 'aleluya', 'amen': 'amén', 'deliverance': 'liberación', 'ministry': 'ministración',
@@ -195,7 +203,7 @@ const CHURCH: Record<'es2en' | 'en2es', Record<string, string>> = {
 interface Hyp { score: number; last: string; out: string[] }
 const KEY_TERMS: Record<Lang, Record<string, string[]>> = {
   es: { dios: ['god'], jesús: ['jesus'], jesus: ['jesus'], cristo: ['christ'], señor: ['lord'], espíritu: ['spirit'], santo: ['holy'] },
-  en: { god: ['dios'], jesus: ['jesús'], christ: ['cristo'], lord: ['señor', 'jehová'], spirit: ['espíritu'], ghost: ['espíritu'], holy: ['santo', 'santa'] },
+  en: { god: ['dios'], jesus: ['jesús'], christ: ['cristo','jesucristo'], lord: ['señor', 'jehová'], spirit: ['espíritu'], ghost: ['espíritu'], holy: ['santo', 'santa'] },
 };
 function keepsKeyTerms(srcWs: string[], tgtWs: string[], src: Lang): boolean {
   const lower = tgtWs.map(w => w.toLowerCase());
@@ -209,7 +217,11 @@ const NEG: Record<Lang, Set<string>> = {
   es: new Set(['no', 'nunca', 'jamás', 'ni', 'nadie', 'nada', 'tampoco', 'ninguno', 'ninguna', 'sin']),
   en: new Set(['no', 'not', "n't", 'never', 'nor', 'neither', 'none', 'nothing', 'nobody', 'without', "don't", "doesn't", "didn't", "can't", "won't", 'cannot', "isn't", "aren't", "shall not", 'nay']),
 };
-const BEAM = 12, MAXLEN = 4;
+// The trained model uses at most four words. Longer glossary phrases must
+// still be reachable, without looking up longer phrases in the model.
+const BEAM = 12;
+const glossaryLimit = (table:Record<string,string>)=>Math.max(4,...Object.keys(table).map(s=>s.split(' ').length));
+const limits={es2en:glossaryLimit(CHURCH.es2en),en2es:glossaryLimit(CHURCH.en2es)};
 const W_TM = 1.0, W_LM = 0.45, W_WORD = 0.35, UNK = -7;
 
 function options(eng: BibleEngine, dir: 'es2en' | 'en2es', src: string): [string, number][] | null {
@@ -230,8 +242,9 @@ function decodeWords(eng: BibleEngine, ws: string[], src: Lang, tgt: Lang): stri
   for (let pos = 0; pos < ws.length; pos++) {
     const hyps = [...beams[pos].values()].sort((a, b) => b.score - a.score).slice(0, BEAM);
     if (hyps.length === 0) continue;
-    for (let len = 1; len <= MAXLEN && pos + len <= ws.length; len++) {
+    for (let len = 1; len <= limits[dir] && pos + len <= ws.length; len++) {
       const srcPhrase = ws.slice(pos, pos + len).join(' ');
+      if(len>4 && !CHURCH[dir][srcPhrase])continue;
       let opts = options(eng, dir, srcPhrase);
       if (opts && len === 1 && NEG[src].has(ws[pos])) opts = [[tgt === 'en' ? 'not' : 'no', 0], ...opts];
       if (!opts) {
@@ -355,7 +368,10 @@ export function translateText(eng: BibleEngine, text: string, src: Lang, tgt: La
         out += punct.trim() ? (/^[¿¡"“«(]/.test(punct) ? ' ' + punct : punct) : '';
         continue;
       }
-      const ws = decodeWords(eng, words(seg), src, tgt);
+      const tokens=words(seg);
+      const dir=src==='es'?'es2en':'en2es';
+      const phrase=tokens.length>4 && tokens.length<=limits[dir] ? CHURCH[dir][tokens.join(' ')] : null;
+      const ws = phrase ? phrase.split(' ') : decodeWords(eng, tokens, src, tgt);
       const txt = recase(eng, ws, tgt).join(' ');
       out += (out && !/[\s(¿¡"“«]$/.test(out) ? ' ' : '') + txt;
     }

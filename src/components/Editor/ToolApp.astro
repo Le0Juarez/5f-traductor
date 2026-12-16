@@ -334,7 +334,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           </div>
           <div class="cc-panel hidden" data-panel="export">
             <div class="cc-panel-title">Exportar <button type="button" class="cc-sheet-close" aria-label="Cerrar">✕</button></div>
-            <label class="cc-row mb-3"><input id="cc-aprender" type="checkbox" checked class="accent-orange-500" /> Enseñarle al traductor: aprende solo de cada subtítulo que corregís (queda privado)</label>
+            <button type="button" id="cc-aprender" class="cc-row mb-3">Compartir subtítulos para entrenar el traductor (opcional)</button>
             <!-- Calidad: vale para Quemar, Dividir en partes y WhatsApp -->
             <div class="cc-card mb-3 space-y-2">
               <div class="cc-card-title">🎚 Calidad del video</div>
@@ -1192,7 +1192,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   }
 
   async function handleFile(file: File) {
-    idAprender = Math.random().toString(36).slice(2, 14); huboCorreccion = false; clearTimeout(timerAprender);
+    idAprender = Math.random().toString(36).slice(2, 14);
     trackStep('file_selected', { ext: (file.name.split('.').pop() || '').toLowerCase().slice(0, 6), mb: Math.round(file.size / 1024 / 1024) });
     if (compat.blockers.length) {
       alert('A tu navegador le faltan funciones. Usá Chrome actualizado (en Android o en la compu) o Edge.');
@@ -2300,6 +2300,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       readTime();timing.hidden=!timing.hidden;
       if(!timing.hidden)timing.scrollIntoView({block:'nearest'});
     });
+    const pages=el(body,'div','','review-pages');
+    const pageSize=20;
+    const previousPage=chip(pages,'‹ Anteriores',()=>{index=pageStart-1;paint()});
+    const range=el(pages,'span');
+    const followingPage=chip(pages,'Siguientes ›',()=>{index=pageStart+pageSize;paint()});
+    let pageStart=0;
     const list=el(body,'div','','review-list');
     let field:HTMLTextAreaElement;
     function join(i:number){
@@ -2335,7 +2341,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     });
     function paint(){
       list.replaceChildren();
-      lines!.forEach((l,i)=>{
+      pageStart=Math.floor(index/pageSize)*pageSize;
+      const end=Math.min(lines!.length,pageStart+pageSize);
+      pages.hidden=lines!.length<=pageSize;
+      previousPage.disabled=pageStart===0;
+      followingPage.disabled=end===lines!.length;
+      range.textContent=(pageStart+1)+'–'+end;
+      lines!.slice(pageStart,end).forEach((l,j)=>{
+        const i=pageStart+j;
         const row=el(list,'label');el(row,'span',fmtTime(l.start));
         const input=el(row,'textarea');input.rows=2;input.value=l.text;input.ariaLabel='Frase '+(i+1);
         input.onfocus=()=>select(i,input);
@@ -3079,31 +3092,21 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   // ── El motor aprende de cada video exportado ───────────────────
   // Manda los pares español/inglés (los dos subtítulos que salieron en el video) a
   // /api/aprender, un depósito privado; el agente del motor los usa para reentrenarse.
-  let ultimoEnseniado = '';
-  // Cada video tiene su id: si se manda varias veces (cada corrección), pisa lo anterior.
   let idAprender = Math.random().toString(36).slice(2, 14);
-  let huboCorreccion = false, timerAprender: number | undefined;
-  /** Al corregir un subtítulo, el motor aprende solo (45 s después de la última corrección). */
-  function corregido() {
-    huboCorreccion = true;
-    clearTimeout(timerAprender);
-    timerAprender = window.setTimeout(enseniarAlMotor, 45000);
-  }
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && huboCorreccion) { clearTimeout(timerAprender); enseniarAlMotor(); }
+  const shareText=document.getElementById('cc-aprender') as HTMLButtonElement;
+  shareText.addEventListener('click',event=>{
+    if(event.isTrusted && loadedVideo && !shareText.disabled)void enseniarAlMotor();
   });
   const STOP_ES = /\b(que|de|la|el|en|los|las|por|para|con|una|del|pero|está|vos|sos|señor|dios)\b/gi;
   const STOP_EN = /\b(the|and|you|that|for|with|this|is|are|lord|god|of|to)\b/gi;
   const ratioEs = (t: string) => ((t.match(STOP_ES) || []).length + 1) / ((t.match(STOP_EN) || []).length + 1);
-  function enseniarAlMotor() {
+  async function enseniarAlMotor() {
     try {
-      const opt = document.getElementById('cc-aprender') as HTMLInputElement | null;
-      if (opt && !opt.checked) return;
-      if (!captions.length || !second || !second.lines.length) return;
+      if (!captions.length || !second?.lines.length) return alert('Necesitás subtítulos en ambos idiomas.');
       const mainText = captions.slice(0, 40).map(c => c.text).join(' ');
       const secText = second.lines.slice(0, 40).map(c => c.text).join(' ');
       const mainIsEs = ratioEs(mainText) >= ratioEs(secText);
-      if (Math.abs(Math.log(ratioEs(mainText) / ratioEs(secText))) < 0.4) return; // no parecen ES + EN
+      if (Math.abs(Math.log(ratioEs(mainText) / ratioEs(secText))) < 0.4) return alert('No se distinguen los dos idiomas.');
       const pares: [string, string][] = [];
       for (const c of captions) {
         let best: CaptionLine | null = null, bestOv = 0;
@@ -3115,13 +3118,14 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         const a = c.text.replace(/\s+/g, ' ').trim(), b = best.text.replace(/\s+/g, ' ').trim();
         if (a && b && a !== b) pares.push(mainIsEs ? [a, b] : [b, a]);
       }
-      if (pares.length < 5) return;
-      const sig = pares.length + ':' + pares.slice(0, 3).flat().join('|');
-      if (sig === ultimoEnseniado) return;
-      ultimoEnseniado = sig;
-      fetch('/api/aprender', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: idAprender, pares: pares.slice(0, 4000) }), keepalive: pares.length < 300 })
-        .then(r => r.ok ? console.info(`[Yeshua] el motor aprenderá de ${pares.length} frases`) : null).catch(() => {});
-    } catch { /* aprender nunca debe frenar la exportación */ }
+      if (pares.length < 5) return alert('Se necesitan al menos cinco frases bilingües.');
+      if(!confirm('¿Enviar al servidor '+Math.min(pares.length,4000)+' pares de subtítulos de este video para entrenar el traductor? Se incluye el texto en ambos idiomas, sin video ni audio.'))return;
+      shareText.disabled=true;
+      const response=await fetch('/api/aprender',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:idAprender,pares:pares.slice(0,4000)})});
+      if(!response.ok)throw Error();
+      alert('Subtítulos compartidos.');
+    } catch { alert('No se pudieron compartir los subtítulos.'); }
+    finally { shareText.disabled=false; }
   }
 
   // ── Captions UI ─────────────────────────────────────────────────
@@ -3150,7 +3154,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
           if (!second) return;
           const i = parseInt(el.dataset.i!);
           const k = el.dataset.k as 'start' | 'end' | 'text';
-          if (k === 'text') { second.lines[i].text = el.value; corregido(); }
+          if (k === 'text') { second.lines[i].text = el.value; }
           else second.lines[i][k] = parseFloat(el.value) || 0;
           if (loadedVideo) drawPreview(hiddenVideo.currentTime);
         });
@@ -3185,7 +3189,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       el.addEventListener('input', () => {
         const i = parseInt(el.dataset.i!);
         const k = el.dataset.k as 'start' | 'end' | 'text';
-        if (k === 'text') { (captions[i] as any)[k] = el.value; corregido(); if (loadedVideo) drawPreview(hiddenVideo.currentTime); }
+        if (k === 'text') { (captions[i] as any)[k] = el.value; if (loadedVideo) drawPreview(hiddenVideo.currentTime); }
         else {
           (captions[i] as any)[k] = parseFloat(el.value) || 0;
           // Word timings are absolute; once the line moves they no longer fit it. Karaoke
@@ -4224,7 +4228,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       trackStep('burn_done', { fast, ext: result.extension, mb: Math.round(result.blob.size / 1024 / 1024), took: Math.round((performance.now() - burnT0) / 1000), ...(second ? { l2: 1 } : {}), ...(captionModel ? { ...modelMeta(), ...wordMeta() } : {}) });
       exportedThisFile = true;
       burnStage.textContent = `✓ Listo — ${result.extension.toUpperCase()}`;
-      enseniarAlMotor();
+
       burnEta.textContent = `Saved as ${filename} (${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`;
       console.log(`[BurnSub] Burn complete: ${filename} (${result.mimeType}, ${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`);
       // The showcase dialog used to open here. It is held back: 84 submissions were
@@ -4402,7 +4406,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       });
       exportedThisFile = true;
       burnStage.textContent = `✓ Listo: ${saved.length} partes`;
-      enseniarAlMotor();
+
       burnEta.textContent = `Tardó ${Math.round((performance.now() - t0) / 1000)}s. Archivos: ${baseName}-parte01…${String(saved.length).padStart(2, '0')}.mp4`;
       revealShare(); revealSupport();
     } catch (e: any) {
@@ -4503,7 +4507,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       });
       exportedThisFile = true;
       burnStage.textContent = `✓ Listo para WhatsApp: ${saved.length} parte${saved.length === 1 ? '' : 's'} (${width}×${height})`;
-      enseniarAlMotor();
+
       burnEta.textContent = `Tardó ${Math.round((performance.now() - t0) / 1000)}s. Archivos: ${baseName}-whatsapp-parte1…${saved.length}.mp4`;
       revealShare();
       revealSupport();
@@ -4566,7 +4570,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   // partes, WhatsApp…) y lo vuelve a poner de una. La última usada se carga sola al abrir.
   type Config = { v: 1; style: typeof style; campos: Record<string, string | boolean> };
   const CFG_KEY = 'yeshua.configuraciones', CFG_LAST = 'yeshua.config.ultima';
-  const CFG_FIELDS = ['ctl-language', 'ctl-quality', 'local-tr-engine', 'q-res', 'q-peso', 'wa-max-mb', 'wa-burn', 'parts-min', 'parts-burn', 'cc-aprender'];
+  const CFG_FIELDS = ['ctl-language', 'ctl-quality', 'local-tr-engine', 'q-res', 'q-peso', 'wa-max-mb', 'wa-burn', 'parts-min', 'parts-burn'];
   const cfgSelect = document.getElementById('cfg-select') as HTMLSelectElement;
   const cfgAll = (): Record<string, Config> => { try { return JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch { return {}; } };
   const cfgSaveAll = (all: Record<string, Config>) => { try { localStorage.setItem(CFG_KEY, JSON.stringify(all)); } catch { alert('No se pudo guardar (el navegador no deja guardar datos).'); } };
@@ -4588,6 +4592,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       presetSelect.value = (style as any).preset || 'custom';
     }
     for (const [id, val] of Object.entries(cfg.campos || {})) {
+      if(!CFG_FIELDS.includes(id))continue;
       if (id === 'parts-mode') {
         const r = document.querySelector(`input[name="parts-mode"][value="${val}"]`) as HTMLInputElement | null;
         if (r) r.checked = true;
@@ -5087,6 +5092,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 #studio .cue-times label{min-width:0;font-size:12px}
 #studio .cue-times input{display:block;width:100%;font-size:16px;padding:8px;background:#151517;border-radius:8px}
 #studio .review-bar{position:sticky;top:-12px;background:#212224;z-index:1}
+#studio .review-pages:not([hidden]){display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:4px}
+#studio .review-pages button{font-size:13px;padding:8px}
 #studio .review-list label{display:flex;gap:10px;align-items:center;padding:6px;border-bottom:1px solid #38393b;color:#aaa}
 #studio .review-list label:focus-within{background:#303438;color:#19dbe5}
 #studio .review-list textarea{font:16px/1.3 system-ui;color:white;background:transparent;resize:none;flex:1;min-width:0;border:none;padding:3px}

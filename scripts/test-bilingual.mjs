@@ -44,7 +44,7 @@ await assert.rejects(bySection(audio,'auto',null,{},abort.signal),{name:'AbortEr
 await assert.rejects(bySection(audio.fill(0),'auto',null,{},new AbortController().signal),/voz/);
 console.log('Bilingüe OK · idiomas, tiempos de frases y palabras, silencio y cancelación');
 const levels=await build({entryPoints:['src/lib/editor/speechLevel.ts'],bundle:true,write:false,format:'esm'});
-const {prepareSpeech,hasSignal}=await import('data:text/javascript;base64,'+Buffer.from(levels.outputFiles[0].contents).toString('base64'));
+const {prepareSpeech,hasSignal,postSpeech}=await import('data:text/javascript;base64,'+Buffer.from(levels.outputFiles[0].contents).toString('base64'));
 const quiet=new Float32Array([0,-.001,.0005]);
 assert(!hasSignal(new Float32Array(16000)));
 assert(!hasSignal(quiet));
@@ -55,3 +55,13 @@ assert(!hasSignal(quiet));
 assert.equal(prepareSpeech(quiet),quiet);
 assert.deepEqual(quiet,normalized);
 assert.deepEqual(prepareSpeech(new Float32Array([.75,-.8])),new Float32Array([.75,-.8]));
+
+const tenMinutes=new Float32Array(600*16000);
+tenMinutes[16000]=.5;
+const part=tenMinutes.subarray(16000,66*16000);
+let received;
+postSpeech({postMessage(msg,transfer){received=structuredClone(msg,{transfer})}},7,part,{});
+assert.equal(received.audio.buffer.byteLength,65*16000*4);
+assert.equal(received.audio[0],.5);
+assert.equal(tenMinutes[16000],.5);
+assert.equal(tenMinutes.length,600*16000);

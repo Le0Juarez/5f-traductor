@@ -1,3 +1,4 @@
+import { postSpeech } from './speechLevel';
 import { languageProbe } from './languageProbe';
 // Whisper loader and transcription wrapper.
 // Uses @huggingface/transformers (Transformers.js) which auto-detects WebGPU.
@@ -171,8 +172,8 @@ function loadInWorker(model: string, dtype: ModelDtype, onPercent: (file: string
             return new Promise((res, rej) => {
               const id = nextId++;
               pending.set(id, { resolve: res, reject: rej, cb });
-              // Structured clone, not a transfer: the caller keeps its copy for a retry.
-              worker.postMessage({ type: 'run', id, audio, opts });
+              try { postSpeech(worker,id,audio,opts); }
+              catch(error){pending.delete(id);rej(error);}
             });
           }
         });

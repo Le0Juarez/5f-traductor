@@ -101,6 +101,16 @@ const tr = async (s, src, tgt) => (await B.translateWithVerses(eng, s, src, tgt,
   const t = B.translateText(eng, '¿Quién quiere recibir la unción del Espíritu Santo esta noche?', 'es', 'en');
   ok('glosario de culto', /anointing of the Holy Spirit/.test(t) && /tonight/.test(t), t);
 }
+for(const [es,en] of [
+  ['Eliseo hace flotar el hacha.', 'Elisha makes the axe float.'],
+  ['En el nombre de Jesucristo.', 'In the name of Jesus Christ.']
+]){
+  eq(es,B.translateText(eng,es,'es','en'),en);
+  eq(en,B.translateText(eng,en,'en','es'),es);
+}
+eq('expresión larga',B.translateText(eng,'En el nombre de Jesús.','es','en'),"In Jesus' name.");
+eq('acción en pasado',B.translateText(eng,'Y aconteció que mientras uno derribaba un árbol,','es','en'),
+  'And it came to pass that while one was cutting down a tree,');
 eq('alabemos (motor)', B.translateText(eng, 'Alabemos al Señor.', 'es', 'en'), "Let's praise the Lord.");
 eq('unción (motor)', B.translateText(eng, 'Esta unción poderosa.', 'es', 'en'), 'This powerful anointing.');
 eq("let's praise (motor)", B.translateText(eng, "Let's praise the Lord.", 'en', 'es'), 'Alabemos al Señor.');

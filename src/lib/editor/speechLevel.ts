@@ -14,3 +14,10 @@ export function hasSignal(audio:Float32Array){
   for(let i=0;i<audio.length;i++)if(Math.abs(audio[i])>=.002)return true;
   return false;
 }
+
+// Structured cloning a subarray copies its entire backing buffer. Transfer only
+// an isolated section so the original stays available for retries.
+export function postSpeech(worker:Worker,id:number,audio:Float32Array,opts:Record<string,unknown>){
+  const section=audio.slice();
+  worker.postMessage({type:'run',id,audio:section,opts},[section.buffer]);
+}
