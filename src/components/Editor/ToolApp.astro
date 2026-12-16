@@ -201,6 +201,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               <button id="tab-main" type="button" role="tab" aria-selected="true" class="edit-tab rounded-lg border px-3 py-2 text-sm font-semibold border-amber-400 bg-amber-400/15 text-white">Subtítulo 1 <span class="font-normal text-slate-400">(principal)</span></button>
               <button id="tab-second" type="button" role="tab" aria-selected="false" disabled class="opacity-40 edit-tab rounded-lg border px-3 py-2 text-sm font-semibold border-slate-700 text-slate-300">Subtítulo 2 <span class="font-normal text-slate-400">(otro idioma)</span></button>
             </div>
+            <button id="find-cues" class="btn-ghost w-full" type="button">Buscar y reemplazar</button>
             <div id="captions-list" class="space-y-2 max-h-[280px] overflow-y-auto rounded-xl border border-slate-800/60 bg-ink-soft/40 p-3">
               <div class="text-xs text-slate-500 text-center py-6">Todavía no hay subtítulos: tocá "Transcribir" o "+ Agregar línea".</div>
             </div>
@@ -2208,7 +2209,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   // Keep the review controls above the Android onscreen keyboard.
   function fitKeyboard(){
     const view=window.visualViewport;
-    if(!view || studio.hidden || !studio.querySelector('.cue-nav'))return;
+    if(!view || studio.hidden || !studio.querySelector('.cue-nav,.cue-find'))return;
     studio.style.bottom=Math.max(0,window.innerHeight-view.offsetTop-view.height)+'px';
     studio.style.setProperty('--visible-h',view.height+'px');
   }
@@ -2312,6 +2313,106 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     },{capture:true,once:true,signal:guard.signal});
     setTimeout(clear,500);
     reviewCues(track,index);
+  }
+  document.getElementById('find-cues')!.onclick=findSubtitles;
+  function findSubtitles(){
+    if(!captions.length&&!second?.lines.length){autoPanel();return}
+    const body=sheet('Buscar y reemplazar');
+    body.classList.add('cue-find');
+    // Keep replacements private until ✓ so autosave never sees a partial batch.
+    const tracks=[{label:second?'Inglés':'Subtítulos',source:captions},
+      ...(second?[{label:'Español',source:second.lines}]:[])]
+      .filter(t=>t.source.length).map(t=>({...t,draft:t.source.slice()}));
+    let active=tracks[editTarget==='second'?1:0]??tracks[0];
+    const tabs=el(body,'div','','studio-tabs');
+    if(tracks.length>1)for(const track of tracks){
+      const tab=chip(tabs,track.label,()=>{
+        active=track;
+        for(const b of tabs.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===tab));
+        search();
+      },track===active);
+    }else tabs.remove();
+    const query=el(body,'input','','title-field');
+    query.type='search';query.placeholder=query.ariaLabel='Buscar texto';query.maxLength=180;
+    const replacement=el(body,'input','','title-field');
+    replacement.placeholder=replacement.ariaLabel='Reemplazar por';replacement.maxLength=180;
+    const options=el(body,'label');
+    const exact=el(options,'input');exact.type='checkbox';options.append(' Distinguir mayúsculas');
+    const nav=el(body,'div','','find-nav');
+    let hits:number[]=[],pos=0;
+    const back=chip(nav,'‹',()=>{pos--;show()});back.ariaLabel='Resultado anterior';
+    const count=el(nav,'output');
+    const forward=chip(nav,'›',()=>{pos++;show()});forward.ariaLabel='Resultado siguiente';
+    const original=el(body,'div','','find-example');
+    const preview=el(body,'div','','find-example find-after');
+    const actions=el(body,'div','','find-actions');
+    const one=chip(actions,'Reemplazar',()=>replace(false));
+    const all=chip(actions,'Todas',()=>replace(true));
+    const history:{track:typeof active,edits:[number,CaptionLine][]}[]=[];
+    const undo=chip(actions,'Deshacer',()=>{
+      const last=history.pop();if(!last)return;
+      for(const [i,line] of last.edits)last.track.draft[i]=line;
+      search();status.textContent='Cambio deshecho · '+last.track.label;
+    });
+    const status=el(body,'p');status.setAttribute('role','status');
+    function pattern(){
+      const literal=query.value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      return new RegExp(literal,exact.checked?'gu':'giu');
+    }
+    function search(){
+      const re=pattern();
+      hits=[];pos=0;
+      if(query.value.trim())active.draft.forEach((line,i)=>{
+        if(line.text.search(re)>=0)hits.push(i);
+      });
+      status.textContent='';show();
+    }
+    function show(){
+      const line=active.draft[hits[pos]];
+      count.textContent=line?(pos+1)+' de '+hits.length+' · '+fmtTime(line.start):
+        query.value.trim()?'Sin coincidencias':'Escribí para buscar';
+      back.disabled=pos===0;forward.disabled=pos+1>=hits.length;
+      undo.disabled=!history.length;
+      original.replaceChildren();preview.textContent='';
+      one.disabled=all.disabled=true;
+      if(!line)return;
+      tlSeek(line.start+.001);
+      let offset=0;
+      for(const match of line.text.matchAll(pattern())){
+        const i=match.index!;
+        original.append(line.text.slice(offset,i));el(original,'mark',match[0]);offset=i+match[0].length;
+      }
+      original.append(line.text.slice(offset));
+      if(!replacement.value.trim())return;
+      const after=line.text.replace(pattern(),()=>replacement.value);
+      preview.textContent='→ '+after;
+      one.disabled=after===line.text;all.disabled=false;
+    }
+    function replace(every:boolean){
+      const edits:[number,CaptionLine][]=[];
+      const re=pattern(),current=hits[pos];
+      for(const i of every?hits:[current]){
+        const line=active.draft[i],text=line.text.replace(re,()=>replacement.value);
+        if(text!==line.text)edits.push([i,line]);
+      }
+      if(!edits.length){status.textContent='El texto ya coincide.';return}
+      const quantity=edits.length+(edits.length===1?' frase':' frases');
+      if(every&&!confirm('¿Reemplazar en '+quantity+' · '+active.label+'?'))return;
+      for(const [i,line] of edits)active.draft[i]={...line,text:line.text.replace(re,()=>replacement.value),words:undefined};
+      history.push({track:active,edits});
+      search();
+      if(!every&&hits.length){pos=Math.max(0,hits.findIndex(i=>i>current));show()}
+      status.textContent=edits.length+(edits.length===1?' frase modificada':' frases modificadas')+' · '+active.label+'. Guardá con ✓.';
+    }
+    query.oninput=exact.onchange=search;
+    replacement.oninput=show;
+    studioSave=()=>{
+      for(const {track,edits} of history)for(const [i] of edits){
+        if(track.source[i]&&track.source[i].text!==track.draft[i].text)track.source[i]=track.draft[i];
+      }
+      renderCaptionsList();drawPreview(hiddenVideo.currentTime);
+    };
+    fitKeyboard();search();query.focus({preventScroll:true});
   }
   function reviewCues(track:'main'|'second'='main',index=0,adding=false){
     const lines=track==='main'?captions:second?.lines;
@@ -2828,7 +2929,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const lines=editTarget==='main'?captions:second?.lines;
       const i=lines?.findIndex(l=>l.end>hiddenVideo.currentTime)??0;
       reviewCues(editTarget,i<0?(lines?.length??1)-1:i);
-    }],['Introducir subtítulos','add',()=>phone('add-text').click()],['Subtítulos automáticos','cc',autoSubs],['Plantillas de subtítulos','cc',templates],['Letra automática','music'],['Importar subtítulos','file',()=>{finishMenu();document.getElementById('import-subs-btn')!.click();}],['Traducir ES/EN','cc',()=>{finishMenu();if(captions.length){ctlLanguage.value='auto';void bilingual(true)}else autoPanel()}]],
+    }],['Buscar y reemplazar','cc',findSubtitles],['Introducir subtítulos','add',()=>phone('add-text').click()],['Subtítulos automáticos','cc',autoSubs],['Plantillas de subtítulos','cc',templates],['Letra automática','music'],['Importar subtítulos','file',()=>{finishMenu();document.getElementById('import-subs-btn')!.click();}],['Traducir ES/EN','cc',()=>{finishMenu();if(captions.length){ctlLanguage.value='auto';void bilingual(true)}else autoPanel()}]],
     Fondo:[['Quitar por color','drop',colorKey],['Color','color',()=>background('color')],['Imagen','image',()=>pickBackground()],['Desenfocar','drop',()=>background('blur')],['Fondos de marca','file',brand]]
   };
   function openMenu(name:string){
@@ -5326,6 +5427,22 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 #studio .studio-range{display:grid;grid-template-columns:1fr auto;margin:9px 0}
 #studio input[type=range]{grid-column:span 2;width:100%;height:26px;accent-color:#00cfde}
 #studio input[type=color]{width:58px;height:34px;background:none}
+@media(max-width:1023px){body:has(#studio .cue-find) .cc-center{max-height:calc(44dvh - 140px)!important}
+#studio .cue-find{padding:8px 12px}
+#studio .cue-find input.title-field{padding:9px 12px}
+#studio .cue-find .find-example:not(:empty){padding:5px 8px}
+#studio .cue-find p:empty{display:none}}
+#studio .cue-find{max-height:min(56dvh,calc(var(--visible-h,100dvh) - 64px))}
+#studio .cue-find .title-field{margin-bottom:6px;box-sizing:border-box}
+#studio .cue-find label{display:flex;align-items:center;gap:8px;min-height:34px}
+#studio .cue-find input[type=checkbox]{accent-color:#45e6e8;width:18px;height:18px}
+#studio .find-nav,#studio .find-actions{display:flex;align-items:center;justify-content:space-between}
+#studio .find-nav button{width:44px;font-size:20px;padding:4px}
+#studio .find-actions button{padding:9px 5px;flex:auto}
+#studio .find-actions button:first-child{color:#45e6e8}
+#studio .find-example:not(:empty){overflow-wrap:anywhere;padding:8px;background:#151618;white-space:pre-wrap}
+#studio .find-example mark{background:#ffe66b;color:#171717;border-radius:3px}
+#studio .find-after{color:#65ecef}
 #studio .title-field{display:block;width:100%;border-radius:10px;background:#38393b;color:white;font-size:16px;padding:12px}
 #thirds{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px white;background:linear-gradient(to right,transparent calc(100% - 1px),#fffb 0),linear-gradient(to bottom,transparent calc(100% - 1px),#fffb 0);background-size:33.3333% 33.3333%}
 @media(max-width:1023px){body:has(#studio:not([hidden])) .cc-center {max-height:calc(57dvh - 114px - env(safe-area-inset-bottom))}}
