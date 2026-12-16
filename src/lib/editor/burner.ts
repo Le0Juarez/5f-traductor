@@ -25,6 +25,7 @@ export interface BurnOptions {
 }
 
 export interface BurnProgress {
+  retry?: boolean;
   stage: 'preparing' | 'encoding' | 'paused' | 'finalizing' | 'done';
   percent: number;
   elapsedSec?: number;

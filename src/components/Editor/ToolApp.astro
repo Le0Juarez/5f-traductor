@@ -4210,15 +4210,15 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         note = stage === 'audio' && probe?.acodec
           ? `su audio ${audioLabel(probe.acodec)} no se puede copiar directo`
           : stage === 'verify'
-            ? 'the fast result failed a check'
-            : "fast mode isn't possible for this file";
+            ? 'el MP4 rápido no pasó la verificación'
+            : "no se pudo terminar en modo rápido";
         console.warn('[BurnSub] Fast path not possible for this file, falling back to realtime:', e);
         onP({ stage: 'preparing', percent: 0, note });
       }
     } else {
       ed.release();
       if (ed.edits) throw new Error('Los cortes, la música y las capas necesitan un video MP4 o MOV.');
-      note = "this file type can't use fast mode";
+      note = "este formato necesita exportación en tiempo real";
       reportStart({ path: 'realtime', why: 'not mp4/mov' });
     }
     const result = await burnVideo({
@@ -4265,6 +4265,15 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       // `result` inside the progress callback (TDZ ReferenceError kills the burn).
       const targetExt = extensionForMime(pickMimeType()).toUpperCase();
       const { result, fast } = await burnWithFastPath(undefined, p => {
+        if (p.retry) {
+          const message = 'Reintentando en modo liviano…';
+          burnStage.textContent = message;
+          if (quick) noticeText.textContent = message;
+          burnPercent.textContent = '0%';
+          burnBar.style.width = '0%';
+          burnEta.textContent = '';
+          return;
+        }
         if(quick)noticeText.textContent=p.stage==='paused'?'Volvé a la pestaña para seguir exportando.':
           'Exportando · '+Math.round(p.percent)+' %'+(p.remainingSec && p.remainingSec>1?' · ~'+fmtTime(p.remainingSec)+' restantes':'');
         const prefix = p.fast ? '⚡ ' : '';
@@ -4287,7 +4296,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       exportedThisFile = true;
       burnStage.textContent = `✓ Listo — ${result.extension.toUpperCase()}`;
 
-      burnEta.textContent = `Saved as ${filename} (${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`;
+      burnEta.textContent = `Guardado como ${filename} (${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`;
       console.log(`[BurnSub] Burn complete: ${filename} (${result.mimeType}, ${(result.blob.size / 1024 / 1024).toFixed(1)} MB)`);
       // The showcase dialog used to open here. It is held back: 84 submissions were
       // never reviewed, and it pre-filled the user's own first caption line while saying
@@ -4354,7 +4363,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const sizeMb = (result.blob.size / 1024 / 1024).toFixed(1);
       const fits = result.blob.size <= 25 * 1024 * 1024;
       burnStage.textContent = fits ? `✓ Fits Discord (${sizeMb} MB)` : `⚠️ ${sizeMb} MB — may exceed 25 MB`;
-      burnEta.textContent = `Saved as ${filename}`;
+      burnEta.textContent = `Guardado como ${filename}`;
       exportedThisFile = true;
       revealShare();
       revealSupport();
