@@ -55,6 +55,7 @@ export interface FastBurnOptions {
   style: SubtitleStyle;
   /** Bitrate hint in bps (default: same heuristic as realtime burner). */
   bitrate?: number;
+  fpsLimit?: number;
   /** Called once the container is parsed, before any decision to give up. */
   onProbe?: (probe: FastProbe) => void;
   /**
@@ -284,11 +285,12 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
   const bitrate = opts.bitrate ?? Math.min(12_000_000, Math.max(2_000_000, W * H * 8));
 
   const encoderConfig: VideoEncoderConfig = {
-    codec: pickEncodeCodec(W, H),
+    codec: W*H>1920*1088 && (opts.fpsLimit||fps)>30 ? 'avc1.640034'
+      : bitrate>25_000_000 && W*H<=1280*720 ? 'avc1.64002A' : pickEncodeCodec(W,H),
     width: W,
     height: H,
     bitrate,
-    framerate: fps,
+    framerate: Math.min(fps,opts.fpsLimit||fps),
     hardwareAcceleration: 'no-preference',
     avc: { format: 'avc' }
   } as VideoEncoderConfig;
@@ -377,7 +379,9 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
 
   let lastOutTs = -Infinity;
   let afterCut = false;
-  let skippedFrames = 0;
+  let skippedFrames = 0, rateSkipped = 0;
+  const interval = opts.fpsLimit && opts.fpsLimit < fps ? 1e6 / opts.fpsLimit : 0;
+  let nextSample = -Infinity;
   const decoder = new VideoDecoder({
     output: (frame) => {
       try {
@@ -386,6 +390,14 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
           afterCut = true;
           return;
         }
+        // Sample on a fixed clock so fractional frame intervals do not accumulate error.
+        let sampleTs=frame.timestamp;
+        if (interval) {
+          if(afterCut || frame.timestamp-nextSample>=interval)nextSample=frame.timestamp;
+          if(frame.timestamp+1<nextSample){rateSkipped++;return}
+          if(!cuts.length)sampleTs=Math.round(nextSample);
+          nextSample+=interval;
+        }
         paintFrame(ctx, frame, W, H, rotation, opts.framing);
 
         const t = frame.timestamp / 1e6;
@@ -393,7 +405,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         finishFrame(ctx,W,H,t,opts.framing);
         drawCaptionsAt({ ctx, width: W, height: H }, opts.style, opts.captions, t, opts.second);
 
-        const outTs = cuts.length ? Math.max(lastOutTs + 1000, Math.round(mapTime(t, cuts) * 1e6)) : frame.timestamp;
+        const outTs = cuts.length ? Math.max(lastOutTs + 1000, Math.round(mapTime(t, cuts) * 1e6)) : sampleTs;
         let keyFrame = outTs - lastKeyUs >= KEYFRAME_INTERVAL_US || afterCut;
         afterCut = false;
         lastOutTs = outTs;
@@ -408,14 +420,14 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
         if (keyFrame) lastKeyUs = outTs;
         const outFrame = new VideoFrame(canvas, {
           timestamp: outTs,
-          duration: frame.duration ?? undefined
+          duration: interval && !cuts.length ? Math.round(nextSample)-sampleTs : frame.duration ?? undefined
         });
         encoder.encode(outFrame, { keyFrame });
         outFrame.close();
 
         encodedFrames++;
         if (encodedFrames % 15 === 0) {
-          const percent = Math.min(98, ((encodedFrames + skippedFrames) / totalFrames) * 100);
+          const percent = Math.min(98, ((encodedFrames + skippedFrames + rateSkipped) / totalFrames) * 100);
           const elapsed = (performance.now() - startTs) / 1000;
           const remaining = percent > 2 ? (elapsed / percent) * (100 - percent) : 0;
           onProgress?.({ stage: 'encoding', percent, elapsedSec: elapsed, remainingSec: remaining });
@@ -601,7 +613,7 @@ export async function fastBurnVideo(opts: FastBurnOptions, onProgress?: (p: Burn
       height: H,
       durationSec: outDur,
       videoFrames: encodedFrames,
-      sourceFrames: cuts.length ? encodedFrames : videoTrack.nb_samples,
+      sourceFrames: cuts.length ? encodedFrames : Math.max(0,videoTrack.nb_samples-rateSkipped),
       audioSamples: audioOut ? audioSamples.length : null
     });
     if (problems.length) throw new FastPathError('Output check failed: ' + problems.join('; '), 'verify');

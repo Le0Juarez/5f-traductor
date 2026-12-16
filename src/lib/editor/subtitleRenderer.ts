@@ -59,7 +59,21 @@ function fontString(style: SubtitleStyle, fontSizePx: number): string {
 }
 
 /** Render a single caption line onto the canvas at the style's position. */
-export function renderCaption(
+export function renderCaption(...args:Parameters<typeof paintCaption>){
+  const [rc,style,,progress=1]=args;
+  if(!style.exit||style.exit==='none')return paintCaption(...args);
+  const amount=Math.max(0,Math.min(1,(1-progress)*100/Math.max(1,style.exitPercent??20)));
+  const {ctx,width,height}=rc;
+  ctx.save();
+  try{
+    ctx.globalAlpha*=amount;
+    if(style.exit==='up')ctx.translate(0,-height*.08*(1-amount));
+    if(style.exit==='right')ctx.translate(width*.2*(1-amount),0);
+    paintCaption(...args);
+  }finally{ctx.restore()}
+}
+
+function paintCaption(
   rc: RenderContext,
   style: SubtitleStyle,
   text: string,
@@ -107,7 +121,16 @@ export function renderCaption(
 
   // Animation: pop = scale-in over first 150 ms (assume 30 fps, ~5 frames)
   let scale = 1;
-  if (style.animation === 'pop' && progress < 0.15) {
+  if(style.animation==='wipe'||style.animation==='slide'||style.animation==='rise'){
+    const amount=easeOutCubic(Math.max(0,Math.min(1,progress/.22,(1-progress)/.18)));
+    if(style.animation==='wipe'){
+      ctx.beginPath();ctx.rect(0,0,width*amount,height);ctx.clip();
+    }else{
+      ctx.globalAlpha*=amount;
+      if(style.animation==='rise')ctx.translate(0,blockHeight*(1-amount));
+      else ctx.translate(-width*.18*(1-amount),0);
+    }
+  } else if (style.animation === 'pop' && progress < 0.15) {
     const t = progress / 0.15;
     scale = 0.85 + 0.15 * easeOutCubic(t);
   } else if (style.animation === 'bounce' && progress < 0.20) {
