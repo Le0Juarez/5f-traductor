@@ -72,13 +72,18 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         </button>
       </div>
       <label class="auto-mode"><input id="auto-mode" type="checkbox" checked/> Subtítulos automáticos · ES ↔ EN</label>
+      <div id="voice-picker">
+        <label for="initial-voice">Reconocimiento de voz</label>
+        <select id="initial-voice" aria-describedby="voice-detail"></select>
+        <small id="voice-detail" aria-live="polite"></small>
+      </div>
       <small>Los subtítulos, estilos y cortes se guardan en este navegador. Elegí el mismo video para continuar.</small>
       <button type="button" hidden id="forget-draft" class="text-xs underline">Administrar borradores</button>
       <div hidden id="draft-list" class="text-xs break-all"></div>
       <label class="auto-mode lite-preview"><input id="lite-preview" type="checkbox"/> Vista previa liviana</label>
       <small>Reduce el trabajo de pantalla. Conserva el modelo de traducción y la calidad de exportación.</small>
       <p class="mt-6 text-xs text-slate-500">
-        Primera descarga en celular con Base y traducción inteligente, unos 211 MB. Para editar sin descargar modelos, desactivá la opción automática.
+        Para editar sin descargar modelos, desactivá los subtítulos automáticos.
         ¿Ya tenés subtítulos? Importando un .srt o .vtt no hace falta.
       </p>
       <div class="phone home-guide"><h3>Herramientas del editor</h3>
@@ -169,7 +174,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
             <select id="ctl-quality" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
               <option value="base">Liviana — Whisper Base (~136 MB, recomendada en celular)</option>
               <option value="high">⭐ Máxima — Whisper Large v3 Turbo (~640 MB, recomendado en PC)</option>
-              <option value="standard">Rápida — Whisper small (~290 MB, tablet o PC sin placa de video)</option>
+              <option value="standard">Precisa — Whisper Small (~290 MB, tablet o PC sin placa de video)</option>
             </select>
           </div>
 
@@ -1280,7 +1285,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         const c = inCut(hiddenVideo.currentTime, edits.cuts);
         if (c) hiddenVideo.currentTime = Math.min(loadedVideo.durationSec, c.end + 0.01);
       }
-      hiddenVideo.volume = Math.max(0, Math.min(1, edits.origVolume));
+      if(!listeningToVoice)hiddenVideo.volume = Math.max(0, Math.min(1, edits.origVolume));
       syncMusicLive(edits.music, hiddenVideo.currentTime, isPlaying, edits.cuts);
       drawPreview(hiddenVideo.currentTime);
       seekBar.value = String(hiddenVideo.currentTime);
@@ -1310,6 +1315,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   }
 
   // Playback
+  let listeningToVoice=false;
   let isPlaying = false;
   let userMuted = false; // user-controlled (not the autoplay-required initial mute)
   function updateMuteUi() {
@@ -2266,11 +2272,47 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const body=sheet(second?(track==='main'?'Editar · EN':'Editar · ES'):'Editar subtítulos');
     const before=lines.slice();
     if(adding)before.splice(index,1);
-    const refresh=()=>{tlSel=null;renderCaptionsList();tlRender(true);drawPreview(hiddenVideo.currentTime)};
+    const refresh=()=>{stopListening();tlSel=null;renderCaptionsList();tlRender(true);drawPreview(hiddenVideo.currentTime)};
     studioCancel=()=>{lines.splice(0,lines.length,...before);refresh()};
     studioSave=refresh;
     const bar=el(body,'div','','studio-tabs review-bar');
     const tip=el(body,'p');
+    // Play only the selected phrase from the existing local media. Do not
+    // load a second decoder or change the user's mix and mute preferences.
+    let listening=false,frame=0,previousMute=true;
+    function stopListening(){
+      if(!listening)return;
+      listening=false;
+      cancelAnimationFrame(frame);
+      hiddenVideo.removeEventListener('pause',stopListening);
+      document.removeEventListener('visibilitychange',stopListening);
+      hiddenVideo.pause();
+      hiddenVideo.muted=previousMute;
+      listeningToVoice=false;
+      hiddenVideo.volume=Math.max(0,Math.min(1,edits.origVolume));
+      listen.textContent='Escuchar frase';
+      if(lines![index])tlSeek(lines![index].start);
+    }
+    const listen=chip(bar,'Escuchar frase',()=>{
+      if(listening){stopListening();return}
+      if(isPlaying)playPause.click();
+      const cue=lines![index];
+      previousMute=hiddenVideo.muted;
+      listeningToVoice=listening=true;
+      listen.textContent='Detener';
+      hiddenVideo.currentTime=Math.max(0,cue.start-.15);
+      hiddenVideo.muted=false;hiddenVideo.volume=1;
+      hiddenVideo.addEventListener('pause',stopListening);
+      document.addEventListener('visibilitychange',stopListening);
+      const check=()=>{
+        if(!listening)return;
+        if(hiddenVideo.currentTime>=cue.end+.12||hiddenVideo.ended||document.hidden){stopListening();return}
+        frame=requestAnimationFrame(check);
+      };
+      hiddenVideo.play().then(check).catch(()=>{
+        if(listening){stopListening();tip.textContent='No se pudo reproducir la frase.'}
+      });
+    });
     const timing=el(body,'div','','cue-times');
     timing.hidden=true;
     function timeField(label:string){
@@ -2314,7 +2356,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       index=i;paint();
     }
     function select(i:number,node:HTMLTextAreaElement){
-      index=i;field=node;readTime();prev.disabled=i===0;next.disabled=i===lines!.length-1;
+      stopListening();index=i;field=node;readTime();prev.disabled=i===0;next.disabled=i===lines!.length-1;
       tip.textContent=(i+1)+' de '+lines!.length+' · Elegí dónde dividir con el cursor.';
       tlSeek(lines![i].start+.001);
     }
@@ -2340,7 +2382,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       lines.forEach((l,i)=>lines[i]={...l,text:plainCaps(l.text)});paint();
     });
     function paint(){
-      list.replaceChildren();
+      stopListening();list.replaceChildren();
       pageStart=Math.floor(index/pageSize)*pageSize;
       const end=Math.min(lines!.length,pageStart+pageSize);
       pages.hidden=lines!.length<=pageSize;
@@ -3742,10 +3784,26 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   const ctlQuality = document.getElementById('ctl-quality') as HTMLSelectElement;
   const onPhone = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   if (onPhone && modelArm()!=='turbo') ctlQuality.querySelector('[value="high"]')?.remove();
+  const initialVoice=document.getElementById('initial-voice') as HTMLSelectElement;
+  const autoMode=document.getElementById('auto-mode') as HTMLInputElement;
+  const voiceLabels:Record<string,string>={base:'Base · Liviano',standard:'Small · Más precisión',high:'Turbo · PC con GPU'};
+  for(const option of ctlQuality.options)initialVoice.add(new Option(voiceLabels[option.value],option.value));
+  function syncVoice(){
+    document.getElementById('voice-picker')!.hidden=!autoMode.checked;
+    initialVoice.value=ctlQuality.value;
+    const description=ctlQuality.value==='base'?'Menor consumo de memoria.':ctlQuality.value==='standard'?'Puede tardar más y usar más memoria.':'Requiere una computadora compatible.';
+    document.getElementById('voice-detail')!.textContent=description+' Primera descarga de voz aprox. '+modelDownloadMb()+' MB. La traducción se descarga aparte.';
+  }
+  initialVoice.onchange=()=>{
+    ctlQuality.value=initialVoice.value;
+    ctlQuality.dispatchEvent(new Event('change'));
+  };
+  autoMode.addEventListener('change',syncVoice);
   ctlQuality.value = getQuality();
+  syncVoice();
   ctlQuality.addEventListener('change', () => {
     if (!captionBtn.disabled || !loadedVideo) setQuality(ctlQuality.value==='high'?'high':ctlQuality.value==='standard'?'standard':'base');
-    ctlQuality.value=getQuality();
+    ctlQuality.value=getQuality();syncVoice();
   });
   const localTrBtn = document.getElementById('local-tr-btn') as HTMLButtonElement;
   const localTrStatus = document.getElementById('local-tr-status')!;
@@ -5057,6 +5115,10 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 
 <style is:global>
 .auto-mode{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:15px;padding:18px 0}
+#voice-picker:not([hidden]){display:grid;gap:6px;max-width:340px;margin:0 auto 14px;text-align:left}
+#voice-picker label{font-size:14px;font-weight:600}
+#voice-picker select{width:100%;min-width:0;background:#25272c;border:1px solid #484b52;border-radius:10px;color:white;padding:10px;font-size:16px}
+#voice-picker small{color:#bfc4ce;line-height:1.4}
 .auto-mode.lite-preview{padding:0 0 5px}
 .auto-mode input{accent-color:#00bfcd;width:20px;height:20px}
 #auto-progress:not([hidden]){position:fixed;z-index:2000;left:50%;transform:translateX(-50%);bottom:calc(94px + env(safe-area-inset-bottom));background:#121619f7;color:white;display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;width:min(94vw,480px);font:14px/1.4 system-ui;box-shadow:0 3px 20px #0005;overflow-wrap:anywhere}
