@@ -72,6 +72,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         </button>
       </div>
       <label class="auto-mode"><input id="auto-mode" type="checkbox" checked/> Subtítulos automáticos · ES ↔ EN</label>
+      <label class="auto-mode lite-preview"><input id="lite-preview" type="checkbox"/> Vista previa liviana</label>
+      <small>Reduce el trabajo de pantalla. Conserva el modelo de traducción y la calidad de exportación.</small>
       <p class="mt-6 text-xs text-slate-500">
         Primera descarga en celular con Base y traducción inteligente, unos 211 MB. Para editar sin descargar modelos, desactivá la opción automática.
         ¿Ya tenés subtítulos? Importando un .srt o .vtt no hace falta.
@@ -232,9 +234,9 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
               <button id="export-vtt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Descargar subtítulos .vtt">↓ VTT</button>
               <button id="bridge-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="bridge-panel" title="Máxima calidad: copiás el texto a ChatGPT o Claude gratis y pegás la respuesta; los tiempos no cambian">⇄ Copiar a ChatGPT/Claude (manual)</button>
               <button id="local-tr-btn" class="btn-ghost text-sm !py-1.5 !px-3 !border-amber-400/60" title="Traduce español ↔ inglés gratis en tu dispositivo, con vocabulario de iglesia; las citas bíblicas salen exactas (Reina-Valera 1909 ↔ King James)">⭐ Traducir gratis ES↔EN</button>
-              <select id="local-tr-engine" class="bg-ink-soft border border-slate-700 rounded-lg text-xs text-slate-200 px-2 py-1.5" title="Automático: Chrome (en computadora) + Motor Biblia para las citas. Motor Biblia: todo con el traductor propio, sin internet, también en tablet y celular." aria-label="Motor de traducción">
-                <option value="auto" selected>Motor: Inteligente + Biblia (gratis, el más preciso)</option>
-                <option value="biblia">Motor: sólo Biblia (sin internet)</option>
+              <select id="local-tr-engine" class="bg-ink-soft border border-slate-700 rounded-lg text-xs text-slate-200 px-2 py-1.5" title="Traducción inteligente con vocabulario de ministerio. Motor Biblia: todo con el traductor propio, sin internet, también en tablet y celular." aria-label="Motor de traducción">
+                <option value="auto" selected>Inteligente · Ministerio</option>
+                <option value="biblia">Solo Biblia · uso local</option>
               </select>
               <button id="timing-btn" class="btn-ghost text-sm !py-1.5 !px-3" aria-expanded="false" aria-controls="timing-panel" title="¿Los subtítulos aparecen antes o después? Ajustalos acá">⏱ Ajustar tiempos</button>
               <button id="second-srt-btn" class="btn-ghost text-sm !py-1.5 !px-3" title="Cargá el .srt del otro idioma para quemarlo junto al principal">↑ 2º idioma (.srt)</button>
@@ -1100,8 +1102,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     trackStep('video_loaded', { w: loadedVideo.width, h: loadedVideo.height, sec: Math.round(loadedVideo.durationSec), portrait: loadedVideo.height > loadedVideo.width });
     fileName.textContent = file.name;
     fileMeta.textContent = `${loadedVideo.width}×${loadedVideo.height} · ${fmtTime(loadedVideo.durationSec)} · ${fmtSize(file.size)}`;
-    previewCanvas.width = loadedVideo.width;
-    previewCanvas.height = loadedVideo.height;
+    // refreshFrame sizes the canvas once, after metadata is ready.
     // Match the preview box to the real video ratio so portrait clips aren't squashed.
     const previewWrap = document.getElementById('preview-wrap');
     if (previewWrap && loadedVideo.width > 0 && loadedVideo.height > 0) {
@@ -1143,6 +1144,15 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 
   // ── Preview loop ────────────────────────────────────────────────
   let rafId = 0;
+  const litePreview=document.getElementById('lite-preview') as HTMLInputElement;
+  const ram=(navigator as Navigator & {deviceMemory?:number}).deviceMemory;
+  litePreview.checked=(ram!=null && ram<=4) || (navigator.hardwareConcurrency>0 && navigator.hardwareConcurrency<=4)
+    || (ram==null && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
+  try{
+    const pref=localStorage.getItem('leo.preview.light');
+    if(pref!==null)litePreview.checked=pref==='1';
+  }catch{}
+  litePreview.onchange=()=>{try{localStorage.setItem('leo.preview.light',litePreview.checked?'1':'0')}catch{}};
   function startPreviewLoop() {
     cancelAnimationFrame(rafId);
     let lastDraw = -Infinity;
@@ -1150,7 +1160,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       if (!loadedVideo) return;
       rafId = requestAnimationFrame(tick);
       if (document.hidden || captionStage || localTrBtn.disabled) return;
-      if (now-lastDraw < (isPlaying ? 30 : 100)) return;
+      if (now-lastDraw < (litePreview.checked ? (isPlaying ? 48 : 250) : (isPlaying ? 30 : 100))) return;
       lastDraw = now;
       if (edits.cuts.length && isPlaying) {
         const c = inCut(hiddenVideo.currentTime, edits.cuts);
@@ -1814,7 +1824,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   function refreshFrame(){
     if(!loadedVideo)return;
     const {width,height}=frameSize(loadedVideo.width,loadedVideo.height,framing.ratio);
-    const factor=isMobileLayout()?Math.min(1,960/Math.max(width,height)):1;
+    const maxSide=litePreview.checked?640:isMobileLayout()?960:Infinity;
+    const factor=Math.min(1,maxSide/Math.max(width,height));
     previewCanvas.width=Math.round(width*factor);
     previewCanvas.height=Math.round(height*factor);
     drawPreview(hiddenVideo.currentTime);
@@ -2119,7 +2130,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     el(body,'p','Audio del video · Español arriba e inglés abajo');
     const lang=selectBox(body,'Idioma de origen',[['auto','Detectar'],['es','Español'],['en','Inglés']],'auto',()=>{});
     const quality=selectBox(body,'Modelo de voz',Array.from(ctlQuality.options,o=>[o.value,o.value==='base'?'Base · 136 MB':o.value==='standard'?'Small · 290 MB':'Turbo · 640 MB']),ctlQuality.value,()=>{});
-    const engine=selectBox(body,'Traducción',Array.from((document.querySelector('#local-tr-engine') as HTMLSelectElement).options,o=>[o.value,o.value==='auto'?'Inteligente':'Biblia']),(document.querySelector('#local-tr-engine') as HTMLSelectElement).value,()=>{});
+    const engine=selectBox(body,'Traducción',Array.from((document.querySelector('#local-tr-engine') as HTMLSelectElement).options,o=>[o.value,o.value==='auto'?'Inteligente · Ministerio':'Biblia']),(document.querySelector('#local-tr-engine') as HTMLSelectElement).value,()=>{});
     const run=()=>{if(captions.length&&!confirm('¿Reemplazar los subtítulos actuales al completar la transcripción?'))return;
       ctlLanguage.value=lang.value;ctlQuality.value=quality.value;ctlQuality.dispatchEvent(new Event('change'));
       (document.querySelector('#local-tr-engine') as HTMLSelectElement).value=engine.value;
@@ -2567,7 +2578,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const sample = document.createElement('video');
     sample.muted = sample.playsInline = true;
     const strip = document.createElement('canvas');
-    const n = Math.min(24, Math.max(4, Math.ceil(lv.durationSec)));
+    const n = Math.min(litePreview.checked?8:24, Math.max(4, Math.ceil(lv.durationSec)));
     strip.width = n * 72;
     strip.height = 64;
     const ctx = strip.getContext('2d');
@@ -3543,7 +3554,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         setSecond(out, 'bridge');
       }
       ctlLanguage.value='en';syncTranslateRow();
-      const motor = info?.engine === 'biblia' ? 'Motor Biblia' : info?.engine === 'chrome' ? 'Chrome' : info?.engine?.startsWith('neural') ? 'Traductor inteligente + Motor Biblia' : 'Chrome + Motor Biblia';
+      const motor = info?.engine === 'biblia' ? 'Motor Biblia' : info?.engine === 'chrome' ? 'Chrome' : info?.engine === 'neural' ? 'Traductor inteligente' : info?.engine === 'neural+biblia' ? 'Traductor inteligente + Motor Biblia' : 'Chrome + Motor Biblia';
       const citas = info && info.verses.length
         ? ` ${info.verses.length} cita${info.verses.length === 1 ? '' : 's'} bíblica${info.verses.length === 1 ? '' : 's'} con el texto exacto (${[...new Set(info.verses.map(v => v.ref))].slice(0, 4).join(', ')}${info.verses.length > 4 ? '…' : ''}).`
         : '';
@@ -4317,7 +4328,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const all = cfgAll();
     if (v === 'guardar') {
       const last = (() => { try { return localStorage.getItem(CFG_LAST) || ''; } catch { return ''; } })();
-      const name = (prompt('Nombre para esta configuración (por ejemplo: "Prédica 5F", "Shorts", "WhatsApp"):', last) || '').trim().slice(0, 40);
+      const name = (prompt('Nombre para esta configuración (por ejemplo: "Ministerio", "Shorts", "WhatsApp"):', last) || '').trim().slice(0, 40);
       if (name) {
         if (all[name] && !confirm(`Ya existe "${name}". ¿La reemplazo?`)) { paintCfgSelect(); return; }
         all[name] = collectConfig();
@@ -4753,6 +4764,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 
 <style is:global>
 .auto-mode{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:15px;padding:18px 0}
+.auto-mode.lite-preview{padding:0 0 5px}
 .auto-mode input{accent-color:#00bfcd;width:20px;height:20px}
 #auto-progress:not([hidden]){position:fixed;z-index:2000;left:50%;transform:translateX(-50%);bottom:calc(94px + env(safe-area-inset-bottom));background:#121619f7;color:white;display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;width:min(94vw,480px);font:14px/1.4 system-ui;box-shadow:0 3px 20px #0005;overflow-wrap:anywhere}
 #auto-progress button{flex:none;white-space:nowrap;margin-left:auto;color:#27e6ef;padding:10px}

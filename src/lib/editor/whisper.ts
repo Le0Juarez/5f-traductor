@@ -31,7 +31,7 @@ const MODELS = {
 } as const;
 
 /** preferencia de calidad guardada por el selector del editor. */
-export const QUALITY_KEY = '5f_model';
+export const QUALITY_KEY = 'leo.voice.model';
 
 export type ModelArm = keyof typeof MODELS;
 

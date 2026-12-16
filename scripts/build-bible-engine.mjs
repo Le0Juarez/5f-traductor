@@ -328,7 +328,7 @@ function casing(texts) {
 
 const motor = {
   v: 1,
-  fuente: 'Reina-Valera 1909 + King James Version (dominio público) + prédicas 5F traducidas' + (yt.length ? ` + ${yt.length} pares de YouTube` : '') + (app.length ? ` + ${app.length} traducciones de la app` : '') + (tat.length ? ' + Tatoeba (CC-BY 2.0 FR)' : ''),
+  fuente: 'Reina-Valera 1909 + King James Version (dominio público) + prédicas traducidas de ministerio' + (yt.length ? ` + ${yt.length} pares de YouTube` : '') + (app.length ? ` + ${app.length} traducciones de la app` : '') + (tat.length ? ' + Tatoeba (CC-BY 2.0 FR)' : ''),
   es2en: phraseTable(true),
   en2es: phraseTable(false),
   lex: { es2en: lexicon(mEsEn, VES, VEN), en2es: lexicon(mEnEs, VEN, VES) },

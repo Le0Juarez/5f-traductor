@@ -74,15 +74,7 @@ export async function translateLines(
   engine: TranslateEngine = 'auto',
   replaceVerses = true
 ): Promise<CaptionLine[]> {
-  // 1. Motor Biblia (5 MB, una sola vez; después queda en la caché del navegador).
-  let bible: BibleEngine | null = null;
-  try {
-    bible = await loadBibleEngine(p => onProgress?.({ stage: 'biblia', fraction: p.loaded / p.total }));
-  } catch (e) {
-    if (engine === 'biblia') throw e;
-    console.warn('[Yeshua] Motor Biblia no disponible, sigo sólo con Chrome:', e);
-  }
-  // 2. Traductor neuronal (Opus-MT, el más preciso medido); si no carga, el de Chrome.
+  // Traductor neuronal (Opus-MT, el más preciso medido); si no carga, el de Chrome.
   let neural: ((s: string) => Promise<string>) | null = null;
   let translator: Awaited<ReturnType<typeof chromeTranslator>> = null;
   if (engine === 'auto') {
@@ -92,13 +84,37 @@ export async function translateLines(
       try { translator = await chromeTranslator(source, target, onProgress); } catch (e) { console.warn('[Yeshua] Traductor de Chrome no disponible:', e); }
     }
   }
+  // Automatic captions do not replace verses. Avoid materializing the fallback
+  // phrase tables and both verse indexes beside the neural model in that case.
+  let bible: BibleEngine | null = null;
+  if (replaceVerses || (!neural && !translator)) {
+    try {
+      bible = await loadBibleEngine(p => onProgress?.({ stage: 'biblia', fraction: p.loaded / p.total }));
+    } catch (e) {
+      if (engine === 'biblia') throw e;
+      console.warn('Motor Biblia no disponible', e);
+    }
+  }
   if (!neural && !translator && !bible) {
     throw new Error('No pude preparar ningún traductor: revisá la conexión para descargar el Motor Biblia (sólo la primera vez), o usá "Traducir con ChatGPT/Claude".');
   }
-  const base = async (text: string): Promise<string> => {
+  const translateOne = async (text: string): Promise<string> => {
     if (neural) return neural(text);
     if (translator) return applyGlossary(await translator.translate(text), target);
     return translateText(bible!, text, source, target);
+  };
+
+  // Per job only. Match case and punctuation exactly, keep separate cue timings.
+  const recent = new Map<string,string>();
+  const base = async (text:string) => {
+    const hit=recent.get(text);
+    if(hit!==undefined)return hit;
+    const result=await translateOne(text);
+    if(result && text.length<=512){
+      if(recent.size>=256)recent.delete(recent.keys().next().value!);
+      recent.set(text,result);
+    }
+    return result;
   };
 
   const info: TranslateInfo = { engine: neural ? (bible ? 'neural+biblia' : 'neural') : translator && bible ? 'chrome+biblia' : translator ? 'chrome' : 'biblia', verses: [] };
