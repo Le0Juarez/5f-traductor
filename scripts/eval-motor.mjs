@@ -83,7 +83,7 @@ async function neural(src, tgt) {
   const { pipeline } = await import('@huggingface/transformers');
   const t = await pipeline('translation', `Xenova/opus-mt-${src}-${tgt}`, { dtype: dtypeArg });
   const una = async s => (await t(s))[0].translation_text;
-  return async text => B.Gl.applyGlossary(await B.Gl.porOraciones(src === 'es' ? B.Gl.sinVoseo(text) : text, una), tgt);
+  return B.Gl.sentenceTranslator(src,tgt,una);
 }
 async function run(src, tgt) {
   const srcs = pairs.map(p => (src === 'es' ? p[0] : p[1]));

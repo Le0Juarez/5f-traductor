@@ -131,10 +131,33 @@ const VOSEO: Record<string, string> = {
   pensás: 'piensas', necesitás: 'necesitas', buscás: 'buscas', amás: 'amas', confiás: 'confías', dejá: 'deja',
 };
 export function sinVoseo(text: string): string {
-  return text.replace(/\b(vos)\b/gi, 'tú').replace(/\p{L}+/gu, m => {
-    const r = VOSEO[m.toLowerCase()];
+  // The same form can also be first-person past tense in testimonies.
+  const ambiguous=/^(?:recibí|salí|abrí)$/iu;
+  const pronouns=text.replace(/\b(con|a|ante|contra|de|desde|en|hacia|hasta|para|por|sin|sobre|tras)\s+vos\b/gi,
+    (_,prep:string)=>prep.toLowerCase()==='con' ? (prep[0]==='C'?'Contigo':'contigo') : prep+' ti')
+    .replace(/\bvos\b/gi,m=>m[0]==='V'?'Tú':'tú');
+  return pronouns.replace(/\p{L}+/gu, (m,offset:number) => {
+    if(ambiguous.test(m) && /(?:^|\s)(?:yo(?: también)?|ayer|anoche|cuando|entonces|una vez|ese día|por primera vez)\s+$/iu.test(pronouns.slice(Math.max(0,offset-32),offset)))return m;
+    const r = Object.hasOwn(VOSEO,m.toLowerCase()) ? VOSEO[m.toLowerCase()] : undefined;
     return r ? (m[0] === m[0].toUpperCase() ? r[0].toUpperCase() + r.slice(1) : r) : m;
   });
+}
+
+// One translator per job and direction. Cache only exact sentences after
+// normalization, never a whole caption's timings or a failed prediction.
+export function sentenceTranslator(src:'es'|'en',tgt:'es'|'en',predict:(text:string)=>Promise<string>){
+  const recent=new Map<string,string>();
+  async function one(sentence:string){
+    const hit=recent.get(sentence);
+    if(hit!==undefined)return hit;
+    const result=await predict(sentence);
+    if(result?.trim() && sentence.length<=512 && result.length<=1024){
+      if(recent.size>=128)recent.delete(recent.keys().next().value!);
+      recent.set(sentence,result);
+    }
+    return result;
+  }
+  return async (text:string)=>applyGlossary(await porOraciones(src==='es'?sinVoseo(text):text,one),tgt);
 }
 
 /** El traductor neuronal a veces se come una oración cuando la línea trae dos: se traducen de a una. */

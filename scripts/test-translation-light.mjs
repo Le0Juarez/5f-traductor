@@ -80,3 +80,25 @@ const fallback = await translateLines(lines.slice(0,1), 'es', 'en', undefined, u
 assert.equal(stats.loads, 2);
 assert.equal(fallback[0].text, 'fallback Amen');
 console.log('OK: timing, repeated phrases, both directions, verses and fallback');
+
+// Run production normalization and sentence caching without downloading weights.
+const gl=await build({entryPoints:['src/lib/editor/glossary.ts'],platform:'node',bundle:true,format:'esm',write:false});
+const {sinVoseo,sentenceTranslator}=await import('data:text/javascript;base64,'+Buffer.from(gl.outputFiles[0].text).toString('base64'));
+assert.equal(sinVoseo('Vos sabés que estoy con vos.'),'Tú sabes que estoy contigo.');
+assert.equal(sinVoseo('Para vos y por vos, en vos y sobre vos.'),'Para ti y por ti, en ti y sobre ti.');
+assert.equal(sinVoseo('Yo recibí ayuda. Ayer salí. Cuando abrí la puerta.'),'Yo recibí ayuda. Ayer salí. Cuando abrí la puerta.');
+assert.equal(sinVoseo('Recibí esta palabra. Abrí la puerta.'),'Recibe esta palabra. Abre la puerta.');
+const calls=[];
+const translate=sentenceTranslator('es','en',async s=>{calls.push(s);return s});
+for(let i=0;i<120;i++){
+  const text='Estoy con vos. Frase '+i+'.';
+  assert.equal(await translate(text),'Estoy contigo. Frase '+i+'.');
+}
+assert.equal(calls.length,121);
+await translate('Estoy con vos!');
+assert.equal(calls.length,122);
+let tries=0;
+const retry=sentenceTranslator('en','es',async s=>{if(!tries++)throw Error('fail');return s});
+await assert.rejects(retry('Hello.'));
+assert.equal(await retry('Hello.'),'Hello.');
+console.log('OK: voseo, testimonios, reutilización de oraciones y reintentos');
