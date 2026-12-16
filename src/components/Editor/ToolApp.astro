@@ -1092,7 +1092,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     }
     showStatus('Loading video…');
     try {
-      loadedVideo = await loadVideoFile(file, p => showStatus(`Loading… ${p.percent ?? ''}%`));
+      loadedVideo = await loadVideoFile(file, p => showStatus(`Cargando… ${p.percent ?? ''}%`));
+      notice.hidden=true;
     } catch (e: any) {
       alert(e?.message || 'Could not load video');
       trackStep('video_load_failed', { error: scrubFileName(e?.message, file.name) });
@@ -3576,6 +3577,21 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   notice.innerHTML='<span></span><button type="button">Cancelar</button>';
   document.body.append(notice);
   const noticeText=notice.querySelector('span')!, stop=notice.querySelector('button')!;
+  const nextStep=document.createElement('button');
+  nextStep.type='button';
+  nextStep.hidden=true;
+  noticeText.setAttribute('role','status');
+  notice.insertBefore(nextStep,stop);
+  function offerStep(label:string,run:()=>void){
+    nextStep.textContent=label;
+    nextStep.hidden=false;
+    nextStep.onclick=()=>{
+      if(job || burnBtn.disabled || !loadedVideo)return;
+      notice.hidden=true;
+      nextStep.hidden=true;
+      run();
+    };
+  }
   stop.onclick=()=>{
     if(!job){notice.hidden=true;return;}
     job.abort();if(captionStage) stopSpeech();
@@ -3585,7 +3601,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     if(job || !loadedVideo || captionBtn.disabled || localTrBtn.disabled)return;
     const active=job=new AbortController();
     ctlTranslate.checked=false;
-    notice.hidden=false;stop.textContent='Cancelar';
+    notice.hidden=false;nextStep.hidden=true;stop.textContent='Cancelar';
     noticeText.textContent='Preparando el video…';
     let translating=false;
     ccEditor.inert=true;
@@ -3599,13 +3615,23 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       }
       active.signal.throwIfAborted();
       translating=true;
+      localTrStatus.textContent='Preparando el traductor…';
       await translateCurrent(active);
       active.signal.throwIfAborted();
       if(localTrStatus.textContent?.startsWith('✗'))throw Error(localTrStatus.textContent);
       noticeText.textContent=localTrStatus.textContent?.includes('con Motor Biblia:')?'Listo con Motor Biblia · Revisá la traducción':'Subtítulos bilingües listos para revisar y exportar';
+      if(!second?.lines.length)throw Error('Falta el segundo idioma.');
       hiddenVideo.currentTime=captions[0]?.start||0;
+      offerStep('Exportar',()=>document.getElementById('cc-export-top')!.click());
     }catch(err:any){
       noticeText.textContent=active.signal.aborted?'Cancelado. Podés seguir editando.':(err.message||'Revisá el audio o la conexión.').slice(0,145);
+      if(translating && captions.length && !second){
+        const video=loadedVideo;
+        noticeText.textContent=(active.signal.aborted?'Traducción cancelada.':noticeText.textContent)+' Conservamos la transcripción en este proyecto.';
+        offerStep('Reintentar traducción',()=>{
+          if(loadedVideo===video && captions.length && !second)void bilingual(true);
+        });
+      }
     }finally{
       ccEditor.inert=false;
       clearInterval(timer);job=null;stop.textContent='Cerrar';
@@ -3897,7 +3923,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const quick=isMobileLayout() && ccOpenPanel!=='export';
     if(quick){
       ccEditor.inert=true;
-      notice.hidden=false;stop.hidden=true;
+      notice.hidden=false;nextStep.hidden=true;stop.hidden=true;
       noticeText.textContent='Preparando la exportación…';
     }
     await document.fonts.ready;
@@ -4767,6 +4793,10 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 .auto-mode.lite-preview{padding:0 0 5px}
 .auto-mode input{accent-color:#00bfcd;width:20px;height:20px}
 #auto-progress:not([hidden]){position:fixed;z-index:2000;left:50%;transform:translateX(-50%);bottom:calc(94px + env(safe-area-inset-bottom));background:#121619f7;color:white;display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;width:min(94vw,480px);font:14px/1.4 system-ui;box-shadow:0 3px 20px #0005;overflow-wrap:anywhere}
+#auto-progress:has(button:first-of-type:not([hidden])){flex-wrap:wrap;gap:4px}
+#auto-progress span{flex:1 1 auto}
+#auto-progress:has(button:first-of-type:not([hidden])) span{flex-basis:100%}
+#auto-progress button:first-of-type:not([hidden]){background:#27e6ef;color:#091516;border-radius:9px;font-weight:700;margin-left:0}
 #auto-progress button{flex:none;white-space:nowrap;margin-left:auto;color:#27e6ef;padding:10px}
 </style>
 <style is:global>
