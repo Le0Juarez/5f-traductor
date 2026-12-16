@@ -41,12 +41,17 @@ self.onmessage = async (ev: MessageEvent<InMsg>) => {
       if (msg.maxThreads) {
         try { (env as any).backends.onnx.wasm.numThreads = msg.maxThreads; } catch { /* keep default */ }
       }
+      // The UI shows integer percentages. Skip redundant worker messages.
+      const reported = new Map<string, number>();
       transcriber = await pipeline('automatic-speech-recognition', msg.model, {
         device: 'wasm',
         dtype: msg.dtype,
         progress_callback: (info: any) => {
           if (info?.status === 'progress') {
-            post({ type: 'load-progress', file: info.file, percent: typeof info.progress === 'number' ? info.progress : 0 });
+            const percent = Math.round(info.progress || 0);
+            if (reported.get(info.file) === percent) return;
+            reported.set(info.file, percent);
+            post({ type: 'load-progress', file: info.file, percent });
           }
         }
       } as any);

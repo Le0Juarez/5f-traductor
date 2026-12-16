@@ -67,29 +67,30 @@ export async function bySection(audio:Float32Array,lang:string,progress:Paramete
       }
     }
     const chunk=audio.subarray(from,end);
-    const offset=from/hz;
-    let peak=0;
-    for(let i=0;i<chunk.length;i+=16)peak=Math.max(peak,Math.abs(chunk[i]));
-    if(peak>=.002){
+    // Only trim quiet edges. Keep a margin for soft consonants and leave
+    // inner pauses intact. All timestamps stay relative to the source video.
+    let first=0;
+    while(first<chunk.length && Math.abs(chunk[first])<.002)first++;
+    if(first<chunk.length){
       let tail=chunk.length-1;
-      while(tail>0 && Math.abs(chunk[tail])<.002)tail--;
-      const speech=chunk.subarray(0,tail+hz/2);
+      while(tail>first && Math.abs(chunk[tail])<.002)tail--;
+      const lead=Math.max(0,first-3200);
+      const speech=chunk.subarray(lead,tail+1+hz/2);
+      const offset=(from+lead)/hz;
       if(lang==='auto'){
         const runner=await loadWhisper();
-        let first=0;
-        while(first<speech.length && Math.abs(speech[first])<.002)first++;
-        // Leave room for zero padding. On real speech a full 30s window
-        // can yield Whisper's no-speech token instead of a language.
-        const probeStart=Math.max(0,first-3200);
-        const sample=speech.slice(probeStart,probeStart+28*hz);
+        // postSpeech already isolates the view before transferring it.
+        const sample=speech.subarray(0,28*hz);
         lang=await runner.run(sample,{detect:true},{onFraction:()=>{},onText:()=>{}});
         signal.throwIfAborted();
         detected?.(lang);
       }
+      signal.throwIfAborted();
       const output=await transcribe(speech,lang,p=>progress?.({...p,percent:100*from/audio.length+(p.percent||0)*chunk.length/audio.length}),opts);
+      signal.throwIfAborted();
       for(const l of output){
-        const start=l.start+offset,stop=Math.min(end/hz,l.end+offset);
-        if(stop>start)lines.push({...l,start,end:stop,words:l.words?.map(w=>({...w,start:w.start+offset,end:w.end+offset}))});
+        const start=Math.max(0,l.start)+offset,stop=Math.min(speech.length/hz,l.end)+offset;
+        if(stop>start)lines.push({...l,start,end:stop,words:l.words?.map(w=>({...w,start:Math.max(start,w.start+offset),end:Math.min(stop,w.end+offset)})).filter(w=>w.end>w.start)});
       }
 
     }
