@@ -4,7 +4,7 @@
 
 | | Antes | Ahora |
 |---|---|---|
-| Español → inglés | 68.46 | 68.46 |
+| Español → inglés | 68.46 | 68.5 |
 | Inglés → español | 68.02 | 68.02 |
 | Términos de iglesia ES→EN | 86% | 86% |
 
@@ -17,6 +17,7 @@ Puntaje (0–100): > 65 casi no se corrige · 55–65 se corrigen detalles · < 
 
 | Fecha | ES→EN | EN→ES | Frases de la app | Publicado |
 |---|---|---|---|---|
+| 2026-12-16 | 68.5 | 68.02 | 0 | sí |
 | 2026-12-16 | 68.46 | 68.02 | 0 | sí |
 | 2026-12-15 | 68.46 | 68.02 | 0 | sí |
 | 2026-12-13 | 68.46 | 68.02 | 0 | sí |
