@@ -25,6 +25,7 @@ env.allowRemoteModels = true;
 // on 18.6 s of speech (q4/WASM): identical transcript, identical 4.9% word error
 // rate, same download size, and word mode works where the plain export throws.
 const MODELS = {
+  tiny: 'onnx-community/whisper-tiny_timestamped',
   small: 'onnx-community/whisper-small_timestamped',
   base: 'onnx-community/whisper-base_timestamped',
   // calidad alta, para PCs con placa de video. Se elige en el editor ("Calidad").
@@ -77,9 +78,11 @@ export function modelArm(): ModelArm {
   try { forced = new URLSearchParams(location.search).get('model'); } catch { /* ignore */ }
   let pref: string | null = null;
   try { pref = localStorage.getItem(QUALITY_KEY); } catch { /* storage blocked */ }
-  if (forced === 'base' || forced === 'small' || forced === 'turbo') {
+  if (forced === 'tiny' || forced === 'base' || forced === 'small' || forced === 'turbo') {
     pick = forced;
     armForced = true;
+  } else if (pref === 'tiny') {
+    pick = 'tiny';
   } else if (pref === 'base' || (isPhoneUA() && pref !== 'small')) {
     pick = 'base';
   } else if (!isPhoneUA() && (pref === 'turbo' || (pref === null && defaultsToTurbo()))) {
@@ -437,7 +440,7 @@ export type WhisperTask = 'transcribe' | 'translate';
  *  is known before inference starts; the used mode can differ, because the word pass
  *  falls back to sentence mode when it yields nothing. */
 export function wordTimestampsEnabled(language?: string, task: WhisperTask = 'transcribe'): boolean {
-  if (!MODEL_SUPPORTS_WORD_TIMESTAMPS || task === 'translate') return false;
+  if (modelArm()==='tiny' || !MODEL_SUPPORTS_WORD_TIMESTAMPS || task === 'translate') return false;
   if (language && UNSPACED_LANGS.has(language)) return false;
   return wordArm() === 'word';
 }
@@ -469,6 +472,7 @@ export async function voiceCache(){
 export function modelDownloadMb(): number {
   // whisper-base: encoder 18.8 + merged decoder 123.7 MB as q4 (fp16 on WebGPU is within
   // 3 MB of that), measured from the Hugging Face file list on 2026-10-21.
+  if (modelArm() === 'tiny') return 95;
   if (modelArm() === 'base') return 136;
   // whisper-large-v3-turbo q4: encoder ~ 400 MB + decoder ~ 230 MB (aprox.).
   if (modelArm() === 'turbo') return 640;
@@ -742,8 +746,8 @@ export async function releaseWhisper() {
     catch(e) { console.warn('Whisper ya no está disponible',e); }
   }
 }
-export function setQuality(q:'base'|'standard'|'high') {
-  const requested = q==='high' ? (isPhoneUA() ? 'base' : 'turbo') : q==='base' ? 'base' : 'small';
+export function setQuality(q:'tiny'|'base'|'standard'|'high') {
+  const requested = q==='tiny' ? 'tiny' : q==='high' ? (isPhoneUA() ? 'base' : 'turbo') : q==='base' ? 'base' : 'small';
   try { localStorage.setItem(QUALITY_KEY,requested); } catch {}
   if(chosenArm!==requested) void releaseWhisper();
   chosenArm=requested;
@@ -751,5 +755,5 @@ export function setQuality(q:'base'|'standard'|'high') {
 }
 export function getQuality() {
   const arm=modelArm();
-  return arm==='turbo'?'high':arm==='base'?'base':'standard';
+  return arm==='tiny'?'tiny':arm==='turbo'?'high':arm==='base'?'base':'standard';
 }

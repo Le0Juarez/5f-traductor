@@ -11,6 +11,17 @@ async function run() {
     page.on('pageerror', e => errors.push(e.message));
     page.setDefaultTimeout(8000);
     await page.goto(process.argv[2] || 'http://localhost:4321');
+    const voice=page.locator('#initial-voice');
+    const language=page.locator('#initial-language');
+    assert.equal(await language.inputValue(),'auto');
+    await language.selectOption('es');
+    await voice.selectOption('tiny');
+    assert.equal(await page.locator('#ctl-quality').inputValue(),'tiny');
+    assert.ok(await page.locator('#lite-preview').isChecked());
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+    await page.reload();
+    assert.equal(await voice.inputValue(),'tiny');
+    await voice.selectOption('base');
     await page.locator('#try-sample').tap();
     const tap = name => page.getByRole('button',{name,exact:true}).tap();
     const focus = async text => {
