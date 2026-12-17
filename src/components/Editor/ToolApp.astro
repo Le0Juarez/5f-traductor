@@ -47,6 +47,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       </div>
       <label class="auto-mode"><input id="auto-mode" type="checkbox" checked/> Subtítulos automáticos · ES ↔ EN</label>
       <div id="voice-picker">
+        <label for="initial-language">Idioma del audio</label>
+        <select id="initial-language">
+          <option value="auto">Detectar automáticamente</option>
+          <option value="es">Español</option>
+          <option value="en">Inglés</option>
+        </select>
         <label for="initial-voice">Reconocimiento de voz</label>
         <select id="initial-voice" aria-describedby="voice-detail"></select>
         <small id="voice-detail" aria-live="polite"></small>
@@ -147,6 +153,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
             <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Calidad de transcripción</label>
             <select id="ctl-quality" class="w-full bg-ink-soft border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
               <option value="base">Liviana — Whisper Base (~136 MB, recomendada en celular)</option>
+              <option value="tiny">Ultraliviana — Whisper Tiny (~95 MB, menor precisión)</option>
               <option value="high">⭐ Máxima — Whisper Large v3 Turbo (~640 MB, recomendado en PC)</option>
               <option value="standard">Precisa — Whisper Small (~290 MB, tablet o PC sin placa de video)</option>
             </select>
@@ -793,7 +800,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   // The speech model behind this tab's captions, once auto-caption has produced some.
   // Burn events carry it so the phone A/B can be read all the way to a finished burn,
   // not just to a finished transcription. A tab that imported an SRT has none.
-  let captionModel: 'small' | 'base' | 'turbo' | null = null;
+  let captionModel: ReturnType<typeof modelArm> | null = null;
   function revealSupport() {
     if (!supportLine || !exportedThisFile) return;
     if (!supportLine.classList.contains('hidden')) return;
@@ -1151,7 +1158,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       const resuming=loadedVideo && loadedVideo!==previous && await openDraft(video,allowRestore);
       if(run && !resuming && loadedVideo?.file===video && loadedVideo!==previous && !captions.length && !second){
         style={...DEFAULT_STYLE};applyStyleToControls();
-        ctlLanguage.value='auto';
+        ctlLanguage.value=initialLanguage.value;
         void bilingual();
       }
       // Free the old video only once the new one is in (a failed load keeps the old one).
@@ -1246,13 +1253,15 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   let rafId = 0;
   const litePreview=document.getElementById('lite-preview') as HTMLInputElement;
   const ram=(navigator as Navigator & {deviceMemory?:number}).deviceMemory;
-  litePreview.checked=(ram!=null && ram<=4) || (navigator.hardwareConcurrency>0 && navigator.hardwareConcurrency<=4)
+  const defaultLite=(ram!=null && ram<=4) || (navigator.hardwareConcurrency>0 && navigator.hardwareConcurrency<=4)
     || (ram==null && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
+  let previewChosen=false;
+  litePreview.checked=defaultLite || modelArm()==='tiny';
   try{
     const pref=localStorage.getItem('leo.preview.light');
-    if(pref!==null)litePreview.checked=pref==='1';
+    if(pref!==null){previewChosen=true;litePreview.checked=pref==='1'}
   }catch{}
-  litePreview.onchange=()=>{try{localStorage.setItem('leo.preview.light',litePreview.checked?'1':'0')}catch{}};
+  litePreview.onchange=()=>{previewChosen=true;try{localStorage.setItem('leo.preview.light',litePreview.checked?'1':'0')}catch{}};
   function startPreviewLoop() {
     cancelAnimationFrame(rafId);
     let lastDraw = -Infinity;
@@ -1955,7 +1964,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   function refreshFrame(){
     if(!loadedVideo)return;
     const {width,height}=frameSize(loadedVideo.width,loadedVideo.height,framing.ratio);
-    const maxSide=litePreview.checked?640:isMobileLayout()?960:Infinity;
+    const maxSide=litePreview.checked?(modelArm()==='tiny'?480:640):isMobileLayout()?960:Infinity;
     const factor=Math.min(1,maxSide/Math.max(width,height));
     previewCanvas.width=Math.round(width*factor);
     previewCanvas.height=Math.round(height*factor);
@@ -2285,8 +2294,8 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const original=style;
     studioCancel=()=>{style=original;applyStyleToControls();};
     el(body,'p','Audio del video · Español arriba e inglés abajo');
-    const lang=selectBox(body,'Idioma de origen',[['auto','Detectar'],['es','Español'],['en','Inglés']],'auto',()=>{});
-    const quality=selectBox(body,'Modelo de voz',Array.from(ctlQuality.options,o=>[o.value,o.value==='base'?'Base · 136 MB':o.value==='standard'?'Small · 290 MB':'Turbo · 640 MB']),ctlQuality.value,()=>{});
+    const lang=selectBox(body,'Idioma de origen',[['auto','Detectar'],['es','Español'],['en','Inglés']],initialLanguage.value,()=>{});
+    const quality=selectBox(body,'Modelo de voz',Array.from(ctlQuality.options,o=>[o.value,o.value==='tiny'?'Tiny · 95 MB':o.value==='base'?'Base · 136 MB':o.value==='standard'?'Small · 290 MB':'Turbo · 640 MB']),ctlQuality.value,()=>{});
     const engine=selectBox(body,'Traducción',Array.from((document.querySelector('#local-tr-engine') as HTMLSelectElement).options,o=>[o.value,o.value==='auto'?'Inteligente · Ministerio':'Biblia']),(document.querySelector('#local-tr-engine') as HTMLSelectElement).value,()=>{});
     const run=()=>{if(captions.length&&!confirm('¿Reemplazar los subtítulos actuales al completar la transcripción?'))return;
       ctlLanguage.value=lang.value;ctlQuality.value=quality.value;ctlQuality.dispatchEvent(new Event('change'));
@@ -3035,7 +3044,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
     const sample = document.createElement('video');
     sample.muted = sample.playsInline = true;
     const strip = document.createElement('canvas');
-    const n = Math.min(litePreview.checked?8:24, Math.max(4, Math.ceil(lv.durationSec)));
+    const n = Math.min(litePreview.checked?(modelArm()==='tiny'?4:8):24, Math.max(4, Math.ceil(lv.durationSec)));
     strip.width = n * 72;
     strip.height = 64;
     const ctx = strip.getContext('2d');
@@ -3618,12 +3627,17 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         ...modelMeta()
       });
 
+      let liveWords='';
       let meter:ReturnType<typeof speechStatus>;
       const showProgress=()=>{
-        if(!signal.aborted)captionStatus.textContent=meter.label(performance.now());
+        if(!signal.aborted)captionStatus.textContent=meter.label(performance.now())+(job&&liveWords?'\n… '+liveWords:'');
       };
       const onInfer = (p: { stage: string; percent?: number; message?: string; preview?: string }) => {
         if(signal.aborted)return;
+        if(job){
+          const recent=(p.preview??'').trim().replace(/\s+/g,' ');
+          liveWords=recent.length>58?recent.slice(-58).replace(/^\S*\s/,''):recent;
+        }
         meter.update(p,performance.now());
         showProgress();
         if (p.percent != null) setBar(30 + p.percent * 0.65);
@@ -3648,6 +3662,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
         partial=state;draftDirty=true;saveDraft();
       };
       const recognize=async(saved?:SectionProgress)=>{
+        liveWords='';
         meter=speechStatus(performance.now(),(saved?.language??ctlLanguage.value)==='auto',!!job);
         showProgress();
         const timer=window.setInterval(showProgress,1000);
@@ -3694,7 +3709,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
       // appears. Kept short: this status line is a single truncated line on a phone.
       captionStatus.textContent = whisperTask() === 'translate'
         ? `✓ ${lines.length} líneas en inglés — traducción automática, revisala`
-        : modelArm() === 'base'
+        : modelArm() === 'base' || modelArm() === 'tiny'
           ? `✓ ${lines.length} líneas — modelo chico, revisalas`
           : `✓ ${lines.length} líneas de subtítulos generadas`;
       burnBtn.disabled = false;
@@ -4034,15 +4049,17 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   const ctlQuality = document.getElementById('ctl-quality') as HTMLSelectElement;
   const onPhone = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   if (onPhone && modelArm()!=='turbo') ctlQuality.querySelector('[value="high"]')?.remove();
+  const initialLanguage=document.getElementById('initial-language') as HTMLSelectElement;
   const initialVoice=document.getElementById('initial-voice') as HTMLSelectElement;
   const autoMode=document.getElementById('auto-mode') as HTMLInputElement;
-  const voiceLabels:Record<string,string>={base:'Base · Liviano',standard:'Small · Más precisión',high:'Turbo · PC con GPU'};
+  const voiceLabels:Record<string,string>={tiny:'Tiny · Ultraliviano',base:'Base · Liviano',standard:'Small · Más precisión',high:'Turbo · PC con GPU'};
   for(const option of ctlQuality.options)initialVoice.add(new Option(voiceLabels[option.value],option.value));
   let voiceCheck=0;
   function syncVoice(){
     document.getElementById('voice-picker')!.hidden=!autoMode.checked;
     initialVoice.value=ctlQuality.value;
-    const description=ctlQuality.value==='base'?'Menor consumo de memoria.':ctlQuality.value==='standard'?'Puede tardar más y usar más memoria.':'Requiere una computadora compatible.';
+    if(!previewChosen&&!loadedVideo)litePreview.checked=defaultLite||modelArm()==='tiny';
+    const description=ctlQuality.value==='tiny'?'Usa menos memoria. Puede cometer más errores.':ctlQuality.value==='base'?'Menor consumo de memoria.':ctlQuality.value==='standard'?'Puede tardar más y usar más memoria.':'Requiere una computadora compatible.';
     const detail=document.getElementById('voice-detail')!;
     const id=++voiceCheck;
     detail.textContent='Comprobando archivos de voz…';
@@ -4065,7 +4082,7 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
   ctlQuality.value = getQuality();
   syncVoice();
   ctlQuality.addEventListener('change', () => {
-    if (!captionBtn.disabled || !loadedVideo) setQuality(ctlQuality.value==='high'?'high':ctlQuality.value==='standard'?'standard':'base');
+    if (!captionBtn.disabled || !loadedVideo) setQuality(ctlQuality.value==='tiny'?'tiny':ctlQuality.value==='high'?'high':ctlQuality.value==='standard'?'standard':'base');
     ctlQuality.value=getQuality();syncVoice();
   });
   const localTrBtn = document.getElementById('local-tr-btn') as HTMLButtonElement;
@@ -5400,12 +5417,12 @@ const stylesData = styles.map(s => s.data).sort((a, b) => Number(b.slug.startsWi
 #voice-picker:not([hidden]){display:grid;gap:6px;max-width:340px;margin:0 auto 14px;text-align:left}
 #voice-picker label{font-size:14px;font-weight:600}
 #voice-picker select{width:100%;min-width:0;background:#25272c;border:1px solid #484b52;border-radius:10px;color:white;padding:10px;font-size:16px}
-#voice-picker small{color:#bfc4ce;line-height:1.4}
+#voice-picker small{color:#edf3fa;background:#202632;padding:8px 10px;border-radius:8px;line-height:1.4}
 .auto-mode.lite-preview{padding:0 0 5px}
 .auto-mode input{accent-color:#00bfcd;width:20px;height:20px}
 #auto-progress:not([hidden]){position:fixed;z-index:2000;left:50%;transform:translateX(-50%);bottom:calc(94px + env(safe-area-inset-bottom));background:#121619f7;color:white;display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;width:min(94vw,480px);font:14px/1.4 system-ui;box-shadow:0 3px 20px #0005;overflow-wrap:anywhere}
 #auto-progress:has(button:first-of-type:not([hidden])){flex-wrap:wrap;gap:4px}
-#auto-progress span{flex:1 1 auto}
+#auto-progress span{flex:1 1 auto;white-space:pre-line;min-width:0}
 #auto-progress:has(button:first-of-type:not([hidden])) span{flex-basis:100%}
 #auto-progress button:first-of-type:not([hidden]){background:#27e6ef;color:#091516;border-radius:9px;font-weight:700;margin-left:0}
 #auto-progress button{flex:none;white-space:nowrap;margin-left:auto;color:#27e6ef;padding:10px}
