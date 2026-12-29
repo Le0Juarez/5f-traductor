@@ -1,6 +1,6 @@
 # Informe del agente del motor
 
-Última corrida: 2026-12-28 — ✅ motor nuevo publicado
+Última corrida: 2026-12-29 — ✅ motor nuevo publicado
 
 | | Antes | Ahora |
 |---|---|---|
@@ -17,6 +17,7 @@ Puntaje (0–100): > 65 casi no se corrige · 55–65 se corrigen detalles · < 
 
 | Fecha | ES→EN | EN→ES | Frases de la app | Publicado |
 |---|---|---|---|---|
+| 2026-12-29 | 68.5 | 68.02 | 0 | sí |
 | 2026-12-28 | 68.5 | 68.02 | 0 | sí |
 | 2026-12-27 | 68.5 | 68.02 | 0 | sí |
 | 2026-12-26 | 68.5 | 68.02 | 0 | sí |
